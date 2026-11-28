@@ -6,14 +6,17 @@
       "Bash(git status)",
       "Bash(git diff *)"
     ],
+    "deny": [
+      "Read(./.env)",
+      "Bash(git push *)"
+    ],
     "ask": [
       "Bash(git *)",
       "Bash(docker *)",
       "Bash(mvn *)"
-    ],
-    "deny": [
-      "Read(./.env)",
-      "Bash(git push *)"
     ]
+  },
+  "enabledPlugins": {
+    "impeccable@impeccable": true
   }
 }
