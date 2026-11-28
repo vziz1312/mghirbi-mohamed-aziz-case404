@@ -76,7 +76,9 @@ Three entities with full CRUD. Suspects and evidence belong to a case; deleting 
 
 Errors come back as JSON: `400` with a per-field `errors` map, `401` for a wrong login or a missing token, `404` when an id does not exist, `409` when a case number, username or email is already used.
 
-### Authentication (backend only for now)
+### Authentication
+
+The frontend has `/login` and `/register` pages. `AuthService` keeps the token and the user in Signals and saves the token in `localStorage`. The header shows the username and a Log out button when signed in. The frontend does not send the token on the other requests yet.
 
 | Endpoint | What it does |
 |---|---|
@@ -95,9 +97,9 @@ The cases, suspects and evidence endpoints are still open. Set `JWT_SECRET` (32+
 | Custom pipes | `caseRef` (001 → CASE/001), `statusLabel` |
 | Services and dependency injection | `core/services` |
 | Routing and route parameters | `app.routes.ts`, `/cases/:id`, lazy-loaded pages |
-| Reactive forms and custom validators | `features/*/*-form`, `shared/validators` (`notFutureDate`, `evidenceCode`, `caseCode`) |
+| Reactive forms and custom validators | `features/*/*-form`, `features/auth`, `shared/validators` (`notFutureDate`, `evidenceCode`, `caseCode`, `notBlank`, `usernameChars`) |
 | HttpClient, full CRUD | `core/services` |
-| State with services and Signals | `CaseService` (signals + `computed` for dashboard figures) |
+| State with services and Signals | `CaseService` (signals + `computed` for dashboard figures), `AuthService` (token, user, `isLoggedIn`) |
 | Unit tests | `*.spec.ts` (service, components, pipes, validators) |
 
 ## Development without Docker
