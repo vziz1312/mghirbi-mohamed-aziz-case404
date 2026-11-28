@@ -13,7 +13,7 @@
   --moss: #7f9a6c;
 
   /* neutral scale, darkest to lightest (between --ink and --paper) */
-  --ink-2: #181613;       /* raised surface: inputs, notices, row hover */
+  --ink-2: #181613;       /* raised surface: inputs, notices */
   --ink-3: #211e19;       /* button hover surface */
   --line: #36312a;        /* thin rules */
   --line-strong: #4a443a; /* borders */
@@ -191,8 +191,8 @@ table.index {
     vertical-align: baseline;
   }
 
-  tbody tr { transition: background 0.12s; }
-  tbody tr:hover { background: var(--ink-2); }
+  /* no row hover fill: --stamp on --ink-2 is only 4.42:1, below AA (4.5:1).
+     The brass underline on the case link is the hover cue instead. */
 
   .num { text-align: right; font-family: var(--font-mono); padding-right: 1.5rem; }
   th.num { text-align: right; padding-right: 1.5rem; }
@@ -208,7 +208,8 @@ textarea {
   font-size: 0.98rem;
   color: var(--paper);
   background: var(--ink-2);
-  border: 1px solid var(--line-strong);
+  /* controls need 3:1 against the page (WCAG 1.4.11); --line-strong is only 1.97:1 */
+  border: 1px solid var(--paper-faint);
   border-radius: var(--radius);
   color-scheme: dark;
 
