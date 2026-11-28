@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { apiErrorMessage } from '../../../core/utils/api-error';
 import { FormFieldComponent } from '../../../shared/components/form-field/form-field.component';
@@ -16,6 +16,7 @@ import { notBlank } from '../../../shared/validators/custom-validators';
 export class LoginComponent {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly auth = inject(AuthService);
 
   protected readonly submitting = signal(false);
@@ -36,11 +37,21 @@ export class LoginComponent {
     this.error.set(null);
 
     this.auth.login(this.form.getRawValue()).subscribe({
-      next: () => this.router.navigateByUrl('/dashboard'),
+      next: () => this.router.navigateByUrl(this.destination()),
       error: (err) => {
         this.error.set(apiErrorMessage(err));
         this.submitting.set(false);
       },
     });
+  }
+
+  /**
+   * Where to go after login: the page the guard interrupted (?returnUrl=...), else the dashboard.
+   * Only an in-app path is accepted: it must start with one '/' (not '//'),
+   * otherwise a crafted link could send the user to another website after login.
+   */
+  private destination(): string {
+    const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+    return returnUrl !== null && returnUrl.startsWith('/') && !returnUrl.startsWith('//') ? returnUrl : '/dashboard';
   }
 }
