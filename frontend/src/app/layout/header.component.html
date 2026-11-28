@@ -1,0 +1,12 @@
+<header class="bar">
+  <div class="inner">
+    <a class="mark" routerLink="/dashboard" aria-label="CASE/404 home">CASE<span>/</span>404</a>
+
+    <nav aria-label="Main">
+      <a routerLink="/dashboard" routerLinkActive="active">Overview</a>
+      <a routerLink="/cases" routerLinkActive="active">Case archive</a>
+    </nav>
+
+    <span class="date label">{{ today | date: 'dd MMM yyyy' }}</span>
+  </div>
+</header>

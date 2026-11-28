@@ -1,0 +1,37 @@
+# Whole project with one command:  docker compose up --build
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-case404}
+      POSTGRES_USER: ${POSTGRES_USER:-case404}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-case404_dev_password}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-case404} -d ${POSTGRES_DB:-case404}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: ./backend
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-case404}
+      DB_USER: ${POSTGRES_USER:-case404}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-case404_dev_password}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "5000:8080"   # Swagger UI: http://localhost:5000/swagger
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      - api
+    ports:
+      - "4200:80"     # Application: http://localhost:4200
+
+volumes:
+  pgdata:

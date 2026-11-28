@@ -1,0 +1,125 @@
+# CASE/404
+
+A case-file manager for detectives, with a noir interface. You open cases, log suspects and evidence, and keep the whole investigation in one place.
+
+Built for the Angular Development module: Angular frontend, Spring Boot REST API documented with Swagger UI, PostgreSQL database, everything started with Docker.
+
+## Run it
+
+**Prerequisite:** Docker with Docker Compose.
+
+```bash
+docker compose up --build
+```
+
+| What | URL |
+|---|---|
+| Application | http://localhost:4200 |
+| API | http://localhost:5000/api/cases |
+| Swagger UI | http://localhost:5000/swagger |
+
+The first start builds three images and takes a few minutes. The database is filled with a sample case ("The Last Photograph") the first time it starts.
+
+Optional: copy `.env.example` to `.env` to choose your own database password. Without it, development defaults are used. No secret is stored in the repository.
+
+Stop with `Ctrl+C`. To also wipe the database: `docker compose down -v`.
+
+## Swagger UI
+
+![Swagger UI](docs/swagger.png)
+
+> TODO: take the screenshot at http://localhost:5000/swagger and save it as `docs/swagger.png`.
+
+## Stack
+
+| Part | Technology |
+|---|---|
+| Frontend | Angular (standalone components, Signals, reactive forms, HttpClient), SCSS |
+| API | Spring Boot 3, Java 21, Spring Data JPA, Bean Validation, springdoc-openapi |
+| Database | PostgreSQL 16 |
+| Delivery | Docker, Docker Compose, Nginx |
+
+## Repository layout
+
+```
+.
+├── docker-compose.yml
+├── .env.example
+├── frontend/            Angular app + Dockerfile (Node build, then Nginx)
+│   └── src/app/
+│       ├── core/        models, services (HttpClient + Signals state), utils
+│       ├── shared/      reusable components, custom pipes, custom validators
+│       ├── features/    dashboard, cases, suspects, evidence pages
+│       └── layout/      header
+├── backend/             Spring Boot API + Dockerfile
+│   └── src/main/java/com/case404/api/
+│       ├── controller/  REST endpoints + OpenAPI annotations
+│       ├── service/     business logic
+│       ├── repository/  database access
+│       ├── model/       JPA entities
+│       ├── dto/         request / response objects with validation
+│       └── exception/   error handling (JSON errors)
+├── docs/
+├── rapport/
+└── presentation/
+```
+
+## API
+
+Three entities with full CRUD. Suspects and evidence belong to a case; deleting a case deletes them too.
+
+| Entity | Endpoints |
+|---|---|
+| Cases | `GET/POST /api/cases`, `GET/PUT/DELETE /api/cases/{id}` |
+| Suspects | `GET /api/suspects?caseId=`, `POST /api/suspects`, `GET/PUT/DELETE /api/suspects/{id}` |
+| Evidence | `GET /api/evidence?caseId=`, `POST /api/evidence`, `GET/PUT/DELETE /api/evidence/{id}` |
+
+Errors come back as JSON: `400` with a per-field `errors` map, `404` when an id does not exist, `409` when a case number is already used.
+
+## Angular principles used
+
+| Principle | Where |
+|---|---|
+| Reusable components, `@Input` / `@Output` | `shared/components`: status badge, confirm-delete button, form field |
+| Control flow `@if` / `@for` | all page templates |
+| Custom pipes | `caseRef` (001 → CASE/001), `statusLabel` |
+| Services and dependency injection | `core/services` |
+| Routing and route parameters | `app.routes.ts`, `/cases/:id`, lazy-loaded pages |
+| Reactive forms and custom validators | `features/*/*-form`, `shared/validators` (`notFutureDate`, `evidenceCode`, `caseCode`) |
+| HttpClient, full CRUD | `core/services` |
+| State with services and Signals | `CaseService` (signals + `computed` for dashboard figures) |
+| Unit tests | `*.spec.ts` (service, components, pipes, validators) |
+
+## Development without Docker
+
+```bash
+# 1. database
+docker compose up db            # or any local PostgreSQL
+
+# 2. API (port 5000 to match the frontend proxy)
+cd backend
+DB_PASSWORD=case404_dev_password SERVER_PORT=5000 mvn spring-boot:run
+
+# 3. frontend
+cd frontend
+npm install
+npm start                       # http://localhost:4200, /api is proxied to :5000
+```
+
+> If you run the API outside Docker against the compose database, publish the database port first (add `ports: ["5432:5432"]` to the `db` service).
+
+## Tests
+
+```bash
+cd frontend && npm test          # Angular (Vitest)
+cd backend  && mvn test          # Spring Boot (JUnit + Mockito)
+```
+
+## Git workflow
+
+One branch per feature (`feature/...`), small commits, merged through Pull Requests. Tasks are tracked as Issues on the GitHub Projects board.
+
+## Credits and sources
+
+- Fonts: [Newsreader](https://fonts.google.com/specimen/Newsreader) and [IBM Plex Mono](https://github.com/IBM/plex), both under the SIL Open Font License, installed through `@fontsource`.
+- API documentation: [springdoc-openapi](https://springdoc.org/).

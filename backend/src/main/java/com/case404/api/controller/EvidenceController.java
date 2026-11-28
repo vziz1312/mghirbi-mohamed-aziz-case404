@@ -1,0 +1,92 @@
+package com.case404.api.controller;
+
+import com.case404.api.dto.EvidenceRequest;
+import com.case404.api.dto.EvidenceResponse;
+import com.case404.api.service.EvidenceService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/evidence")
+@Tag(name = "Evidence", description = "Physical evidence collected for a case")
+public class EvidenceController {
+
+    private final EvidenceService service;
+
+    public EvidenceController(EvidenceService service) {
+        this.service = service;
+    }
+
+    @GetMapping
+    @Operation(summary = "List evidence",
+            description = "Returns all evidence, or only the items of one case when caseId is given.")
+    @ApiResponse(responseCode = "200", description = "List of evidence items (possibly empty)")
+    public List<EvidenceResponse> list(
+            @Parameter(description = "Only return the evidence of this case", example = "1")
+            @RequestParam(required = false) Long caseId) {
+        return service.findAll(caseId);
+    }
+
+    @GetMapping("/{id}")
+    @Operation(summary = "Get one evidence item")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Evidence found"),
+            @ApiResponse(responseCode = "404", description = "No evidence with this id")
+    })
+    public EvidenceResponse get(@Parameter(description = "Evidence id", example = "1") @PathVariable Long id) {
+        return service.findById(id);
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Log a new evidence item")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Evidence created"),
+            @ApiResponse(responseCode = "400", description = "Validation error"),
+            @ApiResponse(responseCode = "404", description = "The case in caseId does not exist")
+    })
+    public EvidenceResponse create(@Valid @RequestBody EvidenceRequest request) {
+        return service.create(request);
+    }
+
+    @PutMapping("/{id}")
+    @Operation(summary = "Update an evidence item",
+            description = "Replaces the fields of an item. The item stays in its original case.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Evidence updated"),
+            @ApiResponse(responseCode = "400", description = "Validation error"),
+            @ApiResponse(responseCode = "404", description = "No evidence with this id")
+    })
+    public EvidenceResponse update(@Parameter(description = "Evidence id", example = "1") @PathVariable Long id,
+                                   @Valid @RequestBody EvidenceRequest request) {
+        return service.update(id, request);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Delete an evidence item")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Evidence deleted"),
+            @ApiResponse(responseCode = "404", description = "No evidence with this id")
+    })
+    public void delete(@Parameter(description = "Evidence id", example = "1") @PathVariable Long id) {
+        service.delete(id);
+    }
+}

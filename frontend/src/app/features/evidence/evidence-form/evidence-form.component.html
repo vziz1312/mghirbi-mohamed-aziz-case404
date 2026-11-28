@@ -1,0 +1,43 @@
+<section class="page">
+  <header class="page-head">
+    <div>
+      <span class="label">Exhibit</span>
+      <h1>{{ isEdit ? 'Edit evidence' : 'Log evidence' }}</h1>
+    </div>
+  </header>
+
+  @if (error(); as message) {
+    <p class="notice error" role="alert">{{ message }}</p>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="form-grid">
+      <app-form-field label="Exhibit tag" [control]="form.controls.code" hint="Letter E and two digits, e.g. E06">
+        <input formControlName="code" maxlength="3" placeholder="E06" />
+      </app-form-field>
+
+      <app-form-field label="Name" [control]="form.controls.name">
+        <input formControlName="name" placeholder="Vintage Camera" />
+      </app-form-field>
+
+      <app-form-field class="wide" label="Description" [control]="form.controls.description">
+        <textarea formControlName="description"></textarea>
+      </app-form-field>
+
+      <app-form-field class="wide" label="Forensic findings" [control]="form.controls.forensicFindings">
+        <textarea formControlName="forensicFindings"></textarea>
+      </app-form-field>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn primary" [disabled]="saving()">
+        {{ saving() ? 'Saving…' : isEdit ? 'Save changes' : 'Log evidence' }}
+      </button>
+      @if (caseId(); as id) {
+        <a class="btn" [routerLink]="['/cases', id]">Cancel</a>
+      } @else {
+        <a class="btn" routerLink="/cases">Cancel</a>
+      }
+    </div>
+  </form>
+</section>

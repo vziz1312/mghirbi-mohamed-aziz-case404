@@ -1,0 +1,31 @@
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  margin: 0;
+
+  > div {
+    padding: 0.25rem 1.5rem 0.5rem 1rem;
+    border-left: 1px solid var(--line-strong);
+  }
+
+  dt { margin-bottom: 0.4rem; }
+
+  dd {
+    margin: 0;
+    font-size: 3.2rem;
+    font-weight: 400;
+    line-height: 1;
+    font-variant-numeric: lining-nums;
+  }
+}
+
+.ref { color: var(--paper-dim); font-size: 0.85rem; white-space: nowrap; }
+
+.title {
+  display: block;
+  font-size: 1.1rem;
+  text-decoration: none;
+  &:hover { text-decoration: underline; text-decoration-color: var(--brass); }
+}
+
+.sub { display: block; font-size: 0.85rem; color: var(--paper-faint); }

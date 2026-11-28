@@ -1,0 +1,73 @@
+<section class="page">
+  <header class="page-head">
+    <div>
+      <span class="label">Bureau overview</span>
+      <h1>The desk, at a glance.</h1>
+    </div>
+    <a class="btn primary" routerLink="/cases/new">Open a new case</a>
+  </header>
+
+  @if (caseService.error(); as message) {
+    <p class="notice error" role="alert">{{ message }}</p>
+  }
+
+  <dl class="figures">
+    <div>
+      <dt class="label">Cases on file</dt>
+      <dd>{{ caseService.totalCases() }}</dd>
+    </div>
+    <div>
+      <dt class="label">Still active</dt>
+      <dd>{{ caseService.openCases() }}</dd>
+    </div>
+    <div>
+      <dt class="label">Suspects</dt>
+      <dd>{{ caseService.totalSuspects() }}</dd>
+    </div>
+    <div>
+      <dt class="label">Evidence items</dt>
+      <dd>{{ caseService.totalEvidence() }}</dd>
+    </div>
+  </dl>
+
+  <div class="section-head">
+    <h2>Active investigations</h2>
+    <a class="label" routerLink="/cases">All cases →</a>
+  </div>
+
+  @if (caseService.loading()) {
+    <p class="muted">Pulling files from the archive…</p>
+  } @else if (active().length === 0) {
+    <p class="muted">No active investigation. Open a new case to get started.</p>
+  } @else {
+    <div class="table-wrap">
+      <table class="index">
+        <thead>
+          <tr>
+            <th>Ref</th>
+            <th>Case</th>
+            <th>Status</th>
+            <th>Incident</th>
+            <th class="num">Suspects</th>
+            <th class="num">Evidence</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of active(); track c.id) {
+            <tr>
+              <td class="mono ref">{{ c.code | caseRef }}</td>
+              <td>
+                <a [routerLink]="['/cases', c.id]" class="title">{{ c.title }}</a>
+                <span class="sub">{{ c.location }}</span>
+              </td>
+              <td><app-status-badge [status]="c.status" /></td>
+              <td class="mono">{{ c.incidentDate | date: 'dd MMM yyyy' }}</td>
+              <td class="num">{{ c.suspectCount }}</td>
+              <td class="num">{{ c.evidenceCount }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

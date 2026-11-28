@@ -1,0 +1,29 @@
+import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
+
+/** The date must not be in the future (an incident cannot happen tomorrow). */
+export const notFutureDate: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
+  const value = control.value as string;
+  if (!value) {
+    return null; // let `required` deal with empty values
+  }
+  const today = new Date().toISOString().slice(0, 10); // "YYYY-MM-DD"
+  return value > today ? { futureDate: true } : null;
+};
+
+/** Exhibit tags look like E01, E12... */
+export const evidenceCode: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
+  const value = control.value as string;
+  if (!value) {
+    return null;
+  }
+  return /^E\d{2}$/.test(value) ? null : { evidenceCode: true };
+};
+
+/** Case numbers are exactly three digits: 001, 042... */
+export const caseCode: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
+  const value = control.value as string;
+  if (!value) {
+    return null;
+  }
+  return /^\d{3}$/.test(value) ? null : { caseCode: true };
+};

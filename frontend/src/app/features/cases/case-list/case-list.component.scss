@@ -1,0 +1,24 @@
+.filters {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 2rem;
+
+  label { display: flex; flex-direction: column; gap: 0.4rem; }
+  .grow { flex: 1 1 18rem; }
+  .status-filter { width: 12rem; }
+}
+
+.ref { color: var(--paper-dim); font-size: 0.85rem; white-space: nowrap; }
+.small { font-size: 0.82rem; white-space: nowrap; }
+
+.title {
+  display: block;
+  font-size: 1.1rem;
+  text-decoration: none;
+  &:hover { text-decoration: underline; text-decoration-color: var(--brass); }
+}
+
+.sub { display: block; font-size: 0.85rem; color: var(--paper-faint); }
+
+.count { margin-top: 1.25rem; }

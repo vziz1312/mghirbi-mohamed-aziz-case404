@@ -1,0 +1,67 @@
+<section class="page">
+  <header class="page-head">
+    <div>
+      <span class="label">{{ isEdit ? 'Amend file' : 'New file' }}</span>
+      <h1>{{ isEdit ? 'Edit case' : 'Open a new case' }}</h1>
+    </div>
+  </header>
+
+  @if (error(); as message) {
+    <p class="notice error" role="alert">{{ message }}</p>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="form-grid">
+      <app-form-field label="Case number" [control]="form.controls.code" hint="Three digits, e.g. 002">
+        <input formControlName="code" inputmode="numeric" maxlength="3" placeholder="002" />
+      </app-form-field>
+
+      <app-form-field label="Category" [control]="form.controls.category">
+        <input formControlName="category" placeholder="Homicide, Fraud, Theft…" />
+      </app-form-field>
+
+      <app-form-field class="wide" label="Title" [control]="form.controls.title">
+        <input formControlName="title" placeholder="The Last Photograph" />
+      </app-form-field>
+
+      <app-form-field label="Victim" [control]="form.controls.victimName">
+        <input formControlName="victimName" />
+      </app-form-field>
+
+      <app-form-field label="Location" [control]="form.controls.location">
+        <input formControlName="location" placeholder="Studio A, Paris, France" />
+      </app-form-field>
+
+      <app-form-field class="third" label="Incident date" [control]="form.controls.incidentDate">
+        <input type="date" formControlName="incidentDate" />
+      </app-form-field>
+
+      <app-form-field class="third" label="Difficulty" [control]="form.controls.difficulty">
+        <select formControlName="difficulty">
+          @for (d of difficulties; track d) {
+            <option [value]="d">{{ d | titlecase }}</option>
+          }
+        </select>
+      </app-form-field>
+
+      <app-form-field class="third" label="Status" [control]="form.controls.status">
+        <select formControlName="status">
+          @for (s of statuses; track s) {
+            <option [value]="s">{{ s | statusLabel }}</option>
+          }
+        </select>
+      </app-form-field>
+
+      <app-form-field class="wide" label="Summary" [control]="form.controls.description">
+        <textarea formControlName="description" placeholder="What happened, what is known so far…"></textarea>
+      </app-form-field>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn primary" [disabled]="saving()">
+        {{ saving() ? 'Saving…' : isEdit ? 'Save changes' : 'Open case' }}
+      </button>
+      <a class="btn" routerLink="/cases">Cancel</a>
+    </div>
+  </form>
+</section>
