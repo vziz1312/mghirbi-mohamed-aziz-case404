@@ -74,7 +74,17 @@ Three entities with full CRUD. Suspects and evidence belong to a case; deleting 
 | Suspects | `GET /api/suspects?caseId=`, `POST /api/suspects`, `GET/PUT/DELETE /api/suspects/{id}` |
 | Evidence | `GET /api/evidence?caseId=`, `POST /api/evidence`, `GET/PUT/DELETE /api/evidence/{id}` |
 
-Errors come back as JSON: `400` with a per-field `errors` map, `404` when an id does not exist, `409` when a case number is already used.
+Errors come back as JSON: `400` with a per-field `errors` map, `401` for a wrong login or a missing token, `404` when an id does not exist, `409` when a case number, username or email is already used.
+
+### Authentication (backend only for now)
+
+| Endpoint | What it does |
+|---|---|
+| `POST /api/auth/register` | Creates an account (role `USER`). Password stored as a BCrypt hash, never returned. |
+| `POST /api/auth/login` | Returns a JWT. |
+| `GET /api/auth/me` | Returns the logged-in user. Needs `Authorization: Bearer <token>`. |
+
+The cases, suspects and evidence endpoints are still open. Set `JWT_SECRET` (32+ characters) and `JWT_EXPIRATION_MINUTES` in `.env`; the defaults are for development only.
 
 ## Angular principles used
 
@@ -123,3 +133,4 @@ One branch per feature (`feature/...`), small commits, merged through Pull Reque
 
 - Fonts: [Newsreader](https://fonts.google.com/specimen/Newsreader) and [IBM Plex Mono](https://github.com/IBM/plex), both under the SIL Open Font License, installed through `@fontsource`.
 - API documentation: [springdoc-openapi](https://springdoc.org/).
+- Authentication: [Spring Security](https://spring.io/projects/spring-security) (BCrypt, filter chain) and [jjwt](https://github.com/jwtk/jjwt) (JWT creation and validation, Apache 2.0).
