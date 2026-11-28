@@ -78,7 +78,7 @@ Errors come back as JSON: `400` with a per-field `errors` map, `401` for a wrong
 
 ### Authentication
 
-The frontend has `/login` and `/register` pages. `AuthService` keeps the token and the user in Signals and saves the token in `localStorage`. The header shows the username and a Log out button when signed in. The frontend does not send the token on the other requests yet.
+The frontend has `/login` and `/register` pages. `AuthService` keeps the token and the user in Signals and saves the token in `localStorage`. The header shows the username and a Log out button when signed in. An HTTP interceptor (`core/interceptors/auth.interceptor.ts`) adds `Authorization: Bearer <token>` to every `/api` request when logged in; a 401 on such a request logs the user out and sends them to `/login`. Reading pages (dashboard, case list, case detail) are public. The create and edit pages are protected by `authGuard`: a logged-out user is sent to `/login?returnUrl=...` and brought back after signing in. `guestGuard` sends a signed-in user away from `/login` and `/register`.
 
 | Endpoint | What it does |
 |---|---|
@@ -97,10 +97,11 @@ The cases, suspects and evidence endpoints are still open. Set `JWT_SECRET` (32+
 | Custom pipes | `caseRef` (001 → CASE/001), `statusLabel` |
 | Services and dependency injection | `core/services` |
 | Routing and route parameters | `app.routes.ts`, `/cases/:id`, lazy-loaded pages |
+| Route guards and HTTP interceptor | `core/guards` (`authGuard`, `guestGuard`), `core/interceptors/auth.interceptor.ts` |
 | Reactive forms and custom validators | `features/*/*-form`, `features/auth`, `shared/validators` (`notFutureDate`, `evidenceCode`, `caseCode`, `notBlank`, `usernameChars`) |
 | HttpClient, full CRUD | `core/services` |
 | State with services and Signals | `CaseService` (signals + `computed` for dashboard figures), `AuthService` (token, user, `isLoggedIn`) |
-| Unit tests | `*.spec.ts` (service, components, pipes, validators) |
+| Unit tests | `*.spec.ts` (services, components, pipes, validators, interceptor, guard) |
 
 ## Development without Docker
 
