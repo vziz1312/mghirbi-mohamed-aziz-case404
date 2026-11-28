@@ -52,6 +52,16 @@ export const routes: Routes = [
     loadComponent: () => import('./features/evidence/evidence-form/evidence-form.component').then((m) => m.EvidenceFormComponent),
   },
   {
+    path: 'login',
+    title: 'Sign in · CASE/404',
+    loadComponent: () => import('./features/auth/login/login.component').then((m) => m.LoginComponent),
+  },
+  {
+    path: 'register',
+    title: 'Register · CASE/404',
+    loadComponent: () => import('./features/auth/register/register.component').then((m) => m.RegisterComponent),
+  },
+  {
     path: '**',
     title: 'Not found · CASE/404',
     loadComponent: () => import('./features/not-found/not-found.component').then((m) => m.NotFoundComponent),

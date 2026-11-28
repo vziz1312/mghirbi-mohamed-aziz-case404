@@ -7,6 +7,17 @@
       <a routerLink="/cases" routerLinkActive="active">Case archive</a>
     </nav>
 
-    <span class="date label">{{ today | date: 'dd MMM yyyy' }}</span>
+    <div class="end">
+      <span class="date label">{{ today | date: 'dd MMM yyyy' }}</span>
+
+      @if (auth.isLoggedIn()) {
+        <div class="account">
+          <span class="user" aria-label="Signed in as">{{ auth.currentUser()?.username }}</span>
+          <button type="button" class="btn small" (click)="logout()">Log out</button>
+        </div>
+      } @else {
+        <a class="signin" routerLink="/login" routerLinkActive="active">Sign in</a>
+      }
+    </div>
   </div>
 </header>
