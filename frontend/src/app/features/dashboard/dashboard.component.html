@@ -8,25 +8,27 @@
   </header>
 
   @if (caseService.error(); as message) {
-    <p class="notice error" role="alert">{{ message }}</p>
-  }
-
-  <dl class="figures">
+    <div class="load-error">
+      <p class="notice error" role="alert">{{ message }}</p>
+      <button type="button" class="btn" (click)="retry()">Try again</button>
+    </div>
+  } @else {
+  <dl class="figures" [attr.aria-busy]="caseService.loading()">
     <div>
       <dt class="label">Cases on file</dt>
-      <dd>{{ caseService.totalCases() }}</dd>
+      <dd>{{ caseService.loading() ? '—' : caseService.totalCases() }}</dd>
     </div>
     <div>
       <dt class="label">Still active</dt>
-      <dd>{{ caseService.openCases() }}</dd>
+      <dd>{{ caseService.loading() ? '—' : caseService.openCases() }}</dd>
     </div>
     <div>
       <dt class="label">Suspects</dt>
-      <dd>{{ caseService.totalSuspects() }}</dd>
+      <dd>{{ caseService.loading() ? '—' : caseService.totalSuspects() }}</dd>
     </div>
     <div>
       <dt class="label">Evidence items</dt>
-      <dd>{{ caseService.totalEvidence() }}</dd>
+      <dd>{{ caseService.loading() ? '—' : caseService.totalEvidence() }}</dd>
     </div>
   </dl>
 
@@ -36,7 +38,7 @@
   </div>
 
   @if (caseService.loading()) {
-    <p class="muted">Pulling files from the archive…</p>
+    <p class="muted" role="status">Pulling files from the archive…</p>
   } @else if (active().length === 0) {
     <p class="muted">No active investigation. Open a new case to get started.</p>
   } @else {
@@ -69,5 +71,6 @@
         </tbody>
       </table>
     </div>
+  }
   }
 </section>

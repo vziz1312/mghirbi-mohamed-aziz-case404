@@ -23,4 +23,9 @@ export class DashboardComponent {
   constructor() {
     this.caseService.load();
   }
+
+  /** Called by the "Try again" button after a failed load. */
+  protected retry(): void {
+    this.caseService.load();
+  }
 }
