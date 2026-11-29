@@ -20,6 +20,14 @@
   --paper-faint: #8a8270; /* lowest text color: 4.99:1 on --ink, 4.74:1 on --ink-2 */
   --paper-dim: #a79e8a;   /* muted text: 7.15:1 on --ink */
 
+  /* heatmap scale of the profile page, from "no case solved that day" (0) to "four or more" (4).
+     Values come from the design: not derived from --stamp. */
+  --heat-0: #211e19;
+  --heat-1: #4a2218;
+  --heat-2: #7a3220;
+  --heat-3: #b04a2c;
+  --heat-4: #e8795a;
+
   /* type */
   --font-serif: 'Newsreader Variable', Georgia, 'Times New Roman', serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;

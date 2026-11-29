@@ -1,0 +1,60 @@
+<section class="page">
+  @let p = profileState();
+
+  <header class="intro">
+    <p class="label">Detective profile</p>
+    @if (p.status === 'ready') {
+      <h1>{{ p.data.username }}</h1>
+    } @else {
+      <h1>Your account</h1>
+    }
+  </header>
+
+  <!-- ===== Totals and heatmap: they come from the profile request ===== -->
+  @if (p.status === 'loading') {
+    <p class="muted" role="status">Opening your file…</p>
+  } @else if (p.status === 'error') {
+    <div class="load-error">
+      <p class="notice error" role="alert">{{ p.failure.message }}</p>
+      <button type="button" class="btn" (click)="loadProfile()">Try again</button>
+    </div>
+  } @else {
+    <dl class="stats" aria-label="Totals">
+      <div>
+        <dt class="label">Points</dt>
+        <dd class="mono">{{ p.data.totalPoints | number }}</dd>
+      </div>
+      <div>
+        <dt class="label">Cases solved</dt>
+        <dd class="mono">{{ p.data.solvedCount | number }}</dd>
+      </div>
+      <div>
+        <dt class="label">Cases written</dt>
+        <dd class="mono">{{ p.data.createdCount | number }}</dd>
+      </div>
+    </dl>
+
+    <section class="activity" aria-label="Activity">
+      <app-activity-heatmap [activity]="p.data.activity" />
+    </section>
+  }
+
+  <div class="columns">
+    <!-- ===== Cases created: its own request, its own states ===== -->
+    <section class="created" aria-label="Cases created">
+      <app-created-list [state]="createdState()" (retry)="loadCreated()" />
+    </section>
+
+    <!-- ===== Cases solved: part of the profile request ===== -->
+    <section class="solved" aria-label="Cases solved">
+      @if (p.status === 'ready') {
+        <app-solved-list [solved]="p.data.solved" />
+      } @else {
+        <div class="head">
+          <h2>Cases solved</h2>
+        </div>
+        <p class="muted">Your solved cases appear here once your file has loaded.</p>
+      }
+    </section>
+  </div>
+</section>

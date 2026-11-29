@@ -63,13 +63,19 @@ nav {
   gap: 0.9rem;
 }
 
-/* a name, so it is set in the serif, not in mono */
+/* a name, so it is set in the serif, not in mono. It leads to the account page. */
 .user {
   color: var(--paper);
   max-width: 12rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  padding: 0.25rem 0;
+
+  &:hover { text-decoration: underline; text-decoration-color: var(--brass); text-underline-offset: 3px; }
+  &.active { border-bottom-color: var(--stamp); }   /* same mark as the active page in the main menu */
 }
 
 .signin {
@@ -98,7 +104,8 @@ nav a,
   .end { gap: 0.75rem; }
   .account .btn { padding: 0.3rem 0.5rem; font-size: 0.64rem; letter-spacing: 0.05em; }
   .date { display: none; }
-  .user { display: none; }
+  /* kept, but short: it is the only way to the account page on a phone */
+  .user { max-width: 5.5rem; font-size: 0.85rem; }
 }
 
 /* very narrow phones: the bar has too many items for one row, so let it wrap */

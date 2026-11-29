@@ -12,7 +12,9 @@
 
       @if (auth.isLoggedIn()) {
         <div class="account">
-          <span class="user" aria-label="Signed in as">{{ auth.currentUser()?.username }}</span>
+          <a class="user" routerLink="/profile" routerLinkActive="active" ariaCurrentWhenActive="page">
+            {{ auth.currentUser()?.username }}<span class="visually-hidden"> (your account)</span>
+          </a>
           <button type="button" class="btn small" (click)="logout()">Log out</button>
         </div>
       } @else {

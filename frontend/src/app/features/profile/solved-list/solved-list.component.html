@@ -1,0 +1,22 @@
+<div class="head">
+  <h2>Cases solved</h2>
+  <p class="label">Most recent first</p>
+</div>
+
+@if (rows().length === 0) {
+  <p class="muted">No case solved yet. <a routerLink="/cases">Pick one in the archive.</a></p>
+} @else {
+  <ul class="rows">
+    @for (row of rows(); track row.caseId) {
+      <li class="row">
+        <a class="name" [routerLink]="['/cases', row.caseId]">{{ row.title }}</a>
+        <app-difficulty-tag [difficulty]="row.difficulty" />
+        <span class="meta mono">
+          <span class="points">+{{ row.pointsEarned }} pts</span>
+          <span aria-hidden="true"> · </span>
+          <time [attr.datetime]="row.date">{{ row.day }}</time>
+        </span>
+      </li>
+    }
+  </ul>
+}
