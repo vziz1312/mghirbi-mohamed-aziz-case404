@@ -80,7 +80,7 @@ export class EvidenceFormComponent {
         : this.evidenceService.update(this.evidenceId, input);
 
     request.subscribe({
-      next: () => this.router.navigate(['/cases', caseId]),
+      next: () => this.router.navigate(['/cases', caseId, 'manage']),
       error: (err) => {
         this.error.set(apiErrorMessage(err));
         this.saving.set(false);

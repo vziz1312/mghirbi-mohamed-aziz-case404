@@ -18,7 +18,9 @@ export interface CaseFile {
   description: string | null;
   suspectCount: number;
   evidenceCount: number;
+  /** Username of the author, or null for the cases written by the CASE/404 team. */
+  authorUsername: string | null;
 }
 
-/** What we send to create or update a case. */
-export type CaseInput = Omit<CaseFile, 'id' | 'suspectCount' | 'evidenceCount'>;
+/** What we send to create or update a case. The author is never sent: the server takes it from the token. */
+export type CaseInput = Omit<CaseFile, 'id' | 'suspectCount' | 'evidenceCount' | 'authorUsername'>;

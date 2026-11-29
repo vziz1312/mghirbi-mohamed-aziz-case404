@@ -1,0 +1,57 @@
+<section class="panel" aria-labelledby="progress-title">
+  <h2 id="progress-title">Progress</h2>
+
+  <dl>
+    <div>
+      <dt class="label">Points available</dt>
+      <dd>
+        <span class="value mono">{{ points() }} pts</span>
+        <small>On the first attempt. 75% on the second, 50% on the third.</small>
+      </dd>
+    </div>
+
+    @if (!loggedIn()) {
+      <div>
+        <dt class="label">Attempts</dt>
+        <dd><span class="value mono">{{ maxAttempts }} per case</span></dd>
+      </div>
+      <div class="signin">
+        <a [routerLink]="['/login']" [queryParams]="{ returnUrl: returnUrl() }">Sign in to investigate</a>
+      </div>
+    } @else if (isAuthor()) {
+      <div>
+        <dt class="label">Your standing</dt>
+        <dd>
+          <span class="state">You wrote this case</span>
+          <small>Authors cannot accuse a suspect on their own case.</small>
+        </dd>
+      </div>
+    } @else {
+      @let s = status();
+      @if (s.status === 'loading') {
+        <div>
+          <dt class="label">Your record</dt>
+          <dd role="status" class="muted">Checking your record…</dd>
+        </div>
+      } @else if (s.status === 'error') {
+        <div>
+          <dt class="label">Your record</dt>
+          <dd>
+            <span class="state error" role="alert">Your progress could not be loaded.</span>
+            <button type="button" class="btn small" (click)="retry.emit()">Try again</button>
+          </dd>
+        </div>
+      } @else {
+        @let st = stateOf(s.data);
+        <div>
+          <dt class="label">Attempts left</dt>
+          <dd><span class="value mono">{{ s.data.attemptsLeft }} of {{ maxAttempts }}</span></dd>
+        </div>
+        <div>
+          <dt class="label">State</dt>
+          <dd><span class="state" [attr.data-state]="st.key">{{ st.label }}</span></dd>
+        </div>
+      }
+    }
+  </dl>
+</section>

@@ -72,7 +72,7 @@ export class CaseFormComponent {
       this.id === null ? this.caseService.create(input) : this.caseService.update(this.id, input);
 
     request.subscribe({
-      next: (saved) => this.router.navigate(['/cases', saved.id]),
+      next: (saved) => this.router.navigate(['/cases', saved.id, 'manage']),
       error: (err) => {
         this.error.set(apiErrorMessage(err));
         this.saving.set(false);
