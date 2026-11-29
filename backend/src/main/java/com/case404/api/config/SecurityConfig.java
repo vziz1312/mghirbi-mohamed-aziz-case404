@@ -2,6 +2,7 @@ package com.case404.api.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -17,8 +18,9 @@ import com.case404.api.security.JwtAuthFilter;
 import com.case404.api.security.JwtService;
 
 /**
- * For now only GET /api/auth/me needs a token. Cases, suspects, evidence, Swagger and
- * register/login stay open so the frontend keeps working.
+ * Needs a token: GET /api/auth/me, GET /api/cases/mine and POST/PUT/DELETE on /api/cases.
+ * Everything else stays open: GET cases, suspects, evidence, Swagger and register/login.
+ * Who may change a given case (author or ADMIN) is decided in CaseFileService, not here.
  */
 @Configuration
 public class SecurityConfig {
@@ -37,7 +39,14 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())   // reuses the rules of CorsConfig
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        // Order matters: the first matching rule wins
                         .requestMatchers("/api/auth/me").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/cases/mine").authenticated()   // above the public GETs
+                        .requestMatchers(HttpMethod.POST, "/api/cases/**").authenticated()
+                        .requestMatchers(HttpMethod.PUT, "/api/cases/**").authenticated()
+                        .requestMatchers(HttpMethod.DELETE, "/api/cases/**").authenticated()
+                        // Swagger stays open (paths come from application.properties)
+                        .requestMatchers("/swagger", "/swagger-ui/**", "/api-docs", "/api-docs/**").permitAll()
                         .anyRequest().permitAll())
                 .exceptionHandling(e -> e.authenticationEntryPoint((request, response, ex) -> {
                     // Same ProblemDetail shape as GlobalExceptionHandler (that one cannot see filter errors)

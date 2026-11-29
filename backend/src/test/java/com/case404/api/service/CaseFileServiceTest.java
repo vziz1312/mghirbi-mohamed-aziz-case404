@@ -19,10 +19,12 @@ import com.case404.api.dto.CaseRequest;
 import com.case404.api.dto.CaseResponse;
 import com.case404.api.exception.DuplicateCaseCodeException;
 import com.case404.api.exception.ResourceNotFoundException;
+import com.case404.api.model.AppUser;
 import com.case404.api.model.CaseFile;
 import com.case404.api.model.CaseStatus;
 import com.case404.api.model.Difficulty;
 import com.case404.api.repository.CaseFileRepository;
+import com.case404.api.repository.UserRepository;
 
 /** Unit test: the repository is replaced by a mock, so no database is needed. */
 @ExtendWith(MockitoExtension.class)
@@ -30,6 +32,9 @@ class CaseFileServiceTest {
 
     @Mock
     private CaseFileRepository repository;
+
+    @Mock
+    private UserRepository userRepository;
 
     @InjectMocks
     private CaseFileService service;
@@ -42,10 +47,11 @@ class CaseFileServiceTest {
 
     @Test
     void create_savesTheCase_whenCodeIsFree() {
+        when(userRepository.findByUsername("alice")).thenReturn(Optional.of(new AppUser()));
         when(repository.existsByCode("002")).thenReturn(false);
         when(repository.save(any(CaseFile.class))).thenAnswer(call -> call.getArgument(0));
 
-        CaseResponse created = service.create(sampleRequest());
+        CaseResponse created = service.create(sampleRequest(), "alice");
 
         assertEquals("The Missing Ledger", created.title());
         assertEquals(CaseStatus.OPEN, created.status());
@@ -54,9 +60,10 @@ class CaseFileServiceTest {
 
     @Test
     void create_throws_whenCodeAlreadyUsed() {
+        when(userRepository.findByUsername("alice")).thenReturn(Optional.of(new AppUser()));
         when(repository.existsByCode("002")).thenReturn(true);
 
-        assertThrows(DuplicateCaseCodeException.class, () -> service.create(sampleRequest()));
+        assertThrows(DuplicateCaseCodeException.class, () -> service.create(sampleRequest(), "alice"));
         verify(repository, never()).save(any(CaseFile.class));
     }
 
@@ -71,7 +78,7 @@ class CaseFileServiceTest {
     void delete_throws_whenCaseDoesNotExist() {
         when(repository.findById(99L)).thenReturn(Optional.empty());
 
-        assertThrows(ResourceNotFoundException.class, () -> service.delete(99L));
+        assertThrows(ResourceNotFoundException.class, () -> service.delete(99L, "alice"));
         verify(repository, never()).delete(any(CaseFile.class));
     }
 }

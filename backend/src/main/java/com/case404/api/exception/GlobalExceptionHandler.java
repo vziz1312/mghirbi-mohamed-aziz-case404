@@ -41,6 +41,13 @@ public class GlobalExceptionHandler {
         return problem;
     }
 
+    @ExceptionHandler(NotCaseOwnerException.class)
+    public ProblemDetail handleNotOwner(NotCaseOwnerException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, ex.getMessage());
+        problem.setTitle("Forbidden");
+        return problem;
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ProblemDetail handleValidation(MethodArgumentNotValidException ex) {
         Map<String, String> errors = new LinkedHashMap<>();

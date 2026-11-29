@@ -5,9 +5,12 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 
@@ -57,6 +60,11 @@ public class CaseFile {
     @Column(columnDefinition = "TEXT")
     private String description;
 
+    /** Who wrote the case. Nullable: old cases and the seeded case have no author (ADMIN-only). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "author_id")
+    private AppUser author;
+
     @OneToMany(mappedBy = "caseFile", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Suspect> suspects = new ArrayList<>();
 
@@ -82,6 +90,8 @@ public class CaseFile {
     public void setVictimName(String victimName) { this.victimName = victimName; }
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
+    public AppUser getAuthor() { return author; }
+    public void setAuthor(AppUser author) { this.author = author; }
     public List<Suspect> getSuspects() { return suspects; }
     public List<Evidence> getEvidence() { return evidence; }
 }
