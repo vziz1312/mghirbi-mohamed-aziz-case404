@@ -9,7 +9,35 @@
       } @else {
         <ol class="statements" [attr.aria-label]="'Statement of ' + entry.suspect.name">
           @for (s of entry.statements; track trackStatement(s)) {
-            <li class="statement" [attr.data-statement-id]="s.id">{{ s.text }}</li>
+            <li class="statement" [class.found]="isFound(s.id)" [attr.data-statement-id]="s.id">
+              <span class="text">{{ s.text }}</span>
+              @if (isFound(s.id)) {
+                <span class="found-tag label">Contradiction found</span>
+              }
+              @if (flaggable()) {
+                <button
+                  type="button"
+                  class="btn small"
+                  [attr.aria-expanded]="openId() === s.id"
+                  (click)="flagRequested.emit(s.id)"
+                >
+                  Flag<span class="visually-hidden"> this statement of {{ entry.suspect.name }}</span>
+                </button>
+              }
+              @if (flaggable() && openId() === s.id) {
+                <div class="flag-slot">
+                  <app-flag-form
+                    [statement]="s"
+                    [evidence]="evidence()"
+                    [submitting]="submitting()"
+                    [wrongFlagsLeft]="wrongFlagsLeft()"
+                    [notice]="notice()"
+                    (flag)="flagSent.emit($event)"
+                    (cancel)="flagClosed.emit()"
+                  />
+                </div>
+              }
+            </li>
           }
         </ol>
       }

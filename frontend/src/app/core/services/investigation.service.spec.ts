@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { AccusationResult, MySolution, MyStatus } from '../models/investigation.model';
+import { AccusationResult, FlagResult, MyFlags, MySolution, MyStatus } from '../models/investigation.model';
 import { InvestigationService } from './investigation.service';
 
 describe('InvestigationService', () => {
@@ -114,6 +114,66 @@ describe('InvestigationService', () => {
       error: (e) => (failure = { status: e.status, detail: e.error.detail }),
     });
     http.expectOne('/api/cases/5/accuse').flush({ detail }, { status: code, statusText: 'Error' });
+
+    expect(failure).toEqual({ status: code, detail });
+  });
+
+  it('flag() POSTs the statement and evidence ids to /api/cases/{id}/flag', () => {
+    service.flag(5, { statementId: 7, evidenceId: 4 }).subscribe();
+
+    const req = http.expectOne('/api/cases/5/flag');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ statementId: 7, evidenceId: 4 });
+    req.flush({ correct: false, wrongFlagsLeft: 4 });
+  });
+
+  it('flag() returns only { correct, wrongFlagsLeft }', () => {
+    let result: FlagResult | undefined;
+    service.flag(5, { statementId: 7, evidenceId: 4 }).subscribe((r) => (result = r));
+
+    http.expectOne('/api/cases/5/flag').flush({ correct: true, wrongFlagsLeft: 5 });
+
+    expect(result).toEqual({ correct: true, wrongFlagsLeft: 5 });
+    expect(Object.keys(result as object).sort()).toEqual(['correct', 'wrongFlagsLeft']);
+  });
+
+  it.each([
+    [400, 'The statement does not belong to this case'],
+    [401, 'Authentication required'],
+    [403, 'You cannot flag in your own case'],
+    [404, 'Case 5 not found'],
+    [409, 'No flags left on this case'],
+  ])('flag() passes a %i ProblemDetail on to the caller', (code, detail) => {
+    let failure: { status: number; detail: string } | undefined;
+
+    service.flag(5, { statementId: 7, evidenceId: 4 }).subscribe({
+      error: (e) => (failure = { status: e.status, detail: e.error.detail }),
+    });
+    http.expectOne('/api/cases/5/flag').flush({ detail }, { status: code, statusText: 'Error' });
+
+    expect(failure).toEqual({ status: code, detail });
+  });
+
+  it('myFlags() GETs /api/cases/{id}/my-flags and returns the found pairs', () => {
+    const flags: MyFlags = { found: [{ statementId: 7, evidenceId: 4 }], wrongFlagsLeft: 3 };
+    let received: MyFlags | undefined;
+
+    service.myFlags(5).subscribe((f) => (received = f));
+
+    const req = http.expectOne('/api/cases/5/my-flags');
+    expect(req.request.method).toBe('GET');
+    req.flush(flags);
+    expect(received).toEqual(flags);
+  });
+
+  it.each([
+    [401, 'Authentication required'],
+    [404, 'Case 5 not found'],
+  ])('myFlags() passes a %i ProblemDetail on to the caller', (code, detail) => {
+    let failure: { status: number; detail: string } | undefined;
+
+    service.myFlags(5).subscribe({ error: (e) => (failure = { status: e.status, detail: e.error.detail }) });
+    http.expectOne('/api/cases/5/my-flags').flush({ detail }, { status: code, statusText: 'Error' });
 
     expect(failure).toEqual({ status: code, detail });
   });

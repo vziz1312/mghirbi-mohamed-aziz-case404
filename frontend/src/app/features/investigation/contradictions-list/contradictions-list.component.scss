@@ -1,0 +1,48 @@
+.found {
+  max-width: 64ch;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+/* A found pair is marked in brass, like a pin on the case board. Rules only: no card, no shadow. */
+.pair {
+  display: flex;
+  gap: 0.9rem;
+  padding: 0.9rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.marker {
+  flex: none;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-top: 0.55rem;
+  background: var(--brass);
+}
+
+.pair-text p { margin: 0; }
+
+.said {
+  font-style: italic;
+  line-height: 1.5;
+
+  .who { margin-right: 0.5rem; font-style: normal; }
+}
+
+.against {
+  margin-top: 0.35rem;
+  color: var(--paper-dim);
+
+  .label { margin-right: 0.5rem; }
+  .code { color: var(--brass); }
+}
+
+.left {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  margin: 0;
+
+  .value { font-size: 1.1rem; }
+}

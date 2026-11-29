@@ -99,6 +99,20 @@ The frontend has `/login` and `/register` pages. `AuthService` keeps the token a
 - Points shown before answering (`pointsIfRight()`) follow the backend: 10 / 20 / 30 by difficulty, times 100% / 75% / 50% by attempt. The server decides the real points.
 - Error handling: `403` the author cannot solve their own case, `409` already solved or no attempts left (the page asks `my-status` again), `400` ids not from this case, `401` handled by the interceptor.
 
+### Contradiction flags
+
+A player can flag that a statement is contradicted by an evidence item, and the server checks it against a hidden list.
+
+| Endpoint | What it does |
+|---|---|
+| `POST /api/cases/{id}/flag` | Body `{statementId, evidenceId}`. Answers only `{correct, wrongFlagsLeft}`. Needs a token. |
+| `GET /api/cases/{id}/my-flags` | The user's CORRECT flags (`found: [{statementId, evidenceId}]`) and `wrongFlagsLeft`. Needs a token. |
+
+- Checks, in order: `404` no such case, `403` the author cannot flag, `409` the user already solved the case, `409` after 5 wrong flags, `400` the statement or the evidence is not from this case.
+- The pairs are compared with the hidden `statement_contradictions` table through a yes/no query (`existsByStatementIdAndEvidenceId`). The explanation and the real pair are never returned, not even for a wrong flag. `FlagResponseLeakTest` checks the JSON keys.
+- Every flag is stored in `contradiction_flags` (created by Hibernate like the other tables). A unique key on (user, case, statement, evidence) means a pair is stored once: flagging it again returns the same answer and does not use another of the 5 wrong flags. The count is made in the database, so a refresh or a new login resets nothing.
+- Flags give no points and do not change the points formula.
+
 The cases, suspects and evidence endpoints are still open. Set `JWT_SECRET` (32+ characters) and `JWT_EXPIRATION_MINUTES` in `.env`; the defaults are for development only.
 
 ## Angular principles used

@@ -1,0 +1,42 @@
+@let s = state();
+@if (s.status === 'loading') {
+  <p class="muted" role="status">Checking your findings…</p>
+} @else if (s.status === 'error') {
+  <div class="load-error">
+    <p class="notice error" role="alert">{{ s.failure.message }}</p>
+    <button type="button" class="btn small" (click)="retry.emit()">Try again</button>
+  </div>
+} @else {
+  @if (lines().length === 0) {
+    <p class="muted">Nothing found yet. Flag a sentence that an exhibit disproves.</p>
+  } @else {
+    <ul class="found" aria-label="Contradictions you found">
+      @for (line of lines(); track line.key) {
+        <li class="pair">
+          <span class="marker" aria-hidden="true"></span>
+          <div class="pair-text">
+            <p class="said">
+              @if (line.statementText !== null) {
+                <span class="who label">{{ line.speaker }}</span> “{{ line.statementText }}”
+              } @else {
+                Statement <span class="mono">#{{ line.statementId }}</span>
+              }
+            </p>
+            <p class="against">
+              <span class="label">contradicted by</span>
+              @if (line.evidenceCode !== null) {
+                <span class="code mono">{{ line.evidenceCode }}</span> {{ line.evidenceName }}
+              } @else {
+                Evidence <span class="mono">#{{ line.evidenceId }}</span>
+              }
+            </p>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+  <p class="left">
+    <span class="label">Wrong flags left</span>
+    <span class="value mono">{{ s.data.wrongFlagsLeft }} of {{ maxWrongFlags }}</span>
+  </p>
+}

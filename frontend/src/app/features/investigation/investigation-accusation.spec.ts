@@ -44,6 +44,7 @@ const solvedStatus: MyStatus = { attemptsUsed: 2, attemptsLeft: 1, solved: true,
 const verdict: MySolution = { pointsEarned: 15, attemptsUsed: 2, explanation: SECRET_EXPLANATION, keyEvidenceIds: [21] };
 
 const STATUS_URL = '/api/cases/1/my-status';
+const FLAGS_URL = '/api/cases/1/my-flags';
 const SOLUTION_URL = '/api/cases/1/my-solution';
 const ACCUSE_URL = '/api/cases/1/accuse';
 
@@ -70,6 +71,7 @@ describe('InvestigationComponent (sections and accusation)', () => {
     http.expectOne('/api/suspects?caseId=1').flush(suspects);
     http.expectOne('/api/evidence?caseId=1').flush(exhibits);
     http.expectOne(STATUS_URL).flush(options.status ?? fresh);
+    http.expectOne(FLAGS_URL).flush({ found: [], wrongFlagsLeft: 5 });
     const solutionReq = (options.status ?? fresh).solved ? http.expectOne(SOLUTION_URL) : null;
     if (solutionReq && options.solution === 'error') {
       solutionReq.flush({ detail: 'Boom' }, { status: 500, statusText: 'Error' });
