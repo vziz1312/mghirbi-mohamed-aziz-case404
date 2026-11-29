@@ -48,6 +48,13 @@ public class GlobalExceptionHandler {
         return problem;
     }
 
+    @ExceptionHandler(AccusationRefusedException.class)
+    public ProblemDetail handleAccusationRefused(AccusationRefusedException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(ex.getStatus(), ex.getMessage());
+        problem.setTitle(ex.getStatus().getReasonPhrase());
+        return problem;
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ProblemDetail handleValidation(MethodArgumentNotValidException ex) {
         Map<String, String> errors = new LinkedHashMap<>();

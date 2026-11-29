@@ -9,5 +9,7 @@ public interface AttemptRepository extends JpaRepository<Attempt, Long> {
 
     long countByUserIdAndCaseFileId(Long userId, Long caseId);
 
+    boolean existsByUserIdAndCaseFileIdAndCorrectTrue(Long userId, Long caseId);
+
     List<Attempt> findByUserIdAndCaseFileIdOrderByCreatedAt(Long userId, Long caseId);
 }
