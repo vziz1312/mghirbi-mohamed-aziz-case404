@@ -6,6 +6,8 @@ export interface MyStatus {
   attemptsLeft: number;
   solved: boolean;
   locked: boolean;
+  /** Points the user earned. null unless the user solved the case. */
+  pointsEarned: number | null;
 }
 
 /** Attempts a player gets per case. Same number as MAX_ATTEMPTS in the backend AccusationService. */
@@ -45,6 +47,12 @@ export interface RightAccusation {
 
 /** Check `result.correct` and TypeScript knows which of the two shapes it is holding. */
 export type AccusationResult = WrongAccusation | RightAccusation;
+
+/**
+ * The verdict of a case the user solved: answer of GET /api/cases/{id}/my-solution, and the part
+ * of a right accusation the verdict panel shows. Kept in memory only, never stored or logged.
+ */
+export type MySolution = Pick<RightAccusation, 'pointsEarned' | 'attemptsUsed' | 'explanation' | 'keyEvidenceIds'>;
 
 /** Share of the base points kept on attempt 1, 2 and 3. Same as the backend AccusationService. */
 const ATTEMPT_SHARE = [1, 0.75, 0.5];

@@ -1,6 +1,7 @@
 package com.case404.api.service;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import org.springframework.http.HttpStatus;
@@ -9,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.case404.api.dto.AccusationRequest;
 import com.case404.api.dto.AccusationResponse;
+import com.case404.api.dto.MySolutionResponse;
 import com.case404.api.dto.MyStatusResponse;
 import com.case404.api.exception.AccusationRefusedException;
 import com.case404.api.exception.ResourceNotFoundException;
@@ -121,9 +123,38 @@ public class AccusationService {
             throw new ResourceNotFoundException("Case", caseId);
         }
         int used = (int) attemptRepository.countByUserIdAndCaseFileId(user.getId(), caseId);
-        boolean solved = attemptRepository.existsByUserIdAndCaseFileIdAndCorrectTrue(user.getId(), caseId);
+        Optional<Attempt> solvedAttempt =
+                attemptRepository.findFirstByUserIdAndCaseFileIdAndCorrectTrue(user.getId(), caseId);
+        boolean solved = solvedAttempt.isPresent();
+        // The points come from the correct attempt: null for anyone who has not solved the case
+        Integer points = solvedAttempt.map(Attempt::getPointsEarned).orElse(null);
         return new MyStatusResponse(used, Math.max(0, MAX_ATTEMPTS - used), solved,
-                !solved && used >= MAX_ATTEMPTS);
+                !solved && used >= MAX_ATTEMPTS, points);
+    }
+
+    /**
+     * The verdict of a solved case, so the player still sees it after a refresh.
+     * The explanation is read only after we found the user's CORRECT attempt: anyone else
+     * (never played, only wrong attempts, locked, author) gets the same 403 and learns nothing.
+     */
+    @Transactional(readOnly = true)
+    public MySolutionResponse mySolution(Long caseId, String username) {
+        AppUser user = getUserOrThrow(username);
+        if (!caseRepository.existsById(caseId)) {
+            throw new ResourceNotFoundException("Case", caseId);
+        }
+        Attempt solvedAttempt = attemptRepository
+                .findFirstByUserIdAndCaseFileIdAndCorrectTrue(user.getId(), caseId)
+                .orElseThrow(() -> new AccusationRefusedException(HttpStatus.FORBIDDEN,
+                        "Solve this case to unlock its explanation"));
+
+        CaseSolution solution = solutionRepository.findByCaseFileId(caseId)
+                .orElseThrow(() -> new AccusationRefusedException(HttpStatus.CONFLICT,
+                        "This case cannot be played yet"));
+
+        int used = (int) attemptRepository.countByUserIdAndCaseFileId(user.getId(), caseId);
+        return new MySolutionResponse(solvedAttempt.getPointsEarned(), used,
+                solution.getExplanation(), Set.copyOf(solution.getKeyEvidenceIds()));
     }
 
     /** Base points of the difficulty times 1 / 0.75 / 0.5 for attempt 1 / 2 / 3, rounded. */

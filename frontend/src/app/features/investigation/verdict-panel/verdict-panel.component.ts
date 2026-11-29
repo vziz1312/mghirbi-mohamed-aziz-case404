@@ -1,14 +1,24 @@
-import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, computed, inject, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+  output,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Evidence } from '../../../core/models/evidence.model';
-import { RightAccusation } from '../../../core/models/investigation.model';
+import { MySolution } from '../../../core/models/investigation.model';
 
 /**
  * Reusable: the "case solved" view.
- *  - right after a correct answer, `result` holds points, explanation and key evidence;
- *  - after a page refresh `result` is null (my-status does not carry the explanation), so only
- *    the solved state and the link back are shown.
- * It never asks the server for anything.
+ *  - `result` holds points, explanation and key evidence: a fresh correct answer, or what
+ *    GET my-solution returned after a page refresh;
+ *  - while the page loads that verdict, `loading` shows a status; if it failed, `errorMessage`
+ *    shows it with a "Try again" button (`retry`). The solved state and the link back stay visible.
+ * It never asks the server for anything: the page owns the request.
  */
 @Component({
   selector: 'app-verdict-panel',
@@ -19,8 +29,15 @@ import { RightAccusation } from '../../../core/models/investigation.model';
 })
 export class VerdictPanelComponent {
   readonly caseId = input.required<number>();
-  readonly result = input<RightAccusation | null>(null);
+  readonly result = input<MySolution | null>(null);
   readonly evidence = input<Evidence[]>([]);
+  /** The page is loading the verdict (after a refresh). */
+  readonly loading = input(false);
+  /** The message of a failed load, or null. */
+  readonly errorMessage = input<string | null>(null);
+
+  /** The user pressed "Try again" after the verdict failed to load. */
+  readonly retry = output<void>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 

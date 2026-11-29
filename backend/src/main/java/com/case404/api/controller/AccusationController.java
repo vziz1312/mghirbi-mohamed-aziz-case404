@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.case404.api.dto.AccusationRequest;
 import com.case404.api.dto.AccusationResponse;
+import com.case404.api.dto.MySolutionResponse;
 import com.case404.api.dto.MyStatusResponse;
 import com.case404.api.service.AccusationService;
 
@@ -55,8 +56,8 @@ public class AccusationController {
 
     @GetMapping("/my-status")
     @Operation(summary = "My status on a case",
-            description = "Attempts used and left, whether the case is solved, and whether it is locked. "
-                    + "Never returns the solution.")
+            description = "Attempts used and left, whether the case is solved, whether it is locked, and the "
+                    + "points earned (null unless the user solved the case). Never returns the solution.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Status of the logged-in user on this case"),
             @ApiResponse(responseCode = "401", description = "Missing, invalid or expired token"),
@@ -65,5 +66,22 @@ public class AccusationController {
     public MyStatusResponse myStatus(@Parameter(description = "Case id", example = "1") @PathVariable Long caseId,
                                      @Parameter(hidden = true) Authentication authentication) {
         return service.myStatus(caseId, authentication.getName());
+    }
+
+    @GetMapping("/my-solution")
+    @Operation(summary = "My solution of a case",
+            description = "Points earned, attempts used, explanation and key evidence of a case the logged-in "
+                    + "user has SOLVED, so the verdict survives a page refresh. Refused with 403 for anyone "
+                    + "without a correct attempt on this case. Besides the accuse answer, this is the only "
+                    + "place the explanation is ever returned.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "The verdict of the solved case"),
+            @ApiResponse(responseCode = "401", description = "Missing, invalid or expired token"),
+            @ApiResponse(responseCode = "403", description = "The user has not solved this case"),
+            @ApiResponse(responseCode = "404", description = "No case with this id")
+    })
+    public MySolutionResponse mySolution(@Parameter(description = "Case id", example = "1") @PathVariable Long caseId,
+                                         @Parameter(hidden = true) Authentication authentication) {
+        return service.mySolution(caseId, authentication.getName());
     }
 }

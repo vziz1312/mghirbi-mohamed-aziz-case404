@@ -2,13 +2,20 @@
   <h2 id="progress-title">Progress</h2>
 
   <dl>
-    <div>
-      <dt class="label">Points available</dt>
-      <dd>
-        <span class="value mono">{{ points() }} pts</span>
-        <small>On the first attempt. 75% on the second, 50% on the third.</small>
-      </dd>
-    </div>
+    @if (loggedIn() && !isAuthor() && earned() !== null) {
+      <div>
+        <dt class="label">Points earned</dt>
+        <dd><span class="value mono">{{ earned() }} pts</span></dd>
+      </div>
+    } @else {
+      <div>
+        <dt class="label">Points available</dt>
+        <dd>
+          <span class="value mono">{{ points() }} pts</span>
+          <small>On the first attempt. 75% on the second, 50% on the third.</small>
+        </dd>
+      </div>
+    }
 
     @if (!loggedIn()) {
       <div>

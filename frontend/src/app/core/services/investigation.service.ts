@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { AccusationRequest, AccusationResult, MyStatus } from '../models/investigation.model';
+import { AccusationRequest, AccusationResult, MySolution, MyStatus } from '../models/investigation.model';
 
 /** Talks to the player side of /api/cases/{id}: where the logged-in user stands on a case. */
 @Injectable({ providedIn: 'root' })
@@ -12,6 +12,15 @@ export class InvestigationService {
   /** Needs a token. The auth interceptor adds it. */
   myStatus(caseId: number): Observable<MyStatus> {
     return this.http.get<MyStatus>(`${this.url}/${caseId}/my-status`);
+  }
+
+  /**
+   * The verdict (points, explanation, key evidence) of a case the user already solved, so it
+   * survives a refresh. Needs a token. 403 if the user has not solved the case, 404 if it does not exist.
+   * The result goes back to the caller. It is never stored or logged here.
+   */
+  mySolution(caseId: number): Observable<MySolution> {
+    return this.http.get<MySolution>(`${this.url}/${caseId}/my-solution`);
   }
 
   /**

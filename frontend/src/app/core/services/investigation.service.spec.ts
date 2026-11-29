@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { AccusationResult, MyStatus } from '../models/investigation.model';
+import { AccusationResult, MySolution, MyStatus } from '../models/investigation.model';
 import { InvestigationService } from './investigation.service';
 
 describe('InvestigationService', () => {
@@ -17,7 +17,7 @@ describe('InvestigationService', () => {
   afterEach(() => http.verify());
 
   it('myStatus() GETs /api/cases/{id}/my-status and returns the typed status', () => {
-    const status: MyStatus = { attemptsUsed: 1, attemptsLeft: 2, solved: false, locked: false };
+    const status: MyStatus = { attemptsUsed: 1, attemptsLeft: 2, solved: false, locked: false, pointsEarned: null };
     let received: MyStatus | undefined;
 
     service.myStatus(5).subscribe((s) => (received = s));
@@ -35,6 +35,39 @@ describe('InvestigationService', () => {
     http.expectOne('/api/cases/5/my-status').flush({ detail: 'Authentication required' }, { status: 401, statusText: 'Unauthorized' });
 
     expect(status).toBe(401);
+  });
+
+  it('mySolution() GETs /api/cases/{id}/my-solution and returns the verdict', () => {
+    const verdict: MySolution = { pointsEarned: 15, attemptsUsed: 2, explanation: 'The key tag proves it.', keyEvidenceIds: [1, 4] };
+    let received: MySolution | undefined;
+
+    service.mySolution(5).subscribe((s) => (received = s));
+
+    const req = http.expectOne('/api/cases/5/my-solution');
+    expect(req.request.method).toBe('GET');
+    req.flush(verdict);
+    expect(received).toEqual(verdict);
+  });
+
+  it.each([
+    [401, 'Authentication required'],
+    [403, 'Solve this case to unlock its explanation'],
+    [404, 'Case 5 not found'],
+  ])('mySolution() passes a %i ProblemDetail on to the caller', (code, detail) => {
+    let failure: { status: number; detail: string } | undefined;
+
+    service.mySolution(5).subscribe({ error: (e) => (failure = { status: e.status, detail: e.error.detail }) });
+    http.expectOne('/api/cases/5/my-solution').flush({ detail }, { status: code, statusText: 'Error' });
+
+    expect(failure).toEqual({ status: code, detail });
+  });
+
+  it('mySolution() keeps nothing: a second call is a second request', () => {
+    service.mySolution(5).subscribe();
+    http.expectOne('/api/cases/5/my-solution').flush({ pointsEarned: 1, attemptsUsed: 1, explanation: 'x', keyEvidenceIds: [] });
+    service.mySolution(5).subscribe();
+
+    http.expectOne('/api/cases/5/my-solution').flush({ pointsEarned: 1, attemptsUsed: 1, explanation: 'x', keyEvidenceIds: [] });
   });
 
   it('accuse() POSTs the suspect and the evidence ids to /api/cases/{id}/accuse', () => {

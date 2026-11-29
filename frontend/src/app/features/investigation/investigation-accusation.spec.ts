@@ -7,7 +7,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { User } from '../../core/models/auth.model';
 import { CaseFile } from '../../core/models/case-file.model';
 import { Evidence } from '../../core/models/evidence.model';
-import { MyStatus } from '../../core/models/investigation.model';
+import { MySolution, MyStatus } from '../../core/models/investigation.model';
 import { Suspect } from '../../core/models/suspect.model';
 import { AuthService } from '../../core/services/auth.service';
 import { InvestigationComponent } from './investigation.component';
@@ -37,16 +37,24 @@ const exhibits: Evidence[] = [
     content: { caption: 'A pale coat in the reflection.' } },
 ];
 
-const fresh: MyStatus = { attemptsUsed: 1, attemptsLeft: 2, solved: false, locked: false };
+const fresh: MyStatus = { attemptsUsed: 1, attemptsLeft: 2, solved: false, locked: false, pointsEarned: null };
 const user: User = { id: 5, username: 'nora', email: 'nora@example.com', role: 'USER', createdAt: '2026-01-01T00:00:00Z' };
 
+const solvedStatus: MyStatus = { attemptsUsed: 2, attemptsLeft: 1, solved: true, locked: false, pointsEarned: 15 };
+const verdict: MySolution = { pointsEarned: 15, attemptsUsed: 2, explanation: SECRET_EXPLANATION, keyEvidenceIds: [21] };
+
 const STATUS_URL = '/api/cases/1/my-status';
+const SOLUTION_URL = '/api/cases/1/my-solution';
 const ACCUSE_URL = '/api/cases/1/accuse';
 
 describe('InvestigationComponent (sections and accusation)', () => {
   let http: HttpTestingController;
 
-  async function open(options: { author?: boolean; status?: MyStatus } = {}) {
+  /**
+   * A solved status makes the page request my-solution. `solution` says how the server answers:
+   * the verdict (default), an error, or 'hold' (no answer yet: the test flushes `solutionReq` itself).
+   */
+  async function open(options: { author?: boolean; status?: MyStatus; solution?: MySolution | 'error' | 'hold' } = {}) {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: 'cases/:id/investigate', component: InvestigationComponent }]),
@@ -62,9 +70,15 @@ describe('InvestigationComponent (sections and accusation)', () => {
     http.expectOne('/api/suspects?caseId=1').flush(suspects);
     http.expectOne('/api/evidence?caseId=1').flush(exhibits);
     http.expectOne(STATUS_URL).flush(options.status ?? fresh);
+    const solutionReq = (options.status ?? fresh).solved ? http.expectOne(SOLUTION_URL) : null;
+    if (solutionReq && options.solution === 'error') {
+      solutionReq.flush({ detail: 'Boom' }, { status: 500, statusText: 'Error' });
+    } else if (solutionReq && options.solution !== 'hold') {
+      solutionReq.flush(options.solution ?? verdict);
+    }
     harness.detectChanges();
     const el = harness.routeNativeElement as HTMLElement;
-    return { harness, el, text: () => el.textContent ?? '' };
+    return { harness, el, solutionReq, text: () => el.textContent ?? '' };
   }
 
   const submitButton = (el: HTMLElement) => el.querySelector('button[type="submit"]') as HTMLButtonElement;
@@ -144,7 +158,7 @@ describe('InvestigationComponent (sections and accusation)', () => {
   });
 
   it('the last wrong answer ends in the locked state', async () => {
-    const { harness, el } = await open({ status: { attemptsUsed: 2, attemptsLeft: 1, solved: false, locked: false } });
+    const { harness, el } = await open({ status: { attemptsUsed: 2, attemptsLeft: 1, solved: false, locked: false, pointsEarned: null } });
     tickAndSend(harness, el);
     answer(harness, { correct: false, attemptsLeft: 0 });
 
@@ -174,7 +188,7 @@ describe('InvestigationComponent (sections and accusation)', () => {
   // ---------- locked / solved / author ----------
 
   it('locked: clear message, the form is disabled, and no explanation is shown', async () => {
-    const { el, text } = await open({ status: { attemptsUsed: 3, attemptsLeft: 0, solved: false, locked: true } });
+    const { el, text } = await open({ status: { attemptsUsed: 3, attemptsLeft: 0, solved: false, locked: true, pointsEarned: null } });
 
     expect(el.querySelector('.desk')?.textContent).toContain('No attempts left');
     expect(submitButton(el).disabled).toBe(true);
@@ -183,13 +197,92 @@ describe('InvestigationComponent (sections and accusation)', () => {
     expect(text()).not.toContain(SECRET_EXPLANATION);
   });
 
-  it('already solved (after a refresh): the solved state and the link back, no form, no explanation', async () => {
-    const { el } = await open({ status: { attemptsUsed: 2, attemptsLeft: 1, solved: true, locked: false } });
+  // ---------- solved, after a refresh ----------
 
-    expect(el.querySelector('app-verdict-panel')?.textContent).toContain('You have already solved this case.');
+  it('solved after a refresh: asks my-solution once and shows points, explanation and key evidence', async () => {
+    const { el, text } = await open({ status: solvedStatus });
+
+    expect(el.querySelector('app-verdict-panel')).not.toBeNull();
+    expect(el.querySelector('app-verdict-panel')?.textContent).toContain('15 pts');
+    expect(text()).toContain(SECRET_EXPLANATION);
+    expect(el.querySelector('.key')?.textContent).toContain('Darkroom access log');
     expect(el.querySelector('app-verdict-panel a')?.getAttribute('href')).toBe('/cases/1');
     expect(el.querySelector('app-accusation-form')).toBeNull();
+    expect(el.querySelector('.explanation')).not.toBeNull();
+  });
+
+  it('solved after a refresh: shows a loading message until my-solution answers, then the verdict', async () => {
+    const { harness, el, solutionReq } = await open({ status: solvedStatus, solution: 'hold' });
+
+    expect(el.querySelector('app-verdict-panel [role="status"]')?.textContent).toContain('Loading your verdict');
     expect(el.querySelector('.explanation')).toBeNull();
+    expect(el.querySelector('app-verdict-panel a')).not.toBeNull();
+
+    solutionReq?.flush(verdict);
+    harness.detectChanges();
+
+    expect(el.querySelector('app-verdict-panel [role="status"]')).toBeNull();
+    expect(el.querySelector('.explanation')?.textContent).toContain(SECRET_EXPLANATION);
+  });
+
+  it('solved after a refresh: a failing my-solution shows its own error and a retry, the rest of the page stays', async () => {
+    const { harness, el, text } = await open({ status: solvedStatus, solution: 'error' });
+
+    expect(el.querySelector('app-verdict-panel .notice.error')?.textContent).toContain('Boom');
+    expect(el.querySelector('.explanation')).toBeNull();
+    expect(text()).toContain('The Last Photograph');
+    expect(el.querySelector('.statements')?.textContent).toContain('Claire Dubois');
+
+    (el.querySelector('app-verdict-panel button') as HTMLButtonElement).click();
+    harness.detectChanges();
+    expect(el.querySelector('app-verdict-panel [role="status"]')).not.toBeNull();
+    http.expectOne(SOLUTION_URL).flush(verdict);
+    harness.detectChanges();
+
+    expect(el.querySelector('app-verdict-panel .notice.error')).toBeNull();
+    expect(el.querySelector('.explanation')?.textContent).toContain(SECRET_EXPLANATION);
+  });
+
+  it('not solved: my-solution is never requested (the explanation stays sealed)', async () => {
+    const { el } = await open();   // afterEach http.verify() would fail on any extra request
+
+    http.expectNone(SOLUTION_URL);
+    expect(el.querySelector('app-verdict-panel')).toBeNull();
+  });
+
+  it('locked: my-solution is never requested', async () => {
+    await open({ status: { attemptsUsed: 3, attemptsLeft: 0, solved: false, locked: true, pointsEarned: null } });
+
+    http.expectNone(SOLUTION_URL);
+  });
+
+  it('a verdict already in memory (right answer just given) does not call my-solution', async () => {
+    const { harness, el } = await open();
+    tickAndSend(harness, el);
+    answer(harness, { correct: true, pointsEarned: 15, attemptsUsed: 2, attemptsLeft: 1, explanation: SECRET_EXPLANATION, keyEvidenceIds: [21] });
+
+    http.expectNone(SOLUTION_URL);
+    expect(el.querySelector('.explanation')?.textContent).toContain(SECRET_EXPLANATION);
+  });
+
+  it('the verdict is kept in memory only: nothing is written to localStorage or sessionStorage', async () => {
+    const local = vi.spyOn(Storage.prototype, 'setItem');
+    await open({ status: solvedStatus });
+
+    const wroteIt = local.mock.calls.some(([, value]) => String(value).includes(SECRET_EXPLANATION));
+    local.mockRestore();
+
+    expect(wroteIt).toBe(false);
+  });
+
+  it('the verdict is never logged', async () => {
+    const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((m) => vi.spyOn(console, m).mockImplementation(() => undefined));
+    await open({ status: solvedStatus });
+
+    const logged = spies.some((s) => s.mock.calls.some((args) => JSON.stringify(args).includes(SECRET_EXPLANATION)));
+    spies.forEach((s) => s.mockRestore());
+
+    expect(logged).toBe(false);
   });
 
   it('the author is told up front and gets no form', async () => {
@@ -232,10 +325,12 @@ describe('InvestigationComponent (sections and accusation)', () => {
     const { harness, el } = await open();
     tickAndSend(harness, el);
     answer(harness, { detail: 'You have already solved this case' }, 409);
-    http.expectOne(STATUS_URL).flush({ attemptsUsed: 1, attemptsLeft: 2, solved: true, locked: false });
+    http.expectOne(STATUS_URL).flush({ attemptsUsed: 1, attemptsLeft: 2, solved: true, locked: false, pointsEarned: 20 });
+    http.expectOne(SOLUTION_URL).flush(verdict);   // solved elsewhere: fetch the verdict
     harness.detectChanges();
 
     expect(el.querySelector('app-verdict-panel')).not.toBeNull();
+    expect(el.querySelector('.explanation')?.textContent).toContain(SECRET_EXPLANATION);
     expect(el.querySelector('app-accusation-form')).toBeNull();
   });
 });

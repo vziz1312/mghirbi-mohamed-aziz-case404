@@ -4,6 +4,15 @@
     @if (result()) { You named the culprit. } @else { You have already solved this case. }
   </h2>
 
+  @if (loading()) {
+    <p class="muted" role="status">Loading your verdict…</p>
+  } @else if (errorMessage(); as message) {
+    <div class="load-error">
+      <p class="notice error" role="alert">{{ message }}</p>
+      <button type="button" class="btn small" (click)="retry.emit()">Try again</button>
+    </div>
+  }
+
   @if (result(); as r) {
     <dl class="figures">
       <div>

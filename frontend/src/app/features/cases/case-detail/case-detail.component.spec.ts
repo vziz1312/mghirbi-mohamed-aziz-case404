@@ -58,7 +58,7 @@ const user = (username: string, role: 'USER' | 'ADMIN' = 'USER'): User => ({
   id: 5, username, email: `${username}@example.com`, role, createdAt: '2026-01-01T00:00:00Z',
 });
 
-const status: MyStatus = { attemptsUsed: 1, attemptsLeft: 2, solved: false, locked: false };
+const status: MyStatus = { attemptsUsed: 1, attemptsLeft: 2, solved: false, locked: false, pointsEarned: null };
 
 const CASE_URL = '/api/cases/1';
 const SUSPECTS_URL = '/api/suspects?caseId=1';

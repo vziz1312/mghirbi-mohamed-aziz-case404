@@ -136,7 +136,14 @@
             <a class="btn" [routerLink]="['/cases', c.id]">Back to the case file</a>
           }
           @case ('solved') {
-            <app-verdict-panel [caseId]="c.id" [result]="verdict()" [evidence]="evidenceList()" />
+            <app-verdict-panel
+              [caseId]="c.id"
+              [result]="shownSolution()"
+              [evidence]="evidenceList()"
+              [loading]="solutionLoading()"
+              [errorMessage]="solutionError()"
+              (retry)="loadSolution()"
+            />
           }
           @case ('unknown') {
             <p class="muted">The accusation opens once your record is loaded.</p>

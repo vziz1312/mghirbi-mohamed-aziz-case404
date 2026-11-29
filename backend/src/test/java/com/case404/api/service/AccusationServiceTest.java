@@ -29,6 +29,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import com.case404.api.dto.AccusationRequest;
 import com.case404.api.dto.AccusationResponse;
+import com.case404.api.dto.MySolutionResponse;
 import com.case404.api.dto.MyStatusResponse;
 import com.case404.api.exception.AccusationRefusedException;
 import com.case404.api.exception.ResourceNotFoundException;
@@ -362,31 +363,110 @@ class AccusationServiceTest {
 
     // ---- my-status ----
 
+    /** Gives the player a correct attempt on the case, worth the given points. */
+    private void solvedWith(int points) {
+        Attempt correct = new Attempt();
+        correct.setCorrect(true);
+        correct.setPointsEarned(points);
+        when(attemptRepository.findFirstByUserIdAndCaseFileIdAndCorrectTrue(10L, CASE_ID))
+                .thenReturn(Optional.of(correct));
+    }
+
     @Test
     void myStatus_freshPlayer() {
-        assertEquals(new MyStatusResponse(0, 3, false, false), service.myStatus(CASE_ID, "player"));
+        assertEquals(new MyStatusResponse(0, 3, false, false, null), service.myStatus(CASE_ID, "player"));
     }
 
     @Test
     void myStatus_midWay() {
         alreadyUsed(2);
 
-        assertEquals(new MyStatusResponse(2, 1, false, false), service.myStatus(CASE_ID, "player"));
+        assertEquals(new MyStatusResponse(2, 1, false, false, null), service.myStatus(CASE_ID, "player"));
     }
 
     @Test
     void myStatus_locked() {
         alreadyUsed(3);
 
-        assertEquals(new MyStatusResponse(3, 0, false, true), service.myStatus(CASE_ID, "player"));
+        assertEquals(new MyStatusResponse(3, 0, false, true, null), service.myStatus(CASE_ID, "player"));
     }
 
     @Test
     void myStatus_solvedOnLastAttempt_isNotLocked() {
         alreadyUsed(3);
-        when(attemptRepository.existsByUserIdAndCaseFileIdAndCorrectTrue(10L, CASE_ID)).thenReturn(true);
+        solvedWith(10);
 
-        assertEquals(new MyStatusResponse(3, 0, true, false), service.myStatus(CASE_ID, "player"));
+        assertEquals(new MyStatusResponse(3, 0, true, false, 10), service.myStatus(CASE_ID, "player"));
+    }
+
+    @Test
+    void myStatus_notSolved_pointsEarnedIsNull() {
+        alreadyUsed(2);   // only wrong attempts
+
+        assertNull(service.myStatus(CASE_ID, "player").pointsEarned());
+    }
+
+    @Test
+    void myStatus_solved_carriesThePointsOfTheCorrectAttempt() {
+        alreadyUsed(1);
+        solvedWith(20);
+
+        MyStatusResponse status = service.myStatus(CASE_ID, "player");
+
+        assertTrue(status.solved());
+        assertEquals(20, status.pointsEarned());
+    }
+
+    // ---- my-solution ----
+
+    @Test
+    void mySolution_solver_getsTheVerdict() {
+        alreadyUsed(2);
+        solvedWith(15);
+
+        MySolutionResponse r = service.mySolution(CASE_ID, "player");
+
+        assertEquals(15, r.pointsEarned());
+        assertEquals(2, r.attemptsUsed());
+        assertEquals("The ledger proves it.", r.explanation());
+        assertEquals(Set.of(1L, 2L), r.keyEvidenceIds());
+    }
+
+    @Test
+    void mySolution_userWhoNeverPlayed_403() {
+        AccusationRefusedException ex = assertThrows(AccusationRefusedException.class,
+                () -> service.mySolution(CASE_ID, "player"));
+
+        assertEquals(HttpStatus.FORBIDDEN, ex.getStatus());
+        assertFalse(ex.getMessage().contains("ledger"));
+    }
+
+    @Test
+    void mySolution_onlyWrongAttempts_403() {
+        alreadyUsed(2);   // two attempts, none correct
+
+        AccusationRefusedException ex = assertThrows(AccusationRefusedException.class,
+                () -> service.mySolution(CASE_ID, "player"));
+
+        assertEquals(HttpStatus.FORBIDDEN, ex.getStatus());
+    }
+
+    @Test
+    void mySolution_lockedUser_403_andTheSolutionIsNeverRead() {
+        alreadyUsed(3);   // three wrong attempts
+
+        AccusationRefusedException ex = assertThrows(AccusationRefusedException.class,
+                () -> service.mySolution(CASE_ID, "player"));
+
+        assertEquals(HttpStatus.FORBIDDEN, ex.getStatus());
+        verify(solutionRepository, never()).findByCaseFileId(any());
+    }
+
+    @Test
+    void mySolution_unknownCase_404() {
+        when(caseRepository.existsById(99L)).thenReturn(false);
+
+        assertThrows(ResourceNotFoundException.class, () -> service.mySolution(99L, "player"));
     }
 
     @Test
