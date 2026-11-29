@@ -113,6 +113,20 @@ A player can flag that a statement is contradicted by an evidence item, and the 
 - Every flag is stored in `contradiction_flags` (created by Hibernate like the other tables). A unique key on (user, case, statement, evidence) means a pair is stored once: flagging it again returns the same answer and does not use another of the 5 wrong flags. The count is made in the database, so a refresh or a new login resets nothing.
 - Flags give no points and do not change the points formula.
 
+### Profile
+
+The account page of the logged-in user. There are no public profiles: the path has no id, and the user always comes from the token.
+
+| Endpoint | What it does |
+|---|---|
+| `GET /api/users/me/profile` | `{username, totalPoints, solvedCount, createdCount, solved: [{caseId, title, difficulty, pointsEarned, solvedAt}], activity: [{date, count}]}`. Needs a token (`401` without one). |
+
+- The data comes from the `attempts` table (correct attempts only). `solved` is most recent first. `createdCount` is the number of cases the user wrote.
+- **Days are UTC days.** `solvedAt` is a UTC instant and each solve is counted on the UTC day it happened. A player far from UTC (for example late in the evening in America, or early in the morning in Asia) can see a solve on the day before or after their local date. The frontend shows the UTC date as is and does not convert it.
+- `activity` is the heatmap data: cases solved per UTC day over the last 365 days (today minus 364 days up to today). Days with 0 are left out. `totalPoints`, `solvedCount` and `solved` cover all time, so an old solve leaves the heatmap but not the totals.
+- A case can only be solved once per user (the accusation endpoint refuses a second correct attempt). The database has no unique constraint for it, so if several correct attempts ever existed for one case, only the earliest counts: one solve, its points, its day.
+- The response holds no email, no explanation, no key evidence and nothing about other users. `ProfileResponseLeakTest` checks the JSON keys.
+
 The cases, suspects and evidence endpoints are still open. Set `JWT_SECRET` (32+ characters) and `JWT_EXPIRATION_MINUTES` in `.env`; the defaults are for development only.
 
 ## Angular principles used

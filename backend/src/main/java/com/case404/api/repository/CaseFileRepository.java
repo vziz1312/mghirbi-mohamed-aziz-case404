@@ -16,4 +16,7 @@ public interface CaseFileRepository extends JpaRepository<CaseFile, Long> {
 
     /** Cases written by this user (Spring Data follows case.author.username). */
     List<CaseFile> findByAuthorUsername(String username);
+
+    /** How many cases this user wrote (for the profile: a count, not the rows). */
+    long countByAuthorUsername(String username);
 }
