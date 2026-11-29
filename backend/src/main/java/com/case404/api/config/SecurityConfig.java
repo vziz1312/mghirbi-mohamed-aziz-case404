@@ -18,8 +18,8 @@ import com.case404.api.security.JwtAuthFilter;
 import com.case404.api.security.JwtService;
 
 /**
- * Needs a token: GET /api/auth/me, GET /api/cases/mine, GET /api/cases/{id}/my-status
- * and POST/PUT/DELETE on /api/cases (which includes POST /api/cases/{id}/accuse).
+ * Needs a token: GET /api/auth/me, GET /api/cases/mine, GET /api/cases/{id}/my-status,
+ * GET /api/cases/{id}/my-solution and POST/PUT/DELETE on /api/cases (which includes POST /api/cases/{id}/accuse).
  * Everything else stays open: GET cases, suspects, evidence, Swagger and register/login.
  * Who may change a given case (author or ADMIN) is decided in CaseFileService, not here.
  */
@@ -44,6 +44,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/me").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/cases/mine").authenticated()   // above the public GETs
                         .requestMatchers(HttpMethod.GET, "/api/cases/*/my-status").authenticated()   // above the public GETs
+                        .requestMatchers(HttpMethod.GET, "/api/cases/*/my-solution").authenticated() // above the public GETs
                         .requestMatchers(HttpMethod.POST, "/api/cases/**").authenticated()          // also covers /accuse
                         .requestMatchers(HttpMethod.PUT, "/api/cases/**").authenticated()
                         .requestMatchers(HttpMethod.DELETE, "/api/cases/**").authenticated()

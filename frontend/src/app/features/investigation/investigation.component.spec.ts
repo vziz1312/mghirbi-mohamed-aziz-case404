@@ -44,7 +44,7 @@ const evidence: Evidence[] = [
   },
 ];
 
-const status: MyStatus = { attemptsUsed: 1, attemptsLeft: 2, solved: false, locked: false };
+const status: MyStatus = { attemptsUsed: 1, attemptsLeft: 2, solved: false, locked: false, pointsEarned: null };
 
 const CASE_URL = '/api/cases/1';
 const SUSPECTS_URL = '/api/suspects?caseId=1';

@@ -29,6 +29,11 @@ export class ProgressPanelComponent {
 
   protected readonly maxAttempts = MAX_ATTEMPTS;
   protected readonly points = computed(() => POINTS_BY_DIFFICULTY[this.difficulty()]);
+  /** Points the player really earned, once the case is solved. Null otherwise: "available" is shown instead. */
+  protected readonly earned = computed(() => {
+    const s = this.status();
+    return s.status === 'ready' && s.data.solved ? s.data.pointsEarned : null;
+  });
   protected readonly returnUrl = computed(() => `/cases/${this.caseId()}`);
 
   protected stateOf(s: MyStatus): { label: string; key: 'solved' | 'locked' | 'open' } {

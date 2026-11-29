@@ -3,7 +3,14 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CaseFile } from '../../core/models/case-file.model';
 import { Evidence } from '../../core/models/evidence.model';
-import { AccusationRequest, AccusationResult, MAX_ATTEMPTS, MyStatus, RightAccusation } from '../../core/models/investigation.model';
+import {
+  AccusationRequest,
+  AccusationResult,
+  MAX_ATTEMPTS,
+  MySolution,
+  MyStatus,
+  RightAccusation,
+} from '../../core/models/investigation.model';
 import { Suspect } from '../../core/models/suspect.model';
 import { AuthService } from '../../core/services/auth.service';
 import { CaseService } from '../../core/services/case.service';
@@ -27,8 +34,9 @@ export type DeskMode = 'author' | 'solved' | 'locked' | 'open' | 'unknown';
  * Four independent loads (case, suspects, evidence, my-status), each in its own LoadState
  * signal, so one failing never hides the others. The page owns the accusation request and
  * its outcome; the child components only display things and emit events.
- * The solution is never requested: the server reveals the explanation only after a right answer,
- * and it is kept in `verdict` (memory only), never in storage and never logged.
+ * The solution is requested only for a case the server says is solved: a right answer fills `verdict`,
+ * and after a refresh GET my-solution fills `solutionState`. Both live in memory only, never in storage
+ * and never logged.
  */
 @Component({
   selector: 'app-investigation',
@@ -70,6 +78,11 @@ export class InvestigationComponent {
   protected readonly notice = signal<AccusationNotice | null>(null);
   /** Set by a correct answer. Null after a refresh: my-status does not carry the explanation. */
   protected readonly verdict = signal<RightAccusation | null>(null);
+  /**
+   * After a refresh of a solved case the verdict is fetched from my-solution. Null = no request needed.
+   * Own loading / error states, so a failing request never hides the rest of the page.
+   */
+  protected readonly solutionState = signal<LoadState<MySolution> | null>(null);
   /** The server answered 403: the user wrote this case. */
   private readonly refusedAsAuthor = signal(false);
 
@@ -101,6 +114,23 @@ export class InvestigationComponent {
   protected readonly evidenceList = computed(() => {
     const state = this.evidenceState();
     return state.status === 'ready' ? state.data : [];
+  });
+
+  /** What the verdict panel shows: the fresh answer if there is one, else what my-solution returned. */
+  protected readonly shownSolution = computed<MySolution | null>(() => {
+    const fresh = this.verdict();
+    if (fresh !== null) {
+      return fresh;
+    }
+    const loaded = this.solutionState();
+    return loaded?.status === 'ready' ? loaded.data : null;
+  });
+
+  protected readonly solutionLoading = computed(() => this.solutionState()?.status === 'loading');
+
+  protected readonly solutionError = computed(() => {
+    const loaded = this.solutionState();
+    return loaded?.status === 'error' ? loaded.failure.message : null;
   });
 
   protected readonly attemptsUsed = computed(() => {
@@ -196,8 +226,26 @@ export class InvestigationComponent {
       .myStatus(this.id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (status) => this.statusState.set(ready(status)),
+        next: (status) => {
+          this.statusState.set(ready(status));
+          // Solved, but no fresh answer in memory (page refresh): ask the server for the verdict.
+          if (status.solved && this.verdict() === null && this.solutionState() === null) {
+            this.loadSolution();
+          }
+        },
         error: (err) => this.statusState.set(failed(toLoadFailure(err))),
+      });
+  }
+
+  /** Also used by the verdict panel's "Try again". The answer lives in memory only. */
+  protected loadSolution(): void {
+    this.solutionState.set(LOADING);
+    this.investigationService
+      .mySolution(this.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (solution) => this.solutionState.set(ready(solution)),
+        error: (err) => this.solutionState.set(failed(toLoadFailure(err))),
       });
   }
 
@@ -236,11 +284,11 @@ export class InvestigationComponent {
     this.submitting.set(false);
     if (result.correct) {
       this.verdict.set(result);
-      this.applyAttempts(result.attemptsLeft, true);
+      this.applyAttempts(result.attemptsLeft, true, result.pointsEarned);
       return;
     }
     // Only the number of attempts is shown. The server says nothing about which part was wrong.
-    this.applyAttempts(result.attemptsLeft, false);
+    this.applyAttempts(result.attemptsLeft, false, null);
     const n = result.attemptsLeft;
     this.notice.set({ kind: 'wrong', text: `Incorrect. ${n} ${n === 1 ? 'attempt' : 'attempts'} left.` });
   }
@@ -265,7 +313,7 @@ export class InvestigationComponent {
   }
 
   /** Keeps the header and the form in step with the answer without another request. */
-  private applyAttempts(attemptsLeft: number, solved: boolean): void {
+  private applyAttempts(attemptsLeft: number, solved: boolean, pointsEarned: number | null): void {
     this.statusState.update((state) =>
       state.status === 'ready'
         ? ready({
@@ -273,6 +321,7 @@ export class InvestigationComponent {
             attemptsLeft,
             solved,
             locked: !solved && attemptsLeft === 0,
+            pointsEarned,
           })
         : state,
     );

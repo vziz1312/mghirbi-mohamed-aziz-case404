@@ -10,6 +10,7 @@ const status = (overrides: Partial<MyStatus> = {}): MyStatus => ({
   attemptsLeft: 2,
   solved: false,
   locked: false,
+  pointsEarned: null,
   ...overrides,
 });
 
@@ -62,6 +63,40 @@ describe('ProgressPanelComponent', () => {
 
     expect(text()).toContain('Solved');
     expect(text()).not.toContain('Not solved yet');
+  });
+
+  it('solved: shows "Points earned" with the real points instead of "Points available"', () => {
+    const { text } = render({
+      difficulty: 'HARD', // 30 available, but the player earned 23 on the second attempt
+      status: ready(status({ solved: true, attemptsUsed: 2, attemptsLeft: 1, pointsEarned: 23 })),
+    });
+
+    expect(text()).toContain('Points earned');
+    expect(text()).toContain('23 pts');
+    expect(text()).not.toContain('Points available');
+    expect(text()).not.toContain('30 pts');
+    expect(text()).not.toContain('75% on the second');
+  });
+
+  it('not solved: still shows "Points available" and never "Points earned"', () => {
+    const { text } = render({ difficulty: 'MEDIUM', status: ready(status({ attemptsUsed: 2, attemptsLeft: 1 })) });
+
+    expect(text()).toContain('Points available');
+    expect(text()).toContain('20 pts');
+    expect(text()).not.toContain('Points earned');
+  });
+
+  it('solved but the points are unknown: falls back to "Points available"', () => {
+    const { text } = render({ status: ready(status({ solved: true, pointsEarned: null })) });
+
+    expect(text()).toContain('Points available');
+  });
+
+  it('while the status loads: shows "Points available", not a made-up earned figure', () => {
+    const { text } = render({ status: LOADING });
+
+    expect(text()).toContain('Points available');
+    expect(text()).not.toContain('Points earned');
   });
 
   it('locked: says there are no attempts left', () => {
