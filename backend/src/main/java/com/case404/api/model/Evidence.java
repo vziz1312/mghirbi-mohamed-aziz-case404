@@ -2,6 +2,8 @@ package com.case404.api.model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -37,9 +39,26 @@ public class Evidence {
     @Column(columnDefinition = "TEXT")
     private String forensicFindings;
 
+    /** How the evidence is displayed. Nullable: evidence created before this field existed has none. */
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private EvidenceType type;
+
+    /**
+     * What the player reads, as JSON text so every case can reuse it.
+     * TABLE/RECORD: {"columns":["time","key_tag","event"],"rows":[["22:05","#3","exit"]]}
+     * DOCUMENT: {"text":"..."}   PHOTO: {"caption":"..."}
+     */
+    @Column(columnDefinition = "TEXT")
+    private String content;
+
     public Long getId() { return id; }
     public CaseFile getCaseFile() { return caseFile; }
     public void setCaseFile(CaseFile caseFile) { this.caseFile = caseFile; }
+    public EvidenceType getType() { return type; }
+    public void setType(EvidenceType type) { this.type = type; }
+    public String getContent() { return content; }
+    public void setContent(String content) { this.content = content; }
     public String getCode() { return code; }
     public void setCode(String code) { this.code = code; }
     public String getName() { return name; }
