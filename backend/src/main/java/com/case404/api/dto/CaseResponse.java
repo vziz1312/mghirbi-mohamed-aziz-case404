@@ -19,13 +19,16 @@ public record CaseResponse(
         String victimName,
         String description,
         int suspectCount,
-        int evidenceCount
+        int evidenceCount,
+        String authorUsername
 ) {
     public static CaseResponse from(CaseFile c) {
         return new CaseResponse(
                 c.getId(), c.getCode(), c.getTitle(), c.getCategory(),
                 c.getDifficulty(), c.getStatus(), c.getLocation(),
                 c.getIncidentDate(), c.getVictimName(), c.getDescription(),
-                c.getSuspects().size(), c.getEvidence().size());
+                c.getSuspects().size(), c.getEvidence().size(),
+                // only the username leaves the API, never the user entity, email or hash
+                c.getAuthor() == null ? null : c.getAuthor().getUsername());
     }
 }
