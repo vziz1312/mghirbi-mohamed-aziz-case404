@@ -20,3 +20,40 @@ export const POINTS_BY_DIFFICULTY: Record<Difficulty, number> = {
   MEDIUM: 20,
   HARD: 30,
 };
+
+/** What the player sends to POST /api/cases/{id}/accuse. */
+export interface AccusationRequest {
+  suspectId: number;
+  evidenceIds: number[];
+}
+
+/** A wrong answer carries nothing else: the server never says which part was wrong. */
+export interface WrongAccusation {
+  correct: false;
+  attemptsLeft: number;
+}
+
+/** A right answer. Only here do the explanation and the key evidence exist. */
+export interface RightAccusation {
+  correct: true;
+  attemptsLeft: number;
+  attemptsUsed: number;
+  pointsEarned: number;
+  explanation: string;
+  keyEvidenceIds: number[];
+}
+
+/** Check `result.correct` and TypeScript knows which of the two shapes it is holding. */
+export type AccusationResult = WrongAccusation | RightAccusation;
+
+/** Share of the base points kept on attempt 1, 2 and 3. Same as the backend AccusationService. */
+const ATTEMPT_SHARE = [1, 0.75, 0.5];
+
+/**
+ * Points a correct answer would earn on the NEXT attempt, given how many were already used.
+ * Rounded like the backend (Math.round of base x share). Display only: the server decides.
+ */
+export function pointsIfRight(difficulty: Difficulty, attemptsUsed: number): number {
+  const index = Math.min(Math.max(attemptsUsed, 0), ATTEMPT_SHARE.length - 1);
+  return Math.round(POINTS_BY_DIFFICULTY[difficulty] * ATTEMPT_SHARE[index]);
+}

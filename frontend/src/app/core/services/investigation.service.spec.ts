@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { MyStatus } from '../models/investigation.model';
+import { AccusationResult, MyStatus } from '../models/investigation.model';
 import { InvestigationService } from './investigation.service';
 
 describe('InvestigationService', () => {
@@ -35,5 +35,53 @@ describe('InvestigationService', () => {
     http.expectOne('/api/cases/5/my-status').flush({ detail: 'Authentication required' }, { status: 401, statusText: 'Unauthorized' });
 
     expect(status).toBe(401);
+  });
+
+  it('accuse() POSTs the suspect and the evidence ids to /api/cases/{id}/accuse', () => {
+    service.accuse(5, { suspectId: 3, evidenceIds: [1, 4] }).subscribe();
+
+    const req = http.expectOne('/api/cases/5/accuse');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ suspectId: 3, evidenceIds: [1, 4] });
+    req.flush({ correct: false, attemptsLeft: 2 });
+  });
+
+  it('accuse() returns a wrong answer as only { correct: false, attemptsLeft }', () => {
+    let result: AccusationResult | undefined;
+    service.accuse(5, { suspectId: 3, evidenceIds: [1] }).subscribe((r) => (result = r));
+
+    http.expectOne('/api/cases/5/accuse').flush({ correct: false, attemptsLeft: 2 });
+
+    expect(result).toEqual({ correct: false, attemptsLeft: 2 });
+    expect(Object.keys(result as object)).not.toContain('explanation');
+  });
+
+  it('accuse() returns a right answer with points, explanation and key evidence', () => {
+    const right: AccusationResult = {
+      correct: true, pointsEarned: 15, attemptsUsed: 2, attemptsLeft: 1,
+      explanation: 'The key tag proves it.', keyEvidenceIds: [1, 4],
+    };
+    let result: AccusationResult | undefined;
+    service.accuse(5, { suspectId: 3, evidenceIds: [1, 4] }).subscribe((r) => (result = r));
+
+    http.expectOne('/api/cases/5/accuse').flush(right);
+
+    expect(result).toEqual(right);
+  });
+
+  it.each([
+    [400, 'Evidence 9 is not part of this case'],
+    [401, 'Authentication required'],
+    [403, 'You cannot solve your own case'],
+    [409, 'You have already solved this case'],
+  ])('accuse() passes a %i ProblemDetail on to the caller', (code, detail) => {
+    let failure: { status: number; detail: string } | undefined;
+
+    service.accuse(5, { suspectId: 3, evidenceIds: [1] }).subscribe({
+      error: (e) => (failure = { status: e.status, detail: e.error.detail }),
+    });
+    http.expectOne('/api/cases/5/accuse').flush({ detail }, { status: code, statusText: 'Error' });
+
+    expect(failure).toEqual({ status: code, detail });
   });
 });

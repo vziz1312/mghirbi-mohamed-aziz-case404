@@ -1,0 +1,12 @@
+<label class="label" for="case-notes">Private notes</label>
+<p class="hint" id="case-notes-hint">Only you can see this. Saved in this browser.</p>
+<textarea
+  id="case-notes"
+  rows="8"
+  aria-describedby="case-notes-hint"
+  [value]="text()"
+  (input)="onInput($any($event.target).value)"
+></textarea>
+@if (saveFailed()) {
+  <p class="notice error" role="alert">This browser blocked saving. Your notes will be lost when you leave the page.</p>
+}

@@ -1,6 +1,137 @@
-.back {
-  display: inline-block;
+.crumbs {
   margin-bottom: 1.5rem;
-  text-decoration: none;
-  &:hover { color: var(--paper); }
+
+  a { text-decoration: none; &:hover { color: var(--paper); } }
+  [aria-current='page'] { color: var(--paper-dim); }
+}
+
+.load-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+
+  .notice { margin: 0; flex: 1 1 20rem; }
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--line);
+
+  /* Stamp red = still open and needs you. Moss = closed and solved. Faded = closed to you. */
+  .stamp { display: block; margin-bottom: 0.6rem; color: var(--stamp); }
+  .stamp[data-mode='solved'] { color: var(--moss); }
+  .stamp[data-mode='locked'],
+  .stamp[data-mode='author'] { color: var(--paper-faint); }
+}
+
+.attempts {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+
+  .value { font-size: 1.1rem; }
+}
+
+.count {
+  margin-left: 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--paper-faint);
+  vertical-align: middle;
+}
+
+/* One column on small screens, in reading order: statements, evidence, notes, accusation.
+   From 900px the accusation desk sits on the right and stays in view while you read. */
+.room {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'statements'
+    'evidence'
+    'notes'
+    'desk';
+  column-gap: 3rem;
+}
+
+.statements { grid-area: statements; }
+.evidence { grid-area: evidence; }
+.notes { grid-area: notes; }
+
+.desk {
+  grid-area: desk;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.25rem;
+  margin-top: 3rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line-strong);
+
+  > * { max-width: 100%; }
+}
+
+.desk-title { margin: 0; font-size: 1.3rem; }
+
+@media (min-width: 900px) {
+  .room {
+    grid-template-columns: minmax(0, 1fr) 24rem;
+    grid-template-areas:
+      'statements desk'
+      'evidence   desk'
+      'notes      desk';
+    align-items: start;
+  }
+
+  .desk {
+    position: sticky;
+    top: 1.5rem;
+    max-height: calc(100vh - 3rem);
+    overflow-y: auto;
+    margin-top: 3rem;
+    align-items: stretch;
+  }
+}
+
+.entries { list-style: none; margin: 0; padding: 0; }
+
+.entry {
+  padding: 1.25rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.entry-head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+
+  h3 { flex: 1; min-width: 0; margin: 0; }
+}
+
+.tag {
+  flex: none;
+  width: 3.2rem;
+  padding: 0.25rem 0;
+  text-align: center;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--brass);
+  border: 1px solid var(--brass);
+  border-radius: 2px;
+}
+
+.exhibit:not([hidden]) {
+  margin-top: 1rem;
+  padding: 1rem 0 0 4.2rem;
+}
+
+@media (max-width: 600px) {
+  .exhibit:not([hidden]) { padding-left: 0; }
 }

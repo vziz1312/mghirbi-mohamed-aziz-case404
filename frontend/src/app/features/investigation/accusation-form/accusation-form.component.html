@@ -1,0 +1,40 @@
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <fieldset>
+    <legend class="label">Who did it? Choose one suspect</legend>
+    @for (s of suspects(); track s.id) {
+      <label class="choice">
+        <input type="radio" formControlName="suspectId" [value]="s.id" />
+        <span class="choice-text">{{ s.name }} <small class="mono">{{ s.role }}</small></span>
+      </label>
+    }
+  </fieldset>
+
+  <fieldset>
+    <legend class="label">What proves it? Tick the evidence</legend>
+    @for (e of evidence(); track e.id) {
+      <label class="choice">
+        <input
+          type="checkbox"
+          [checked]="ticked().includes(e.id)"
+          [disabled]="disabled()"
+          (change)="toggle(e.id)"
+        />
+        <span class="choice-text"><span class="code mono">{{ e.code }}</span> {{ e.name }}</span>
+      </label>
+    }
+  </fieldset>
+
+  <p class="points">
+    <span class="label">Points if right</span>
+    <span class="value mono">{{ points() }} pts</span>
+    <small>100% on the first attempt, 75% on the second, 50% on the third.</small>
+  </p>
+
+  <button type="submit" class="btn primary" [disabled]="!canSubmit()">
+    @if (submitting()) { Checking… } @else { Accuse }
+  </button>
+
+  @if (notice(); as n) {
+    <p class="outcome" [class.wrong]="n.kind === 'wrong'" role="alert">{{ n.text }}</p>
+  }
+</form>

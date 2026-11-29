@@ -5,8 +5,9 @@ import { guestGuard } from './core/guards/guest.guard';
 /**
  * Every page is lazy-loaded: its code is only downloaded when the user opens it.
  * Order matters: 'cases/new' must come before 'cases/:id'.
- * Reading (dashboard, list, case file, investigation) is public. Managing a case
- * (/cases/:id/manage), creating and editing needs authGuard.
+ * Reading (dashboard, list, case file) is public. The investigation room
+ * (/cases/:id/investigate), managing a case (/cases/:id/manage), creating and editing
+ * need authGuard: a logged-out visitor is sent to /login?returnUrl=... and comes back.
  * /login and /register use guestGuard: a signed-in user is sent to the dashboard.
  */
 export const routes: Routes = [
@@ -41,6 +42,7 @@ export const routes: Routes = [
   {
     path: 'cases/:id/investigate',
     title: 'Investigation · CASE/404',
+    canActivate: [authGuard],
     loadComponent: () => import('./features/investigation/investigation.component').then((m) => m.InvestigationComponent),
   },
   {

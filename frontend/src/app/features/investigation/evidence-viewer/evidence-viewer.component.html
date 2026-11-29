@@ -1,0 +1,44 @@
+@let v = view();
+@if (v === null) {
+  <p class="fallback">This exhibit cannot be displayed.</p>
+} @else {
+  @switch (v.kind) {
+    @case ('table') {
+      <div class="table-scroll" role="region" tabindex="0" [attr.aria-label]="evidence().name + ', table'">
+        <table>
+          <caption class="visually-hidden">{{ evidence().name }}</caption>
+          <thead>
+            <tr>
+              @for (column of v.columns; track $index) {
+                <th scope="col">{{ column }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of v.rows; track $index) {
+              <tr>
+                @for (cell of row; track $index) {
+                  <td>{{ cell }}</td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (v.note) {
+        <p class="note"><span class="label">Note</span> {{ v.note }}</p>
+      }
+    }
+    @case ('document') {
+      <p class="document">{{ v.text }}</p>
+    }
+    @case ('photo') {
+      <figure class="photo">
+        @if (v.imageUrl) {
+          <img [src]="v.imageUrl" [alt]="v.caption" />
+        }
+        <figcaption>{{ v.caption }}</figcaption>
+      </figure>
+    }
+  }
+}

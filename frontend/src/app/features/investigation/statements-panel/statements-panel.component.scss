@@ -1,0 +1,34 @@
+.suspects { list-style: none; margin: 0; padding: 0; }
+
+.suspect {
+  padding: 1.5rem 0;
+  border-bottom: 1px solid var(--line);
+
+  h3 { margin-bottom: 0.2rem; }
+}
+
+.role {
+  margin-bottom: 1rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--paper-faint);
+}
+
+.none { color: var(--paper-faint); }
+
+/* Testimony is the one place italic is allowed: these are quoted words. */
+.statements {
+  max-width: 64ch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.statement {
+  padding: 0.35rem 0;
+  font-style: italic;
+  font-size: 1.1rem;
+  line-height: 1.5;
+  color: var(--paper);
+}

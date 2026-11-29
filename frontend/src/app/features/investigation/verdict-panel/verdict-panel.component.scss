@@ -1,0 +1,44 @@
+.verdict {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.5rem;
+}
+
+/* A rubber stamp: outlined mono text in moss, the colour of a closed file. */
+.stamp-mark {
+  padding: 0.3rem 0.7rem;
+  color: var(--moss);
+  border: 1px solid var(--moss);
+  border-radius: 2px;
+}
+
+h2 { margin: 0; &:focus { outline: none; } &:focus-visible { outline: 2px solid var(--brass); outline-offset: 4px; } }
+
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2rem;
+  margin: 0;
+
+  dt { margin-bottom: 0.25rem; }
+  dd { margin: 0; font-size: 1.4rem; }
+}
+
+.block {
+  width: 100%;
+  max-width: 64ch;
+
+  h3 { margin: 0 0 0.5rem; }
+}
+
+.explanation { font-size: 1.1rem; line-height: 1.55; }
+
+.key {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li { padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
+  .code { margin-right: 0.4rem; color: var(--brass); }
+}

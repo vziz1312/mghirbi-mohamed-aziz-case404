@@ -1,0 +1,86 @@
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  width: 100%;
+  margin-bottom: 0.5rem;
+  padding: 0 0 0.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+
+  &:hover { color: var(--brass); }
+
+  /* Locked: the whole row is dimmed so it reads as unavailable, not just the button. */
+  &:has(input:disabled) {
+    opacity: 0.5;
+    cursor: not-allowed;
+    &:hover { color: inherit; }
+  }
+}
+
+/* The global input style stretches every input to full width and 3rem high: undo it for these. */
+input[type='radio'],
+input[type='checkbox'] {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0.2rem 0 0;
+  padding: 0;
+  accent-color: var(--brass);
+  cursor: inherit;
+}
+
+.choice-text {
+  small {
+    display: block;
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--paper-faint);
+  }
+
+  .code { margin-right: 0.4rem; color: var(--brass); }
+}
+
+.points {
+  display: grid;
+  gap: 0.2rem;
+
+  .value { font-size: 1.2rem; }
+  small { font-size: 0.9rem; color: var(--paper-faint); }
+}
+
+button { align-self: flex-start; }
+
+.outcome {
+  padding: 0.9rem 1.1rem;
+  border: 1px solid var(--line-strong);
+  background: var(--ink-2);
+
+  &.wrong {
+    border-color: var(--stamp);
+    color: var(--stamp);
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+}
