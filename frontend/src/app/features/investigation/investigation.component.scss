@@ -47,13 +47,14 @@
   vertical-align: middle;
 }
 
-/* One column on small screens, in reading order: statements, evidence, notes, accusation.
+/* One column on small screens, in reading order: statements, contradictions found, evidence, notes, accusation.
    From 900px the accusation desk sits on the right and stays in view while you read. */
 .room {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas:
     'statements'
+    'found'
     'evidence'
     'notes'
     'desk';
@@ -61,6 +62,7 @@
 }
 
 .statements { grid-area: statements; }
+.contradictions { grid-area: found; margin-top: 2rem; }
 .evidence { grid-area: evidence; }
 .notes { grid-area: notes; }
 
@@ -84,6 +86,7 @@
     grid-template-columns: minmax(0, 1fr) 24rem;
     grid-template-areas:
       'statements desk'
+      'found      desk'
       'evidence   desk'
       'notes      desk';
     align-items: start;

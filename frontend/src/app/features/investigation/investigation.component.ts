@@ -6,7 +6,10 @@ import { Evidence } from '../../core/models/evidence.model';
 import {
   AccusationRequest,
   AccusationResult,
+  FlagRequest,
+  FlagResult,
   MAX_ATTEMPTS,
+  MyFlags,
   MySolution,
   MyStatus,
   RightAccusation,
@@ -22,7 +25,9 @@ import { LOADING, LoadState, failed, ready } from '../../core/utils/load-state';
 import { CaseRefPipe } from '../../shared/pipes/case-ref.pipe';
 import { AccusationFormComponent, AccusationNotice } from './accusation-form/accusation-form.component';
 import { CaseNotesComponent } from './case-notes/case-notes.component';
+import { ContradictionsListComponent } from './contradictions-list/contradictions-list.component';
 import { EvidenceViewerComponent } from './evidence-viewer/evidence-viewer.component';
+import { FlagNotice } from './flag-form/flag-form.component';
 import { StatementsPanelComponent } from './statements-panel/statements-panel.component';
 import { VerdictPanelComponent } from './verdict-panel/verdict-panel.component';
 
@@ -31,9 +36,10 @@ export type DeskMode = 'author' | 'solved' | 'locked' | 'open' | 'unknown';
 
 /**
  * The investigation room (/cases/:id/investigate). The route is behind authGuard.
- * Four independent loads (case, suspects, evidence, my-status), each in its own LoadState
- * signal, so one failing never hides the others. The page owns the accusation request and
- * its outcome; the child components only display things and emit events.
+ * Five independent loads (case, suspects, evidence, my-status, my-flags), each in its own LoadState
+ * signal, so one failing never hides the others. The page owns the accusation and flag requests and
+ * their outcomes; the child components only display things and emit events.
+ * A flag only says right or wrong: the real pairs and their explanation never reach the page.
  * The solution is requested only for a case the server says is solved: a right answer fills `verdict`,
  * and after a refresh GET my-solution fills `solutionState`. Both live in memory only, never in storage
  * and never logged.
@@ -44,6 +50,7 @@ export type DeskMode = 'author' | 'solved' | 'locked' | 'open' | 'unknown';
     RouterLink,
     CaseRefPipe,
     StatementsPanelComponent,
+    ContradictionsListComponent,
     EvidenceViewerComponent,
     CaseNotesComponent,
     AccusationFormComponent,
@@ -70,6 +77,16 @@ export class InvestigationComponent {
   protected readonly suspectsState = signal<LoadState<Suspect[]>>(LOADING);
   protected readonly evidenceState = signal<LoadState<Evidence[]>>(LOADING);
   protected readonly statusState = signal<LoadState<MyStatus>>(LOADING);
+  /** The contradictions this player found (correct flags only). Independent of the other loads. */
+  protected readonly flagsState = signal<LoadState<MyFlags>>(LOADING);
+
+  // ----- contradiction flags -----
+  /** The statement whose flag form is open (one at a time), or null. */
+  protected readonly openFlagId = signal<number | null>(null);
+  /** The flag request is running. */
+  protected readonly flagSubmitting = signal(false);
+  /** Message under the flag form: a wrong flag (neutral) or a problem with the request (red). */
+  protected readonly flagNotice = signal<FlagNotice | null>(null);
 
   // ----- accusation outcome -----
   /** The request is running. */
@@ -114,6 +131,28 @@ export class InvestigationComponent {
   protected readonly evidenceList = computed(() => {
     const state = this.evidenceState();
     return state.status === 'ready' ? state.data : [];
+  });
+
+  protected readonly suspectList = computed(() => {
+    const state = this.suspectsState();
+    return state.status === 'ready' ? state.data : [];
+  });
+
+  /** Flagging is open to a player still working the case. Not for the author, not once solved. */
+  protected readonly flaggable = computed(() => this.mode() === 'open' || this.mode() === 'locked');
+
+  /** The open form is only shown while flagging is allowed (it closes by itself when the case gets solved). */
+  protected readonly shownFlagId = computed(() => (this.flaggable() ? this.openFlagId() : null));
+
+  /** Ids of the statements the server confirmed as contradicted: they get the brass marker. */
+  protected readonly foundStatementIds = computed<ReadonlySet<number>>(() => {
+    const state = this.flagsState();
+    return state.status === 'ready' ? new Set(state.data.found.map((pair) => pair.statementId)) : new Set<number>();
+  });
+
+  protected readonly wrongFlagsLeft = computed(() => {
+    const state = this.flagsState();
+    return state.status === 'ready' ? state.data.wrongFlagsLeft : null;
   });
 
   /** What the verdict panel shows: the fresh answer if there is one, else what my-solution returned. */
@@ -181,6 +220,7 @@ export class InvestigationComponent {
     this.loadSuspects();
     this.loadEvidence();
     this.loadStatus();
+    this.loadFlags();
   }
 
   protected loadCase(): void {
@@ -237,6 +277,23 @@ export class InvestigationComponent {
       });
   }
 
+  /**
+   * The route is behind authGuard, so a token exists. A failure only affects the "Contradictions found"
+   * section. After a correct flag we reload quietly, so the list does not flash back to "loading".
+   */
+  protected loadFlags(showLoading = true): void {
+    if (showLoading) {
+      this.flagsState.set(LOADING);
+    }
+    this.investigationService
+      .myFlags(this.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (flags) => this.flagsState.set(ready(flags)),
+        error: (err) => this.flagsState.set(failed(toLoadFailure(err))),
+      });
+  }
+
   /** Also used by the verdict panel's "Try again". The answer lives in memory only. */
   protected loadSolution(): void {
     this.solutionState.set(LOADING);
@@ -262,6 +319,72 @@ export class InvestigationComponent {
       }
       return next;
     });
+  }
+
+  // ----- contradiction flags -----
+  /** The Flag button of a sentence: opens its form, or closes it when it is already open. */
+  protected toggleFlag(statementId: number): void {
+    this.flagNotice.set(null);
+    this.openFlagId.update((open) => (open === statementId ? null : statementId));
+  }
+
+  protected closeFlag(): void {
+    this.openFlagId.set(null);
+    this.flagNotice.set(null);
+  }
+
+  protected flag(request: FlagRequest): void {
+    if (this.flagSubmitting()) {
+      return;
+    }
+    this.flagSubmitting.set(true);
+    this.flagNotice.set(null);
+    this.investigationService
+      .flag(this.id, request)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (result) => this.onFlagAnswer(result),
+        error: (err) => this.onFlagError(err),
+      });
+  }
+
+  private onFlagAnswer(result: FlagResult): void {
+    this.flagSubmitting.set(false);
+    if (result.correct) {
+      // Found: close the form and ask the server for the list (it is the only source of the found pairs).
+      this.closeFlag();
+      this.loadFlags(false);
+      return;
+    }
+    // Wrong: the form stays open so the player can try another exhibit. Only the number is shown.
+    this.flagsState.update((state) =>
+      state.status === 'ready' ? ready({ ...state.data, wrongFlagsLeft: result.wrongFlagsLeft }) : state,
+    );
+    const n = result.wrongFlagsLeft;
+    this.flagNotice.set({
+      kind: 'wrong',
+      text: `Not a contradiction. ${n} wrong ${n === 1 ? 'flag' : 'flags'} left.`,
+    });
+  }
+
+  private onFlagError(err: unknown): void {
+    this.flagSubmitting.set(false);
+    const failure = toLoadFailure(err);
+    switch (failure.kind) {
+      case 'forbidden': // 403: you wrote this case
+        this.refusedAsAuthor.set(true);
+        break;
+      case 'conflict': // 409: solved, or no wrong flags left. Ask the server where we stand.
+        this.flagNotice.set({ kind: 'error', text: failure.message });
+        this.loadStatus(false);
+        this.loadFlags(false);
+        break;
+      case 'unauthorized': // 401: the interceptor already signs out and goes to /login
+        this.flagNotice.set({ kind: 'error', text: 'Your session has expired. Sign in again.' });
+        break;
+      default: // 400 (ids not from this case), API unreachable...
+        this.flagNotice.set({ kind: 'error', text: failure.message });
+    }
   }
 
   // ----- accusation -----

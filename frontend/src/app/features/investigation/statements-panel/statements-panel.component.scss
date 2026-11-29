@@ -26,9 +26,34 @@
 }
 
 .statement {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
   padding: 0.35rem 0;
   font-style: italic;
   font-size: 1.1rem;
   line-height: 1.5;
   color: var(--paper);
+
+  .text { flex: 1 1 24ch; }
+
+  /* The label and the buttons are not testimony: back to upright type. */
+  .found-tag,
+  .btn { font-style: normal; }
+
+  /* A proven contradiction is marked in brass: a thin rule and a tag, no card, no shadow. */
+  &.found {
+    padding-left: 0.9rem;
+    border-left: 2px solid var(--brass);
+  }
+}
+
+.found-tag { color: var(--brass); }
+
+/* The flag form takes its own full-width row under the sentence, in upright type. */
+.flag-slot {
+  flex: 1 0 100%;
+  margin-top: 0.5rem;
+  font-style: normal;
 }

@@ -9,7 +9,7 @@ import { authGuard } from '../../core/guards/auth.guard';
 import { User } from '../../core/models/auth.model';
 import { CaseFile } from '../../core/models/case-file.model';
 import { Evidence } from '../../core/models/evidence.model';
-import { MyStatus } from '../../core/models/investigation.model';
+import { MyFlags, MyStatus } from '../../core/models/investigation.model';
 import { Suspect } from '../../core/models/suspect.model';
 import { AuthService } from '../../core/services/auth.service';
 import { InvestigationComponent } from './investigation.component';
@@ -50,6 +50,8 @@ const CASE_URL = '/api/cases/1';
 const SUSPECTS_URL = '/api/suspects?caseId=1';
 const EVIDENCE_URL = '/api/evidence?caseId=1';
 const STATUS_URL = '/api/cases/1/my-status';
+const FLAGS_URL = '/api/cases/1/my-flags';
+const noFlags: MyFlags = { found: [], wrongFlagsLeft: 5 };
 
 const user: User = { id: 5, username: 'nora', email: 'nora@example.com', role: 'USER', createdAt: '2026-01-01T00:00:00Z' };
 
@@ -84,6 +86,7 @@ describe('InvestigationComponent (page and load states)', () => {
     http.expectOne(SUSPECTS_URL).flush(suspects);
     http.expectOne(EVIDENCE_URL).flush(evidence);
     http.expectOne(STATUS_URL).flush(status);
+    http.expectOne(FLAGS_URL).flush(noFlags);
     harness.detectChanges();
   };
 
@@ -117,6 +120,7 @@ describe('InvestigationComponent (page and load states)', () => {
     http.expectOne(SUSPECTS_URL).flush(suspects);
     http.expectOne(EVIDENCE_URL).flush(evidence);
     http.expectOne(STATUS_URL).flush(status);
+    http.expectOne(FLAGS_URL).flush(noFlags);
     harness.detectChanges();
 
     expect(el.querySelector('.notice.error')?.textContent).toContain('Boom');
@@ -132,6 +136,7 @@ describe('InvestigationComponent (page and load states)', () => {
     http.expectOne(SUSPECTS_URL).flush([]);
     http.expectOne(EVIDENCE_URL).flush([]);
     http.expectOne(STATUS_URL).flush(status);
+    http.expectOne(FLAGS_URL).flush(noFlags);
     harness.detectChanges();
 
     expect(text()).toContain('No case file with this number.');
@@ -153,6 +158,7 @@ describe('InvestigationComponent (page and load states)', () => {
     fail(SUSPECTS_URL);
     http.expectOne(EVIDENCE_URL).flush(evidence);
     http.expectOne(STATUS_URL).flush(status);
+    http.expectOne(FLAGS_URL).flush(noFlags);
     harness.detectChanges();
 
     expect(text()).toContain('The Last Photograph');
@@ -171,6 +177,7 @@ describe('InvestigationComponent (page and load states)', () => {
     http.expectOne(SUSPECTS_URL).flush(suspects);
     fail(EVIDENCE_URL);
     http.expectOne(STATUS_URL).flush(status);
+    http.expectOne(FLAGS_URL).flush(noFlags);
     harness.detectChanges();
 
     expect(el.querySelector('.evidence .notice.error')).not.toBeNull();
@@ -188,13 +195,14 @@ describe('InvestigationComponent (page and load states)', () => {
     http.expectOne(SUSPECTS_URL).flush(suspects);
     http.expectOne(EVIDENCE_URL).flush(evidence);
     fail(STATUS_URL);
+    http.expectOne(FLAGS_URL).flush(noFlags);
     harness.detectChanges();
 
     expect(text()).toContain('The Last Photograph');
     expect(el.querySelector('.attempts .notice.error')).not.toBeNull();
 
     (el.querySelector('.attempts button') as HTMLButtonElement).click();
-    http.expectOne(STATUS_URL).flush(status);
+    http.expectOne(STATUS_URL).flush({ ...status });   // the retry asks my-status only
     harness.detectChanges();
     expect(el.querySelector('.attempts')?.textContent).toContain('2 of 3');
   });

@@ -54,6 +54,33 @@ export type AccusationResult = WrongAccusation | RightAccusation;
  */
 export type MySolution = Pick<RightAccusation, 'pointsEarned' | 'attemptsUsed' | 'explanation' | 'keyEvidenceIds'>;
 
+/** Wrong contradiction flags a player gets per case. Same number as MAX_WRONG_FLAGS in the backend ContradictionFlagService. */
+export const MAX_WRONG_FLAGS = 5;
+
+/** What the player sends to POST /api/cases/{id}/flag: one statement and the evidence that contradicts it. */
+export interface FlagRequest {
+  statementId: number;
+  evidenceId: number;
+}
+
+/** Answer of POST /api/cases/{id}/flag. Right or wrong, it holds only these two fields: no explanation, no real pair. */
+export interface FlagResult {
+  correct: boolean;
+  wrongFlagsLeft: number;
+}
+
+/** One contradiction the player found. */
+export interface FoundContradiction {
+  statementId: number;
+  evidenceId: number;
+}
+
+/** Answer of GET /api/cases/{id}/my-flags: only the CORRECT flags of the user, never the wrong ones. */
+export interface MyFlags {
+  found: FoundContradiction[];
+  wrongFlagsLeft: number;
+}
+
 /** Share of the base points kept on attempt 1, 2 and 3. Same as the backend AccusationService. */
 const ATTEMPT_SHARE = [1, 0.75, 0.5];
 

@@ -64,9 +64,36 @@
         } @else if (suspects.data.length === 0) {
           <p class="muted">No suspect on file yet.</p>
         } @else {
-          <app-statements-panel [suspects]="suspects.data" />
+          <app-statements-panel
+            [suspects]="suspects.data"
+            [flaggable]="flaggable()"
+            [foundIds]="foundStatementIds()"
+            [openId]="shownFlagId()"
+            [evidence]="evidenceList()"
+            [submitting]="flagSubmitting()"
+            [wrongFlagsLeft]="wrongFlagsLeft()"
+            [notice]="flagNotice()"
+            (flagRequested)="toggleFlag($event)"
+            (flagSent)="flag($event)"
+            (flagClosed)="closeFlag()"
+          />
         }
       </section>
+
+      <!-- ===== Contradictions found (the author has nothing to flag) ===== -->
+      @if (mode() !== 'author') {
+        <section class="contradictions" aria-labelledby="found-title">
+          <div class="section-head">
+            <h2 id="found-title">Contradictions found</h2>
+          </div>
+          <app-contradictions-list
+            [state]="flagsState()"
+            [suspects]="suspectList()"
+            [evidence]="evidenceList()"
+            (retry)="loadFlags()"
+          />
+        </section>
+      }
 
       <!-- ===== Evidence ===== -->
       <section class="evidence" aria-labelledby="evidence-title">
