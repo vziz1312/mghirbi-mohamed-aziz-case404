@@ -58,6 +58,9 @@ public class Attempt {
     @Column(nullable = false)
     private boolean correct;
 
+    /** Points earned by this attempt. Null for wrong attempts. */
+    private Integer pointsEarned;
+
     @Column(nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
 
@@ -71,5 +74,7 @@ public class Attempt {
     public Set<Long> getCitedEvidenceIds() { return citedEvidenceIds; }
     public boolean isCorrect() { return correct; }
     public void setCorrect(boolean correct) { this.correct = correct; }
+    public Integer getPointsEarned() { return pointsEarned; }
+    public void setPointsEarned(Integer pointsEarned) { this.pointsEarned = pointsEarned; }
     public Instant getCreatedAt() { return createdAt; }
 }
