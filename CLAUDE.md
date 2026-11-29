@@ -70,3 +70,9 @@ Prettier is configured (`.prettierrc`). There is no separate lint script.
 - Never read or write `.env`; never add a library without asking
 - UI: noir case-file style (tokens `--ink #11100e`, `--paper #e9e1cf`, `--stamp #d4552f`, `--brass #b8964f`, `--moss #7f9a6c`; neutral scale `--ink-2 #181613`, `--ink-3 #211e19`, `--line #36312a`, `--line-strong #4a443a`, `--paper-faint #8a8270`, `--paper-dim #a79e8a`; fonts Newsreader and IBM Plex Mono). No generic "AI look": no gradients, glassmorphism, emoji icons or lorem ipsum
 - After each feature, say which branch name to use and what the pull request contains
+
+- Before planning any feature, read `.claude/skills/case404-prof-rules-check/SKILL.md` and say which rules apply. When I ask for an "audit", run that skill and only report, without editing.
+
+## Product vision (keep in mind for every feature)
+
+CASE/404 is a platform like LeetCode and Mario Maker. Anyone can create cases from their own creativity and solve cases made by other users. Each user's account page shows the cases they created and the cases they solved, plus a GitHub-style contribution heatmap: one square per day, redder the more cases that user solved that day. Design every feature (authors, ownership, solving, scoring, attempts with dates) so it supports this.
