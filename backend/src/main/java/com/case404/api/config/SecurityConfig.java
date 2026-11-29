@@ -19,7 +19,8 @@ import com.case404.api.security.JwtService;
 
 /**
  * Needs a token: GET /api/auth/me, GET /api/cases/mine, GET /api/cases/{id}/my-status,
- * GET /api/cases/{id}/my-solution and POST/PUT/DELETE on /api/cases (which includes POST /api/cases/{id}/accuse).
+ * GET /api/cases/{id}/my-solution, GET /api/cases/{id}/my-flags and POST/PUT/DELETE on /api/cases
+ * (which includes POST /api/cases/{id}/accuse and POST /api/cases/{id}/flag).
  * Everything else stays open: GET cases, suspects, evidence, Swagger and register/login.
  * Who may change a given case (author or ADMIN) is decided in CaseFileService, not here.
  */
@@ -45,7 +46,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/cases/mine").authenticated()   // above the public GETs
                         .requestMatchers(HttpMethod.GET, "/api/cases/*/my-status").authenticated()   // above the public GETs
                         .requestMatchers(HttpMethod.GET, "/api/cases/*/my-solution").authenticated() // above the public GETs
-                        .requestMatchers(HttpMethod.POST, "/api/cases/**").authenticated()          // also covers /accuse
+                        .requestMatchers(HttpMethod.GET, "/api/cases/*/my-flags").authenticated()    // above the public GETs
+                        .requestMatchers(HttpMethod.POST, "/api/cases/**").authenticated()          // also covers /accuse and /flag
                         .requestMatchers(HttpMethod.PUT, "/api/cases/**").authenticated()
                         .requestMatchers(HttpMethod.DELETE, "/api/cases/**").authenticated()
                         // Swagger stays open (paths come from application.properties)
