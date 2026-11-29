@@ -1,0 +1,64 @@
+<div class="head">
+  <h2 class="title">{{ total() }} {{ total() === 1 ? 'case' : 'cases' }} solved in the last year</h2>
+  <p class="range label">{{ range() }}</p>
+</div>
+
+<!-- The grid is wider than a phone: it scrolls inside this box, never the page. The box can be focused to scroll it with the keyboard. -->
+<div
+  #scroller
+  class="scroller"
+  role="region"
+  tabindex="0"
+  aria-label="Activity heatmap, one square per day, scrolls sideways"
+>
+  <div class="chart">
+    <div class="months" aria-hidden="true">
+      @for (month of grid().months; track $index) {
+        <span class="month">{{ month }}</span>
+      }
+    </div>
+
+    <div class="days">
+      @for (cell of cells(); track $index) {
+        @if (cell === null || cell.outside) {
+          <!-- After today, or before the 365-day window: keeps the shape of the grid, says nothing -->
+          <span class="cell blank" aria-hidden="true"></span>
+        } @else {
+          <span
+            class="cell"
+            role="img"
+            [attr.data-level]="cell.level"
+            [attr.aria-label]="cell.label"
+            [attr.tabindex]="cell.count > 0 ? 0 : null"
+            (mouseenter)="active.set(cell)"
+            (mouseleave)="active.set(null)"
+            (focus)="active.set(cell)"
+            (blur)="active.set(null)"
+          ></span>
+        }
+      }
+    </div>
+  </div>
+</div>
+
+<!-- Visual copy of the label of the hovered or focused square. Screen readers already get it from the square itself. -->
+<p class="readout mono" aria-hidden="true">
+  @if (active(); as cell) {
+    {{ cell.label }}
+  } @else {
+    Hover or focus a coloured square to read its day.
+  }
+</p>
+
+<div class="legend" role="group" aria-label="Legend: the redder the square, the more cases solved that day">
+  <span class="label">Less</span>
+  <ul class="scale">
+    @for (step of legend; track step.level) {
+      <li>
+        <span class="swatch" [attr.data-level]="step.level" aria-hidden="true"></span>
+        <span class="num mono">{{ step.text }}</span>
+      </li>
+    }
+  </ul>
+  <span class="label">More</span>
+</div>

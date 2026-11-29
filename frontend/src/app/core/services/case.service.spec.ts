@@ -97,4 +97,35 @@ describe('CaseService', () => {
 
     expect(service.cases().map((c) => c.id)).toEqual([2]);
   });
+
+  it('mine() GETs /api/cases/mine and returns the user\'s cases', () => {
+    let received: CaseFile[] | undefined;
+
+    service.mine().subscribe((list) => (received = list));
+
+    const req = http.expectOne('/api/cases/mine');
+    expect(req.request.method).toBe('GET');
+    req.flush([sample({ id: 4, authorUsername: 'nora' })]);
+    expect(received?.map((c) => c.id)).toEqual([4]);
+  });
+
+  it('mine() leaves the shared case list alone', () => {
+    service.load();
+    http.expectOne('/api/cases').flush([sample(), sample({ id: 2, code: '002' })]);
+
+    service.mine().subscribe();
+    http.expectOne('/api/cases/mine').flush([sample({ id: 4, authorUsername: 'nora' })]);
+
+    expect(service.cases().map((c) => c.id)).toEqual([1, 2]);
+    expect(service.loading()).toBe(false);
+  });
+
+  it('mine() passes a 401 ProblemDetail on to the caller', () => {
+    let status: number | undefined;
+
+    service.mine().subscribe({ error: (e) => (status = e.status) });
+    http.expectOne('/api/cases/mine').flush({ detail: 'Authentication required' }, { status: 401, statusText: 'Unauthorized' });
+
+    expect(status).toBe(401);
+  });
 });

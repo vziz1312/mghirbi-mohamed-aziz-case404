@@ -1,0 +1,69 @@
+.intro {
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--line);
+
+  .label { margin-bottom: 0.6rem; }
+  h1 { overflow-wrap: anywhere; }   /* a long username must not widen the page */
+}
+
+.load-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1.5rem;
+
+  .notice { margin: 0; flex: 1 1 20rem; }
+}
+
+.muted { margin-top: 1.5rem; }
+
+/* Three typewriter figures on a ruled line: no boxes. The number comes first on screen, the label first in the markup. */
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem 3.5rem;
+  margin: 1.5rem 0 0;
+
+  div {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 0.35rem;
+  }
+
+  dt { margin: 0; }
+
+  dd {
+    margin: 0;
+    font-size: clamp(2rem, 5vw, 2.8rem);
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+}
+
+.activity {
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+
+/* One column on small screens. From 900px: created on the left, solved on the right, as in the design. */
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3rem;
+  margin-top: 3rem;
+}
+
+@media (min-width: 900px) {
+  .columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 3rem;
+    align-items: start;
+  }
+}
+
+/* The solved column shows this heading by itself while the profile has not loaded. */
+.solved .head {
+  margin-bottom: 0.5rem;
+}

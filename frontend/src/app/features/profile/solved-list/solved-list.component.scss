@@ -1,0 +1,44 @@
+:host { display: block; min-width: 0; }
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+  margin-bottom: 1rem;
+
+  .label { margin: 0; }
+}
+
+/* A ruled list, like a register: thin lines, no box around it. */
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem 0.9rem;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.name {
+  flex: 1 1 14rem;
+  min-width: 0;
+  font-size: 1.2rem;
+  text-decoration: none;
+
+  &:hover { text-decoration: underline; text-decoration-color: var(--brass); }
+}
+
+.meta {
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  color: var(--paper-dim);   /* plain paper text: red is kept for the heatmap and for errors */
+}

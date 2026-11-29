@@ -42,6 +42,14 @@ export class CaseService {
     return this.http.get<CaseFile>(`${this.url}/${id}`);
   }
 
+  /**
+   * The cases written by the logged-in user (GET /api/cases/mine, needs a token). The caller keeps the
+   * result: it does not touch the shared list above, which holds every case for the archive and dashboard.
+   */
+  mine(): Observable<CaseFile[]> {
+    return this.http.get<CaseFile[]>(`${this.url}/mine`);
+  }
+
   create(input: CaseInput): Observable<CaseFile> {
     return this.http
       .post<CaseFile>(this.url, input)
