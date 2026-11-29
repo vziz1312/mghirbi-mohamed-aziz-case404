@@ -34,7 +34,7 @@
         {{ saving() ? 'Saving…' : isEdit ? 'Save changes' : 'Log evidence' }}
       </button>
       @if (caseId(); as id) {
-        <a class="btn" [routerLink]="['/cases', id]">Cancel</a>
+        <a class="btn" [routerLink]="['/cases', id, 'manage']">Cancel</a>
       } @else {
         <a class="btn" routerLink="/cases">Cancel</a>
       }
