@@ -4,10 +4,13 @@ import com.case404.api.model.CaseFile;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface CaseFileRepository extends JpaRepository<CaseFile, Long> {
 
     boolean existsByCode(String code);
+
+    Optional<CaseFile> findByCode(String code);
 
     boolean existsByCodeAndIdNot(String code, Long id);
 

@@ -1,5 +1,6 @@
 package com.case404.api.model;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -8,7 +9,12 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /** A person of interest in one case. */
 @Entity
@@ -42,6 +48,12 @@ public class Suspect {
     @Column(columnDefinition = "TEXT")
     private String statement;
 
+    /** The same testimony, one sentence per row, each with its own id. */
+    @OneToMany(mappedBy = "suspect", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("position")
+    private List<Statement> statements = new ArrayList<>();
+
+    public List<Statement> getStatements() { return statements; }
     public Long getId() { return id; }
     public CaseFile getCaseFile() { return caseFile; }
     public void setCaseFile(CaseFile caseFile) { this.caseFile = caseFile; }
