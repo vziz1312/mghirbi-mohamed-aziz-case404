@@ -1,5 +1,5 @@
 import { FormControl } from '@angular/forms';
-import { caseCode, evidenceCode, notFutureDate } from './custom-validators';
+import { atLeastOne, caseCode, evidenceCode, notFutureDate } from './custom-validators';
 
 describe('custom validators', () => {
   it('notFutureDate accepts today and the past, rejects tomorrow', () => {
@@ -22,6 +22,12 @@ describe('custom validators', () => {
     expect(caseCode(new FormControl('042'))).toBeNull();
     expect(caseCode(new FormControl('42'))).toEqual({ caseCode: true });
     expect(caseCode(new FormControl('abc'))).toEqual({ caseCode: true });
+  });
+
+  it('atLeastOne rejects an empty list and anything that is not a list, accepts one item', () => {
+    expect(atLeastOne(new FormControl([]))).toEqual({ atLeastOne: true });
+    expect(atLeastOne(new FormControl(null))).toEqual({ atLeastOne: true });
+    expect(atLeastOne(new FormControl([4]))).toBeNull();
   });
 
   it('leave empty values to the required validator', () => {

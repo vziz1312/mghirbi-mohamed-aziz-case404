@@ -1,0 +1,11 @@
+:host { display: block; }
+
+.label { display: block; margin-bottom: 0.35rem; }
+
+.hint {
+  margin-bottom: 0.75rem;
+  font-size: 0.9rem;
+  color: var(--paper-faint);
+}
+
+textarea { width: 100%; }

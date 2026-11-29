@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 
 /** What kind of failure it was, so a page can react differently (retry, "not found", ...). */
-export type FailureKind = 'unreachable' | 'not-found' | 'unauthorized' | 'other';
+export type FailureKind = 'unreachable' | 'not-found' | 'unauthorized' | 'forbidden' | 'conflict' | 'other';
 
 export interface LoadFailure {
   kind: FailureKind;
@@ -21,6 +21,10 @@ export function toLoadFailure(err: unknown): LoadFailure {
       return { kind: 'not-found', message };
     case 401:
       return { kind: 'unauthorized', message };
+    case 403:
+      return { kind: 'forbidden', message };
+    case 409:
+      return { kind: 'conflict', message };
     default:
       return { kind: 'other', message };
   }

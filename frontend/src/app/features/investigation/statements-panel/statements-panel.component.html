@@ -1,0 +1,18 @@
+<ul class="suspects">
+  @for (entry of sorted(); track entry.suspect.id) {
+    <li class="suspect" [attr.data-suspect-id]="entry.suspect.id">
+      <h3>{{ entry.suspect.name }}</h3>
+      <p class="role mono">{{ entry.suspect.role }}</p>
+
+      @if (entry.statements.length === 0) {
+        <p class="none">No statement on record.</p>
+      } @else {
+        <ol class="statements" [attr.aria-label]="'Statement of ' + entry.suspect.name">
+          @for (s of entry.statements; track trackStatement(s)) {
+            <li class="statement" [attr.data-statement-id]="s.id">{{ s.text }}</li>
+          }
+        </ol>
+      }
+    </li>
+  }
+</ul>

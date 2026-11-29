@@ -1,10 +1,173 @@
 <section class="page">
-  <a class="label back" [routerLink]="['/cases', id]">← Case file</a>
-  <header class="page-head">
-    <div>
-      <span class="label">Investigation</span>
-      <h1>The investigation room is not open yet.</h1>
+  <nav class="crumbs label" aria-label="Breadcrumb">
+    <a routerLink="/cases">Discover</a>
+    <span aria-hidden="true"> / </span>
+    <a [routerLink]="['/cases', id]">{{ (caseCode() | caseRef) || 'Case file' }}</a>
+    <span aria-hidden="true"> / </span>
+    <span aria-current="page">Investigation</span>
+  </nav>
+
+  @let state = caseState();
+  @if (state.status === 'loading') {
+    <p class="muted" role="status">Opening the investigation room…</p>
+  } @else if (state.status === 'error') {
+    <div class="load-error">
+      @if (state.failure.kind === 'not-found') {
+        <p class="notice" role="alert">No case file with this number.</p>
+        <a class="btn" routerLink="/cases">Back to the archive</a>
+      } @else {
+        <p class="notice error" role="alert">{{ state.failure.message }}</p>
+        <button type="button" class="btn" (click)="loadAll()">Try again</button>
+      }
     </div>
-  </header>
-  <p class="notice">Evidence and testimony will be examined here.</p>
+  } @else {
+    @let c = state.data;
+    <header class="head">
+      <div class="head-main">
+        <span class="label stamp" [attr.data-mode]="mode()">{{ stageLabel() }}</span>
+        <h1>{{ c.title }}</h1>
+      </div>
+
+      <div class="attempts">
+        <span class="label" id="attempts-label">Attempts left</span>
+        @let s = statusState();
+        @if (s.status === 'loading') {
+          <span class="muted" role="status">Checking your record…</span>
+        } @else if (s.status === 'error') {
+          <span class="notice error" role="alert">{{ s.failure.message }}</span>
+          <button type="button" class="btn small" (click)="loadStatus()">Try again</button>
+        } @else {
+          <span class="value mono" aria-labelledby="attempts-label">{{ s.data.attemptsLeft }} of {{ maxAttempts }}</span>
+        }
+      </div>
+    </header>
+
+    <div class="room">
+      <!-- ===== Statements ===== -->
+      <section class="statements" aria-labelledby="statements-title">
+        @let suspects = suspectsState();
+        <div class="section-head">
+          <h2 id="statements-title">
+            Statements
+            @if (suspects.status === 'ready') {
+              <span class="count">{{ suspects.data.length }}</span>
+            }
+          </h2>
+        </div>
+        @if (suspects.status === 'loading') {
+          <p class="muted" role="status">Pulling the statements…</p>
+        } @else if (suspects.status === 'error') {
+          <div class="load-error">
+            <p class="notice error" role="alert">{{ suspects.failure.message }}</p>
+            <button type="button" class="btn" (click)="loadSuspects()">Try again</button>
+          </div>
+        } @else if (suspects.data.length === 0) {
+          <p class="muted">No suspect on file yet.</p>
+        } @else {
+          <app-statements-panel [suspects]="suspects.data" />
+        }
+      </section>
+
+      <!-- ===== Evidence ===== -->
+      <section class="evidence" aria-labelledby="evidence-title">
+        @let evidence = evidenceState();
+        <div class="section-head">
+          <h2 id="evidence-title">
+            Evidence
+            @if (evidence.status === 'ready') {
+              <span class="count">{{ evidence.data.length }}</span>
+            }
+          </h2>
+        </div>
+        @if (evidence.status === 'loading') {
+          <p class="muted" role="status">Pulling the evidence list…</p>
+        } @else if (evidence.status === 'error') {
+          <div class="load-error">
+            <p class="notice error" role="alert">{{ evidence.failure.message }}</p>
+            <button type="button" class="btn" (click)="loadEvidence()">Try again</button>
+          </div>
+        } @else if (evidence.data.length === 0) {
+          <p class="muted">No evidence logged yet.</p>
+        } @else {
+          <ul class="entries">
+            @for (e of evidence.data; track e.id) {
+              <li class="entry">
+                <div class="entry-head">
+                  <span class="tag mono">{{ e.code }}</span>
+                  <h3>{{ e.name }}</h3>
+                  <button
+                    type="button"
+                    class="btn small"
+                    [attr.aria-expanded]="isOpen(e.id)"
+                    [attr.aria-controls]="'exhibit-' + e.id"
+                    (click)="toggleExhibit(e.id)"
+                  >
+                    {{ isOpen(e.id) ? 'Close' : 'Examine' }}<span class="visually-hidden"> {{ e.code }}</span>
+                  </button>
+                </div>
+                <div class="exhibit" [id]="'exhibit-' + e.id" [hidden]="!isOpen(e.id)">
+                  @if (isOpen(e.id)) {
+                    <app-evidence-viewer [evidence]="e" />
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <!-- ===== Private notes ===== -->
+      @if (auth.currentUser(); as user) {
+        <section class="notes" aria-labelledby="notes-title">
+          <div class="section-head">
+            <h2 id="notes-title">Your notes</h2>
+          </div>
+          <app-case-notes [username]="user.username" [caseId]="c.id" />
+        </section>
+      }
+
+      <!-- ===== Accusation desk ===== -->
+      <aside class="desk" aria-labelledby="desk-title">
+        <h2 id="desk-title" class="desk-title">Accusation</h2>
+
+        @switch (mode()) {
+          @case ('author') {
+            <p class="notice" role="status">You wrote this case, you cannot solve it.</p>
+            <a class="btn" [routerLink]="['/cases', c.id]">Back to the case file</a>
+          }
+          @case ('solved') {
+            <app-verdict-panel [caseId]="c.id" [result]="verdict()" [evidence]="evidenceList()" />
+          }
+          @case ('unknown') {
+            <p class="muted">The accusation opens once your record is loaded.</p>
+          }
+          @default {
+            @if (mode() === 'locked') {
+              <p class="notice error" role="status">
+                No attempts left. This case is locked for you and the explanation stays sealed.
+              </p>
+            }
+            @if (material(); as m) {
+              @if (m.suspects.length === 0 || m.evidence.length === 0) {
+                <p class="muted">Nothing to accuse until suspects and evidence are on file.</p>
+              } @else {
+                <app-accusation-form
+                  [suspects]="m.suspects"
+                  [evidence]="m.evidence"
+                  [difficulty]="c.difficulty"
+                  [attemptsUsed]="attemptsUsed()"
+                  [submitting]="submitting()"
+                  [disabled]="mode() === 'locked'"
+                  [notice]="notice()"
+                  (accuse)="accuse($event)"
+                />
+              }
+            } @else {
+              <p class="muted">The accusation opens once the suspects and the evidence are loaded.</p>
+            }
+          }
+        }
+      </aside>
+    </div>
+  }
 </section>

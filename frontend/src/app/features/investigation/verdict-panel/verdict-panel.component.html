@@ -1,0 +1,37 @@
+<section class="verdict" aria-labelledby="verdict-title">
+  <span class="stamp-mark label">Case solved</span>
+  <h2 id="verdict-title" tabindex="-1">
+    @if (result()) { You named the culprit. } @else { You have already solved this case. }
+  </h2>
+
+  @if (result(); as r) {
+    <dl class="figures">
+      <div>
+        <dt class="label">Points earned</dt>
+        <dd class="mono">{{ r.pointsEarned }} pts</dd>
+      </div>
+      <div>
+        <dt class="label">Attempts used</dt>
+        <dd class="mono">{{ r.attemptsUsed }}</dd>
+      </div>
+    </dl>
+
+    <div class="block">
+      <h3 class="label">What happened</h3>
+      <p class="explanation">{{ r.explanation }}</p>
+    </div>
+
+    @if (keyEvidence().length > 0) {
+      <div class="block">
+        <h3 class="label">Key evidence</h3>
+        <ul class="key">
+          @for (e of keyEvidence(); track e.id) {
+            <li><span class="code mono">{{ e.code }}</span> {{ e.name }}</li>
+          }
+        </ul>
+      </div>
+    }
+  }
+
+  <a class="btn" [routerLink]="['/cases', caseId()]">Back to the case file</a>
+</section>

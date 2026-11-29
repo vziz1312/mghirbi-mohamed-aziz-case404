@@ -19,6 +19,11 @@ describe('toLoadFailure', () => {
     expect(toLoadFailure(http(401)).kind).toBe('unauthorized');
   });
 
+  it('403 is "forbidden" and 409 is "conflict"', () => {
+    expect(toLoadFailure(http(403, { detail: 'You cannot solve your own case' })).kind).toBe('forbidden');
+    expect(toLoadFailure(http(409)).kind).toBe('conflict');
+  });
+
   it('any other status is "other"', () => {
     expect(toLoadFailure(http(500)).kind).toBe('other');
   });

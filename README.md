@@ -78,7 +78,7 @@ Errors come back as JSON: `400` with a per-field `errors` map, `401` for a wrong
 
 ### Authentication
 
-The frontend has `/login` and `/register` pages. `AuthService` keeps the token and the user in Signals and saves the token in `localStorage`. The header shows the username and a Log out button when signed in. An HTTP interceptor (`core/interceptors/auth.interceptor.ts`) adds `Authorization: Bearer <token>` to every `/api` request when logged in; a 401 on such a request logs the user out and sends them to `/login`. Reading pages (dashboard, case list, case detail) are public. The create and edit pages are protected by `authGuard`: a logged-out user is sent to `/login?returnUrl=...` and brought back after signing in. `guestGuard` sends a signed-in user away from `/login` and `/register`.
+The frontend has `/login` and `/register` pages. `AuthService` keeps the token and the user in Signals and saves the token in `localStorage`. The header shows the username and a Log out button when signed in. An HTTP interceptor (`core/interceptors/auth.interceptor.ts`) adds `Authorization: Bearer <token>` to every `/api` request when logged in; a 401 on such a request logs the user out and sends them to `/login`. Reading pages (dashboard, case list, case detail) are public. The investigation room, the manager page and the create and edit pages are protected by `authGuard`: a logged-out user is sent to `/login?returnUrl=...` and brought back after signing in. `guestGuard` sends a signed-in user away from `/login` and `/register`.
 
 | Endpoint | What it does |
 |---|---|
@@ -86,21 +86,32 @@ The frontend has `/login` and `/register` pages. `AuthService` keeps the token a
 | `POST /api/auth/login` | Returns a JWT. |
 | `GET /api/auth/me` | Returns the logged-in user. Needs `Authorization: Bearer <token>`. |
 
+### Investigation room
+
+`/cases/:id/investigate` (behind `authGuard`) is where a player reads the statements and the evidence, keeps private notes and accuses a suspect. It uses `GET /api/cases/{id}`, `GET /api/suspects?caseId=`, `GET /api/evidence?caseId=`, `GET /api/cases/{id}/my-status` and `POST /api/cases/{id}/accuse` (`InvestigationService.accuse()`).
+
+- The page keeps four independent `LoadState` signals (case, suspects, evidence, my-status), so one failing request never hides the others. One computed value (`mode`) decides if the player sees the form, the locked message, the solved view or the author message.
+- The solution never lives in the frontend. A wrong answer only returns `{correct: false, attemptsLeft}` and the page shows "Incorrect. N attempts left." The explanation exists only in the answer to a correct accusation and is kept in memory, never stored or logged. After a refresh `my-status` only says "solved", so the page shows the solved state without the explanation.
+- Evidence content comes from the API. `readEvidenceContent()` (`core/models/evidence.model.ts`) checks its shape by type (`TABLE`/`RECORD` table, `DOCUMENT` text, `PHOTO` caption) and the viewer shows a message instead of breaking when it does not match.
+- Private notes are saved in `localStorage` under `case404.notes.<username>.<caseId>` and never sent to the API.
+- Points shown before answering (`pointsIfRight()`) follow the backend: 10 / 20 / 30 by difficulty, times 100% / 75% / 50% by attempt. The server decides the real points.
+- Error handling: `403` the author cannot solve their own case, `409` already solved or no attempts left (the page asks `my-status` again), `400` ids not from this case, `401` handled by the interceptor.
+
 The cases, suspects and evidence endpoints are still open. Set `JWT_SECRET` (32+ characters) and `JWT_EXPIRATION_MINUTES` in `.env`; the defaults are for development only.
 
 ## Angular principles used
 
 | Principle | Where |
 |---|---|
-| Reusable components, `@Input` / `@Output` | `shared/components`: status badge, confirm-delete button, form field |
+| Reusable components, `@Input` / `@Output` | `shared/components`: status badge, confirm-delete button, form field. `features/investigation`: statements panel, evidence viewer, case notes, accusation form, verdict panel |
 | Control flow `@if` / `@for` | all page templates |
 | Custom pipes | `caseRef` (001 → CASE/001), `statusLabel` |
 | Services and dependency injection | `core/services` |
 | Routing and route parameters | `app.routes.ts`, `/cases/:id`, lazy-loaded pages |
 | Route guards and HTTP interceptor | `core/guards` (`authGuard`, `guestGuard`), `core/interceptors/auth.interceptor.ts` |
-| Reactive forms and custom validators | `features/*/*-form`, `features/auth`, `shared/validators` (`notFutureDate`, `evidenceCode`, `caseCode`, `notBlank`, `usernameChars`) |
+| Reactive forms and custom validators | `features/*/*-form`, `features/auth`, `shared/validators` (`notFutureDate`, `evidenceCode`, `caseCode`, `notBlank`, `usernameChars`, `atLeastOne` for the accusation form) |
 | HttpClient, full CRUD | `core/services` |
-| State with services and Signals | `CaseService` (signals + `computed` for dashboard figures), `AuthService` (token, user, `isLoggedIn`) |
+| State with services and Signals | `CaseService` (signals + `computed` for dashboard figures), `AuthService` (token, user, `isLoggedIn`), the investigation page (`LoadState` signals + `computed` `mode`) |
 | Unit tests | `*.spec.ts` (services, components, pipes, validators, interceptor, guard) |
 
 ## Development without Docker
@@ -136,4 +147,5 @@ One branch per feature (`feature/...`), small commits, merged through Pull Reque
 
 - Fonts: [Newsreader](https://fonts.google.com/specimen/Newsreader) and [IBM Plex Mono](https://github.com/IBM/plex), both under the SIL Open Font License, installed through `@fontsource`.
 - API documentation: [springdoc-openapi](https://springdoc.org/).
+- Interface design: the [Impeccable](https://impeccable.style) design skill for Claude Code guided the investigation room layout. The noir style itself comes from `DESIGN.md`.
 - Authentication: [Spring Security](https://spring.io/projects/spring-security) (BCrypt, filter chain) and [jjwt](https://github.com/jwtk/jjwt) (JWT creation and validation, Apache 2.0).

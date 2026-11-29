@@ -48,3 +48,12 @@ export const caseCode: ValidatorFn = (control: AbstractControl): ValidationError
   }
   return /^\d{3}$/.test(value) ? null : { caseCode: true };
 };
+
+/**
+ * For a control that holds a list (for example the ticked evidence): at least one item.
+ * The accusation form uses it, so the Accuse button stays disabled with nothing ticked.
+ */
+export const atLeastOne: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
+  const value = control.value as unknown;
+  return Array.isArray(value) && value.length > 0 ? null : { atLeastOne: true };
+};
