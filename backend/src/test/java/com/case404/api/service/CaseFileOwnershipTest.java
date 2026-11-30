@@ -17,10 +17,10 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -46,8 +46,12 @@ class CaseFileOwnershipTest {
     @Mock
     private UserRepository userRepository;
 
-    @InjectMocks
     private CaseFileService service;
+
+    @BeforeEach
+    void setUp() {
+        service = new CaseFileService(repository, userRepository, new CaseOwnership(userRepository));
+    }
 
     // ---- helpers ----
 

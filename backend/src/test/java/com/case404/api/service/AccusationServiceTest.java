@@ -463,6 +463,20 @@ class AccusationServiceTest {
     }
 
     @Test
+    void mySolution_theAuthor_403_andTheSolutionIsNeverRead() {
+        // The author cannot solve their own case, so they never have a correct attempt:
+        // same 403 as anyone else, and the hidden solution is not even loaded.
+        when(userRepository.findByUsername("writer")).thenReturn(Optional.of(user("writer", 5L)));
+
+        AccusationRefusedException ex = assertThrows(AccusationRefusedException.class,
+                () -> service.mySolution(CASE_ID, "writer"));
+
+        assertEquals(HttpStatus.FORBIDDEN, ex.getStatus());
+        assertFalse(ex.getMessage().contains("ledger"));   // the explanation text does not leak in the message
+        verify(solutionRepository, never()).findByCaseFileId(any());
+    }
+
+    @Test
     void mySolution_unknownCase_404() {
         when(caseRepository.existsById(99L)).thenReturn(false);
 

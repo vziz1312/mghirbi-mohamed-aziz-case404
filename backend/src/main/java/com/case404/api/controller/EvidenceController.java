@@ -7,9 +7,11 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -56,37 +58,52 @@ public class EvidenceController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Log a new evidence item")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Log a new evidence item",
+            description = "Only the author of the case in caseId or an ADMIN can do it.")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Evidence created"),
             @ApiResponse(responseCode = "400", description = "Validation error"),
+            @ApiResponse(responseCode = "401", description = "Missing, invalid or expired token"),
+            @ApiResponse(responseCode = "403", description = "Not the author of this case (and not an ADMIN)"),
             @ApiResponse(responseCode = "404", description = "The case in caseId does not exist")
     })
-    public EvidenceResponse create(@Valid @RequestBody EvidenceRequest request) {
-        return service.create(request);
+    public EvidenceResponse create(@Valid @RequestBody EvidenceRequest request,
+                                   @Parameter(hidden = true) Authentication authentication) {
+        return service.create(request, authentication.getName());
     }
 
     @PutMapping("/{id}")
+    @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Update an evidence item",
-            description = "Replaces the fields of an item. The item stays in its original case.")
+            description = "Replaces the fields of an item. The item stays in its original case. "
+                    + "Only the author of that case or an ADMIN can do it.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Evidence updated"),
             @ApiResponse(responseCode = "400", description = "Validation error"),
+            @ApiResponse(responseCode = "401", description = "Missing, invalid or expired token"),
+            @ApiResponse(responseCode = "403", description = "Not the author of this case (and not an ADMIN)"),
             @ApiResponse(responseCode = "404", description = "No evidence with this id")
     })
     public EvidenceResponse update(@Parameter(description = "Evidence id", example = "1") @PathVariable Long id,
-                                   @Valid @RequestBody EvidenceRequest request) {
-        return service.update(id, request);
+                                   @Valid @RequestBody EvidenceRequest request,
+                                   @Parameter(hidden = true) Authentication authentication) {
+        return service.update(id, request, authentication.getName());
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Delete an evidence item")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Delete an evidence item",
+            description = "Only the author of the item's case or an ADMIN can do it.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Evidence deleted"),
+            @ApiResponse(responseCode = "401", description = "Missing, invalid or expired token"),
+            @ApiResponse(responseCode = "403", description = "Not the author of this case (and not an ADMIN)"),
             @ApiResponse(responseCode = "404", description = "No evidence with this id")
     })
-    public void delete(@Parameter(description = "Evidence id", example = "1") @PathVariable Long id) {
-        service.delete(id);
+    public void delete(@Parameter(description = "Evidence id", example = "1") @PathVariable Long id,
+                       @Parameter(hidden = true) Authentication authentication) {
+        service.delete(id, authentication.getName());
     }
 }

@@ -3,11 +3,9 @@ package com.case404.api.service;
 import com.case404.api.dto.CaseRequest;
 import com.case404.api.dto.CaseResponse;
 import com.case404.api.exception.DuplicateCaseCodeException;
-import com.case404.api.exception.NotCaseOwnerException;
 import com.case404.api.exception.ResourceNotFoundException;
 import com.case404.api.model.AppUser;
 import com.case404.api.model.CaseFile;
-import com.case404.api.model.Role;
 import com.case404.api.repository.CaseFileRepository;
 import com.case404.api.repository.UserRepository;
 import org.springframework.stereotype.Service;
@@ -25,10 +23,13 @@ public class CaseFileService {
 
     private final CaseFileRepository repository;
     private final UserRepository userRepository;
+    private final CaseOwnership ownership;
 
-    public CaseFileService(CaseFileRepository repository, UserRepository userRepository) {
+    public CaseFileService(CaseFileRepository repository, UserRepository userRepository,
+                           CaseOwnership ownership) {
         this.repository = repository;
         this.userRepository = userRepository;
+        this.ownership = ownership;
     }
 
     @Transactional(readOnly = true)
@@ -60,7 +61,7 @@ public class CaseFileService {
 
     public CaseResponse update(Long id, CaseRequest request, String username) {
         CaseFile caseFile = getOrThrow(id);               // 404 first
-        assertCanModify(caseFile, username);              // then 403, before any other check
+        ownership.assertCanModify(caseFile, username);    // then 403, before any other check
         if (repository.existsByCodeAndIdNot(request.code(), id)) {
             throw new DuplicateCaseCodeException(request.code());
         }
@@ -70,7 +71,7 @@ public class CaseFileService {
 
     public void delete(Long id, String username) {
         CaseFile caseFile = getOrThrow(id);
-        assertCanModify(caseFile, username);
+        ownership.assertCanModify(caseFile, username);
         repository.delete(caseFile);
     }
 
@@ -82,17 +83,6 @@ public class CaseFileService {
     private AppUser getUserOrThrow(String username) {
         return userRepository.findByUsername(username)
                 .orElseThrow(() -> new ResourceNotFoundException("User " + username + " not found"));
-    }
-
-    /** Allowed: the author, or an ADMIN. A case with no author can only be changed by an ADMIN. */
-    private void assertCanModify(CaseFile caseFile, String username) {
-        AppUser user = getUserOrThrow(username);
-        boolean isAdmin = user.getRole() == Role.ADMIN;
-        boolean isAuthor = caseFile.getAuthor() != null
-                && caseFile.getAuthor().getUsername().equals(username);
-        if (!isAdmin && !isAuthor) {
-            throw new NotCaseOwnerException();
-        }
     }
 
     private void apply(CaseFile caseFile, CaseRequest request) {

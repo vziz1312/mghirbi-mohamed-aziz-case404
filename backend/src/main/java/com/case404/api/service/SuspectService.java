@@ -18,10 +18,12 @@ public class SuspectService {
 
     private final SuspectRepository suspects;
     private final CaseFileRepository cases;
+    private final CaseOwnership ownership;
 
-    public SuspectService(SuspectRepository suspects, CaseFileRepository cases) {
+    public SuspectService(SuspectRepository suspects, CaseFileRepository cases, CaseOwnership ownership) {
         this.suspects = suspects;
         this.cases = cases;
+        this.ownership = ownership;
     }
 
     /** All suspects, or only those of one case when caseId is given. */
@@ -36,22 +38,32 @@ public class SuspectService {
         return SuspectResponse.from(getOrThrow(id));
     }
 
-    public SuspectResponse create(SuspectRequest request) {
+    /** 404 if the case does not exist, then 403 unless the user owns that case. */
+    public SuspectResponse create(SuspectRequest request, String username) {
+        CaseFile caseFile = findCase(request.caseId());
+        ownership.assertCanModify(caseFile, username);
         Suspect suspect = new Suspect();
-        suspect.setCaseFile(findCase(request.caseId()));
+        suspect.setCaseFile(caseFile);
         apply(suspect, request);
         return SuspectResponse.from(suspects.save(suspect));
     }
 
-    /** A suspect stays in its original case: caseId in the body is only used on creation. */
-    public SuspectResponse update(Long id, SuspectRequest request) {
-        Suspect suspect = getOrThrow(id);
+    /**
+     * A suspect stays in its original case. The rule is checked on the case the suspect ALREADY
+     * belongs to, never on the caseId of the body (ignored on update), so nobody can take over
+     * a suspect by sending their own caseId.
+     */
+    public SuspectResponse update(Long id, SuspectRequest request, String username) {
+        Suspect suspect = getOrThrow(id);                              // 404 first
+        ownership.assertCanModify(suspect.getCaseFile(), username);    // then 403
         apply(suspect, request);
         return SuspectResponse.from(suspects.save(suspect));
     }
 
-    public void delete(Long id) {
-        suspects.delete(getOrThrow(id));
+    public void delete(Long id, String username) {
+        Suspect suspect = getOrThrow(id);                              // 404 first
+        ownership.assertCanModify(suspect.getCaseFile(), username);    // then 403
+        suspects.delete(suspect);
     }
 
     private Suspect getOrThrow(Long id) {

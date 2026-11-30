@@ -3,6 +3,7 @@ package com.case404.api.controller;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -22,6 +23,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
@@ -58,37 +60,52 @@ public class SuspectController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Add a suspect to a case")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Add a suspect to a case",
+            description = "Only the author of the case in caseId or an ADMIN can do it.")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Suspect created"),
             @ApiResponse(responseCode = "400", description = "Validation error"),
+            @ApiResponse(responseCode = "401", description = "Missing, invalid or expired token"),
+            @ApiResponse(responseCode = "403", description = "Not the author of this case (and not an ADMIN)"),
             @ApiResponse(responseCode = "404", description = "The case in caseId does not exist")
     })
-    public SuspectResponse create(@Valid @RequestBody SuspectRequest request) {
-        return service.create(request);
+    public SuspectResponse create(@Valid @RequestBody SuspectRequest request,
+                                  @Parameter(hidden = true) Authentication authentication) {
+        return service.create(request, authentication.getName());
     }
 
     @PutMapping("/{id}")
+    @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Update a suspect",
-            description = "Replaces the fields of a suspect. The suspect stays in its original case.")
+            description = "Replaces the fields of a suspect. The suspect stays in its original case. "
+                    + "Only the author of that case or an ADMIN can do it.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Suspect updated"),
             @ApiResponse(responseCode = "400", description = "Validation error"),
+            @ApiResponse(responseCode = "401", description = "Missing, invalid or expired token"),
+            @ApiResponse(responseCode = "403", description = "Not the author of this case (and not an ADMIN)"),
             @ApiResponse(responseCode = "404", description = "No suspect with this id")
     })
     public SuspectResponse update(@Parameter(description = "Suspect id", example = "1") @PathVariable Long id,
-    @Valid @RequestBody SuspectRequest request) {
-        return service.update(id, request);
+                                  @Valid @RequestBody SuspectRequest request,
+                                  @Parameter(hidden = true) Authentication authentication) {
+        return service.update(id, request, authentication.getName());
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Delete a suspect")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Delete a suspect",
+            description = "Only the author of the suspect's case or an ADMIN can do it.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Suspect deleted"),
+            @ApiResponse(responseCode = "401", description = "Missing, invalid or expired token"),
+            @ApiResponse(responseCode = "403", description = "Not the author of this case (and not an ADMIN)"),
             @ApiResponse(responseCode = "404", description = "No suspect with this id")
     })
-    public void delete(@Parameter(description = "Suspect id", example = "1") @PathVariable Long id) {
-        service.delete(id);
+    public void delete(@Parameter(description = "Suspect id", example = "1") @PathVariable Long id,
+                       @Parameter(hidden = true) Authentication authentication) {
+        service.delete(id, authentication.getName());
     }
 }
