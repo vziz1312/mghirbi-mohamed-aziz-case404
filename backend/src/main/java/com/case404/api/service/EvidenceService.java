@@ -18,10 +18,12 @@ public class EvidenceService {
 
     private final EvidenceRepository evidence;
     private final CaseFileRepository cases;
+    private final CaseOwnership ownership;
 
-    public EvidenceService(EvidenceRepository evidence, CaseFileRepository cases) {
+    public EvidenceService(EvidenceRepository evidence, CaseFileRepository cases, CaseOwnership ownership) {
         this.evidence = evidence;
         this.cases = cases;
+        this.ownership = ownership;
     }
 
     /** All evidence, or only the items of one case when caseId is given. */
@@ -36,22 +38,32 @@ public class EvidenceService {
         return EvidenceResponse.from(getOrThrow(id));
     }
 
-    public EvidenceResponse create(EvidenceRequest request) {
+    /** 404 if the case does not exist, then 403 unless the user owns that case. */
+    public EvidenceResponse create(EvidenceRequest request, String username) {
+        CaseFile caseFile = findCase(request.caseId());
+        ownership.assertCanModify(caseFile, username);
         Evidence item = new Evidence();
-        item.setCaseFile(findCase(request.caseId()));
+        item.setCaseFile(caseFile);
         apply(item, request);
         return EvidenceResponse.from(evidence.save(item));
     }
 
-    /** An item stays in its original case: caseId in the body is only used on creation. */
-    public EvidenceResponse update(Long id, EvidenceRequest request) {
-        Evidence item = getOrThrow(id);
+    /**
+     * An item stays in its original case. The rule is checked on the case the item ALREADY
+     * belongs to, never on the caseId of the body (ignored on update), so nobody can take over
+     * an item by sending their own caseId.
+     */
+    public EvidenceResponse update(Long id, EvidenceRequest request, String username) {
+        Evidence item = getOrThrow(id);                                // 404 first
+        ownership.assertCanModify(item.getCaseFile(), username);       // then 403
         apply(item, request);
         return EvidenceResponse.from(evidence.save(item));
     }
 
-    public void delete(Long id) {
-        evidence.delete(getOrThrow(id));
+    public void delete(Long id, String username) {
+        Evidence item = getOrThrow(id);                                // 404 first
+        ownership.assertCanModify(item.getCaseFile(), username);       // then 403
+        evidence.delete(item);
     }
 
     private Evidence getOrThrow(Long id) {

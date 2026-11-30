@@ -5,10 +5,10 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import static org.mockito.ArgumentMatchers.any;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -36,8 +36,12 @@ class CaseFileServiceTest {
     @Mock
     private UserRepository userRepository;
 
-    @InjectMocks
     private CaseFileService service;
+
+    @BeforeEach
+    void setUp() {
+        service = new CaseFileService(repository, userRepository, new CaseOwnership(userRepository));
+    }
 
     private CaseRequest sampleRequest() {
         return new CaseRequest("002", "The Missing Ledger", "Fraud", Difficulty.EASY,

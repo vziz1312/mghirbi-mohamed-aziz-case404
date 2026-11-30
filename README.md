@@ -68,13 +68,15 @@ Stop with `Ctrl+C`. To also wipe the database: `docker compose down -v`.
 
 Three entities with full CRUD. Suspects and evidence belong to a case; deleting a case deletes them too.
 
+Reading is public. Every write (`POST`, `PUT`, `DELETE`) needs a token, and only the author of the case or an ADMIN may change a case or anything inside it (a case without an author is ADMIN-only). The rule lives in one class, `CaseOwnership`, which `CaseFileService`, `SuspectService` and `EvidenceService` all call.
+
 | Entity | Endpoints |
 |---|---|
 | Cases | `GET/POST /api/cases`, `GET/PUT/DELETE /api/cases/{id}` |
 | Suspects | `GET /api/suspects?caseId=`, `POST /api/suspects`, `GET/PUT/DELETE /api/suspects/{id}` |
 | Evidence | `GET /api/evidence?caseId=`, `POST /api/evidence`, `GET/PUT/DELETE /api/evidence/{id}` |
 
-Errors come back as JSON: `400` with a per-field `errors` map, `401` for a wrong login or a missing token, `404` when an id does not exist, `409` when a case number, username or email is already used.
+Errors come back as JSON: `400` with a per-field `errors` map, `401` for a wrong login or a missing token, `403` when a logged-in user is not the author of the case (and not an ADMIN), `404` when an id does not exist, `409` when a case number, username or email is already used.
 
 ### Authentication
 
