@@ -40,6 +40,14 @@ describe('FlagFormComponent', () => {
     fixture.detectChanges();
   }
 
+  it('red text is --stamp-text: --stamp (2.9:1 on the dark background) is never a text colour', () => {
+    show();
+    const css = Array.from(document.querySelectorAll('style')).map((s) => s.textContent ?? '').join('\n');
+
+    expect(css).toMatch(/(?<![-\w])color\s*:\s*var\(--stamp-text\)/);
+    expect(css).not.toMatch(/(?<![-\w])color\s*:\s*var\(--stamp\)/);
+  });
+
   it('shows the flagged sentence and one option per exhibit after the empty choice', () => {
     show();
 

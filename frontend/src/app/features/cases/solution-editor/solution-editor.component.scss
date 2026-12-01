@@ -64,7 +64,7 @@ legend {
   border-bottom: 1px solid var(--line);
 }
 
-.req { color: var(--stamp); }
+.req { color: var(--stamp-text); }
 
 .hint {
   margin: 0 0 0.5rem;
@@ -75,7 +75,7 @@ legend {
 .error {
   margin: 0.5rem 0 0;
   font-size: 0.82rem;
-  color: var(--stamp);
+  color: var(--stamp-text);
 }
 
 .choice {

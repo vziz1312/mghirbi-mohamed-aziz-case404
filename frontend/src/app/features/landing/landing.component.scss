@@ -1,18 +1,18 @@
 /*
-  Landing-only palette. It is defined on this host element, not on :root, so it cannot leak into the
-  other pages (custom properties are inherited, so the sections inside this page can still use it).
-  The whole app will be unified to this palette later; until then the other pages keep their own tokens.
-  Values come from docs/design/landing-reference.html.
+  The landing palette is now the palette of the whole app (the tokens on :root in styles.scss), so the
+  --l-* names below are only aliases of those tokens: the sections of this page keep working untouched.
+  The aliases will be removed when the sections use the :root tokens directly.
+  Only --l-note-sub has no :root token: it is the grey of the small text on the paper notes of the wall.
 */
 :host {
-  --l-bg: #14120f;
-  --l-text: #e8e0cc;
-  --l-muted: #a39a86;
-  --l-gold: #b08d4a;
-  --l-red: #b3261e;
-  --l-line: #3a342a;
-  --l-wall: #1d1a16;
-  --l-empty: #26221c;
+  --l-bg: var(--ink);
+  --l-text: var(--paper);
+  --l-muted: var(--paper-dim);
+  --l-gold: var(--brass);
+  --l-red: var(--stamp);
+  --l-line: var(--line);
+  --l-wall: var(--ink-2);
+  --l-empty: var(--ink-3);
   --l-note-sub: #4a4338;
   /* the red of the heatmap, from faint to strong (the 4th step is --l-red itself) */
   --l-red-30: color-mix(in srgb, var(--l-red) 30%, transparent);

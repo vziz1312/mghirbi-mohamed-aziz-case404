@@ -24,7 +24,7 @@
   border-bottom: 1px solid var(--line);
 
   /* Stamp red = still open and needs you. Moss = closed and solved. Faded = closed to you. */
-  .stamp { display: block; margin-bottom: 0.6rem; color: var(--stamp); }
+  .stamp { display: block; margin-bottom: 0.6rem; color: var(--stamp-text); }
   .stamp[data-mode='solved'] { color: var(--moss); }
   .stamp[data-mode='locked'],
   .stamp[data-mode='author'] { color: var(--paper-faint); }

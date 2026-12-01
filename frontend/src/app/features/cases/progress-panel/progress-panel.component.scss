@@ -34,7 +34,7 @@ small {
   font-size: 1.1rem;
   &[data-state='open'] { color: var(--paper-dim); }
   &[data-state='locked'],
-  &.error { color: var(--stamp); }
+  &.error { color: var(--stamp-text); }
 }
 
 .state + .btn { margin-top: 0.6rem; }

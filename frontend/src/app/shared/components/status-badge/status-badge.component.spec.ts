@@ -9,6 +9,14 @@ describe('StatusBadgeComponent', () => {
     return fixture.nativeElement.querySelector('.stamp') as HTMLElement;
   }
 
+  it('red text is --stamp-text: --stamp (2.9:1 on the dark background) is never a text colour', () => {
+    render('OPEN');
+    const css = Array.from(document.querySelectorAll('style')).map((s) => s.textContent ?? '').join('\n');
+
+    expect(css).toMatch(/(?<![-\w])color\s*:\s*var\(--stamp-text\)/);
+    expect(css).not.toMatch(/(?<![-\w])color\s*:\s*var\(--stamp\)/);
+  });
+
   it('shows a readable label for the status', () => {
     expect(render('IN_PROGRESS').textContent?.trim()).toBe('In progress');
   });

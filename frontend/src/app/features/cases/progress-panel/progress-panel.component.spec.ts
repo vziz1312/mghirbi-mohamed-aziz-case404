@@ -33,6 +33,14 @@ describe('ProgressPanelComponent', () => {
     return { fixture, el, text: () => el.textContent ?? '' };
   }
 
+  it('the locked and error states are red --stamp-text: --stamp is only 2.9:1', () => {
+    render({});
+    const css = Array.from(document.querySelectorAll('style')).map((s) => s.textContent ?? '').join('\n');
+
+    expect(css).toMatch(/(?<![-\w])color\s*:\s*var\(--stamp-text\)/);
+    expect(css).not.toMatch(/(?<![-\w])color\s*:\s*var\(--stamp\)/);
+  });
+
   it('shows the points available for each difficulty', () => {
     expect(render({ difficulty: 'EASY' }).text()).toContain('10 pts');
     TestBed.resetTestingModule();

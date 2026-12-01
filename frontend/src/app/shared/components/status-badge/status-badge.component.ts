@@ -21,7 +21,7 @@ import { StatusLabelPipe } from '../../pipes/status-label.pipe';
       border: 1px solid currentColor;
       border-radius: 2px;
     }
-    [data-status='OPEN'] { color: var(--stamp); }
+    [data-status='OPEN'] { color: var(--stamp-text); }
     [data-status='IN_PROGRESS'] { color: var(--brass); }
     [data-status='CLOSED'] { color: var(--moss); }
   `,

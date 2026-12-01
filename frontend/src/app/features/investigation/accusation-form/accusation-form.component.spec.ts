@@ -40,6 +40,15 @@ describe('AccusationFormComponent', () => {
     fixture.detectChanges();
   };
 
+  it('a wrong answer is red --stamp-text, in the text and in the border: --stamp is only 2.9:1', () => {
+    show();
+    const css = Array.from(document.querySelectorAll('style')).map((s) => s.textContent ?? '').join('\n');
+
+    expect(css).toMatch(/border-color\s*:\s*var\(--stamp-text\)/);
+    expect(css).toMatch(/(?<![-\w])color\s*:\s*var\(--stamp-text\)/);
+    expect(css).not.toContain('var(--stamp)');
+  });
+
   it('groups the choices in labelled fieldsets: one radio per suspect, one checkbox per exhibit', () => {
     show();
 
