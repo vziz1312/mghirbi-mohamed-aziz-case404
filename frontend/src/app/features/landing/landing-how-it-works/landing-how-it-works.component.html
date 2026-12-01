@@ -1,0 +1,13 @@
+<section class="how">
+  <h2>HOW A CASE WORKS</h2>
+  <ol class="steps" role="list">
+    @for (step of steps; track step.number) {
+      <li class="step">
+        <!-- the list already numbers the steps for a screen reader, so the drawn number is hidden from it -->
+        <div class="number" aria-hidden="true">{{ step.number }}</div>
+        <h3>{{ step.title }}</h3>
+        <p>{{ step.text }}</p>
+      </li>
+    }
+  </ol>
+</section>

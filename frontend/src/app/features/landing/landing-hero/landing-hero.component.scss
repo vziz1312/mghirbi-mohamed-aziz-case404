@@ -1,0 +1,83 @@
+/*
+  Layout is a wrapping flex row, as in the design. The copy wants 460px and the wall 420px (plus the 56px gap),
+  so below about 936px of free width they wrap on their own; the media queries only make that explicit.
+*/
+.hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 56px;
+  padding: 96px var(--l-gutter);
+}
+
+.copy { flex: 1 1 460px; min-width: 0; }
+.art { flex: 1 1 420px; min-width: 0; }
+
+.eyebrow {
+  margin: 0 0 20px;
+  font-size: 14px;
+  letter-spacing: 4px;
+  font-weight: 600;
+  color: var(--l-gold);
+}
+
+/*
+  104px on a desktop. 7.3vw reaches 104px at 1425px wide and above (so 1440px shows the full size).
+  Below that it shrinks with the screen, down to a 40px floor on the narrowest phones.
+*/
+h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(40px, 7.3vw, 104px);
+  line-height: 1;
+  letter-spacing: 3px;
+}
+
+.lead {
+  margin: 28px 0 0;
+  max-width: 520px;
+  font-size: 19px;
+  line-height: 1.6;
+  color: var(--l-muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 40px;
+
+  a {
+    font-size: 17px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+}
+
+.primary {
+  padding: 16px 28px;
+  background: var(--l-text);
+  color: var(--l-bg);
+}
+
+.secondary {
+  padding: 14px 28px;
+  border: 2px solid var(--l-text);
+  color: var(--l-text);
+
+  &:hover { color: var(--l-gold); }
+}
+
+/* up to 1024px: the copy and the wall each take a full row (the wall is capped so it does not grow huge) */
+@media (max-width: 1024px) {
+  .copy,
+  .art { flex-basis: 100%; }
+
+  .art { max-width: 560px; }
+}
+
+@media (max-width: 768px) {
+  .hero { gap: 40px; padding-block: 56px; }
+  .lead { font-size: 18px; }
+}

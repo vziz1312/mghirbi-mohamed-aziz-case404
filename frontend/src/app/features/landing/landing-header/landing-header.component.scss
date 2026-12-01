@@ -1,0 +1,51 @@
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 28px var(--l-gutter);
+  border-bottom: 1px solid var(--l-line);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: var(--l-text);
+  text-decoration: none;
+
+  /* app-logo is display:block and takes its width from the size input */
+  app-logo { flex: none; }
+}
+
+.wordmark {
+  font-family: var(--font-display);
+  font-size: 30px;
+  letter-spacing: 6px;
+}
+
+/* the slash is the only red in the header */
+.slash { color: var(--l-red); }
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.link {
+  padding: 12px 18px;
+  font-size: 16px;
+  color: var(--l-text);
+  text-decoration: none;
+
+  &:hover { color: var(--l-gold); }
+}
+
+.signin {
+  padding: 12px 22px;
+  border: 2px solid var(--l-text);
+  font-weight: 600;
+}

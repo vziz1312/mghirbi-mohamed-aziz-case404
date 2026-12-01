@@ -192,6 +192,23 @@ The account page of the logged-in user. There are no public profiles: the path h
 
 The cases, suspects and evidence endpoints are still open. Set `JWT_SECRET` (32+ characters) and `JWT_EXPIRATION_MINUTES` in `.env`; the defaults are for development only.
 
+## Page d'accueil (landing)
+
+La page d'ouverture de l'application, fidèle à la maquette `docs/design/landing-reference.html`.
+
+- **Route.** `/` charge la page d'accueil (chargement à la demande, publique). L'ancienne redirection vers `/dashboard` est supprimée ; le tableau de bord reste sur `/dashboard`. La page a son propre en-tête, donc `AppComponent` masque l'en-tête de l'application sur `/` : un signal alimenté par les événements du routeur (`isLandingUrl`, testé). Au rechargement, la valeur de départ vient de l'adresse du navigateur, pour éviter un clignotement.
+- **Composants** (`features/landing/`, standalone, `OnPush`, chacun avec ses fichiers `.ts`, `.html`, `.scss` et `.spec.ts`) : `landing` (assemble la page), `landing-header`, `landing-hero`, `landing-wall`, `landing-how-it-works`, `landing-write-your-own`, `landing-record` (avec `record-pattern.ts`, fonction pure `recordLevels()`) et `landing-footer`. Le logo est un composant partagé, `shared/components/logo` (SVG en `currentColor`, `input()` `size` et `label`).
+- **En-tête.** Il réutilise `app-account-menu` avec les trois états de l'en-tête de l'application : « Sign in » si l'on n'est pas connecté, l'avatar si l'utilisateur est connecté, rien pendant que l'appel `/me` charge (pas de clignotement).
+- **Liens.** « Start investigating » mène à `/cases`. « Create a case » mène à `/cases/new`, protégé par `authGuard` : un visiteur non connecté est envoyé vers `/login?returnUrl=/cases/new` puis revient après la connexion, donc aucune garde supplémentaire n'est nécessaire. « Sign in » mène à `/login`.
+- **Couleurs.** Les couleurs de la maquette sont des variables `--l-*` définies sur l'élément hôte du composant `landing`, et non sur `:root` : elles ne peuvent pas modifier les autres pages. L'application garde pour l'instant sa palette actuelle ; l'unifier avec celle de la page d'accueil est prévu plus tard.
+- **Polices.** La page d'accueil utilise Anton (titres) et Inter (texte) ; les autres pages gardent Newsreader et IBM Plex Mono. Les quatre polices sont installées avec `@fontsource` et copiées dans l'application au moment du build (`angular.json`) : aucune requête vers Google Fonts, donc l'application en cours d'exécution n'a besoin d'aucune connexion pour ses polices. L'unification des polices sur toute l'application n'est pas encore faite.
+- **Éléments décoratifs.** Le dessin du mur et la grille d'activité sont `aria-hidden` et ne contiennent que du texte d'exemple, sans chiffre ni statistique. La grille est un motif fixe de 140 cases (7 lignes × 20 colonnes) produit par une fonction pure, qui donne toujours le même résultat. La vraie grille d'activité est sur `/profile`.
+- **Accessibilité.** Un seul `h1`, puis des `h2` et des `h3` sans saut de niveau ; repères `header`, `nav` (nommée), `main` et `footer` ; chaque lien a un nom accessible ; contrastes calculés : texte 14,2:1, texte atténué 6,7:1, or 6,0:1. Seule la barre oblique rouge du logo (2,9:1) est sous 3:1 : elle fait partie du logo, et le lien qui la contient porte déjà un nom (`aria-label`). Sur téléphone, la grille d'activité rétrécit (cases de 12 px) pour ne jamais défiler. Ces règles sont vérifiées dans les tests de `features/landing`.
+- **Sources citées.**
+  - **Anton** : © 2020 The Anton Project Authors ([googlefonts/AntonFont](https://github.com/googlefonts/AntonFont)), licence SIL Open Font License 1.1 (OFL-1.1), installée avec le paquet npm [`@fontsource/anton`](https://fontsource.org/fonts/anton) 5.3.0 (auteur du paquet : Google Inc.).
+  - **Inter** : © 2016 The Inter Project Authors ([rsms/inter](https://github.com/rsms/inter)), licence SIL Open Font License 1.1 (OFL-1.1), installée avec le paquet npm [`@fontsource/inter`](https://fontsource.org/fonts/inter) 5.3.0 (auteur du paquet : Google Inc.).
+  - **Logo** (`docs/design/case404-logo-mark.svg`) et **maquette** de la page (`docs/design/landing-reference.html`) : conception propre au projet, pas d'élément copié d'une autre source.
+
 ## Angular principles used
 
 | Principle | Where |
@@ -239,7 +256,7 @@ One branch per feature (`feature/...`), small commits, merged through Pull Reque
 
 ## Credits and sources
 
-- Fonts: [Newsreader](https://fonts.google.com/specimen/Newsreader) and [IBM Plex Mono](https://github.com/IBM/plex), both under the SIL Open Font License, installed through `@fontsource`.
+- Fonts: [Newsreader](https://fonts.google.com/specimen/Newsreader) and [IBM Plex Mono](https://github.com/IBM/plex), both under the SIL Open Font License, installed through `@fontsource`. The landing page also uses Anton and Inter, same licence and same installation: see "Page d'accueil (landing)".
 - API documentation: [springdoc-openapi](https://springdoc.org/).
 - Interface design: the [Impeccable](https://impeccable.style) design skill for Claude Code guided the investigation room layout. The noir style itself comes from `DESIGN.md`.
 - Authentication: [Spring Security](https://spring.io/projects/spring-security) (BCrypt, filter chain) and [jjwt](https://github.com/jwtk/jjwt) (JWT creation and validation, Apache 2.0).
