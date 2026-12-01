@@ -13,7 +13,12 @@
       <!-- Three cases: user known = avatar menu; no token = Sign in; token but user not loaded yet
            (the /me call is pending after a reload) = nothing, so "Sign in" does not flash. -->
       @if (auth.currentUser(); as user) {
-        <app-account-menu [username]="user.username" (loggedOut)="logout()" />
+        <app-account-menu
+          [username]="user.username"
+          [displayName]="user.displayName"
+          [avatar]="user.avatar"
+          (loggedOut)="logout()"
+        />
       } @else if (!auth.isLoggedIn()) {
         <a class="signin" routerLink="/login" routerLinkActive="active">Sign in</a>
       }

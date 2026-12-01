@@ -20,6 +20,10 @@ export interface ActivityDay {
 /** Answer of GET /api/users/me/profile. It never holds the email or any solution data. */
 export interface Profile {
   username: string;
+  /** Optional name shown instead of the username. Left out by the server when there is none. */
+  displayName?: string | null;
+  /** Key of a preset glyph (see avatar.ts). Left out when there is none: the initial is shown. */
+  avatar?: string | null;
   totalPoints: number;
   solvedCount: number;
   createdCount: number;

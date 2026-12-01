@@ -121,6 +121,36 @@ describe('ProfileComponent', () => {
     expect(text()).toContain('Salt on the Windowsill');
   });
 
+  it('shows the username with the initial when there is no display name and no avatar', async () => {
+    const { harness, el } = await open();
+    answerProfile(harness);
+    answerMine(harness);
+
+    expect(el.querySelector('h1')?.textContent?.trim()).toBe('inspector_nova');
+    expect(el.querySelector('.handle')).toBeNull();
+    expect(el.querySelector('.badge')?.textContent?.trim()).toBe('I');
+    expect(el.querySelector('.badge svg')).toBeNull();
+  });
+
+  it('shows the display name as the heading, the username under it, and the chosen glyph', async () => {
+    const { harness, el } = await open();
+    answerProfile(harness, { ...profile, displayName: 'Nova Reyes', avatar: 'fedora' });
+    answerMine(harness);
+
+    expect(el.querySelector('h1')?.textContent?.trim()).toBe('Nova Reyes');
+    expect(el.querySelector('.handle')?.textContent?.trim()).toBe('@inspector_nova');
+    expect(el.querySelector('.badge svg')).not.toBeNull();
+    expect(el.querySelector('.badge')?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('takes the badge initial from the display name when no glyph is chosen', async () => {
+    const { harness, el } = await open();
+    answerProfile(harness, { ...profile, displayName: 'Zed', avatar: null });
+    answerMine(harness);
+
+    expect(el.querySelector('.badge')?.textContent?.trim()).toBe('Z');
+  });
+
   it('puts "Cases created" before "Cases solved" in the page, so they sit left and right on a wide screen', async () => {
     const { harness, el } = await open();
     answerProfile(harness);
