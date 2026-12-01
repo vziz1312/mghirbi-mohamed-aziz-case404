@@ -230,4 +230,63 @@ describe('AuthService', () => {
     http.expectOne('/api/auth/me').flush(holmes);
     expect(service.canModify({ authorUsername: 'holmes' })).toBe(true);
   });
+
+  // ---- updateProfile: display name and avatar ----
+
+  it('updateProfile() sends only the two fields to /api/users/me/profile (no id) and updates the user signal', () => {
+    const service = loginAs(holmes);
+    const updated: User = { ...holmes, displayName: 'Sherlock', avatar: 'magnifier' };
+    let answer: User | undefined;
+
+    service.updateProfile({ displayName: 'Sherlock', avatar: 'magnifier' }).subscribe((user) => (answer = user));
+    const req = http.expectOne('/api/users/me/profile');
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual({ displayName: 'Sherlock', avatar: 'magnifier' });
+    req.flush(updated);
+
+    expect(answer).toEqual(updated);
+    expect(service.currentUser()?.displayName).toBe('Sherlock');
+    expect(service.currentUser()?.avatar).toBe('magnifier');
+    expect(service.currentUser()?.username).toBe('holmes');
+  });
+
+  it('updateProfile() leaves the user signal alone when the server refuses (400)', () => {
+    const service = loginAs(holmes);
+    let failed = false;
+
+    service.updateProfile({ displayName: null, avatar: 'nope' }).subscribe({ error: () => (failed = true) });
+    http.expectOne('/api/users/me/profile').flush(
+      { errors: { avatar: 'Unknown avatar' } },
+      { status: 400, statusText: 'Bad Request' },
+    );
+
+    expect(failed).toBe(true);
+    expect(service.currentUser()).toEqual(holmes);
+  });
+
+  it('a late updateProfile answer after a logout does not bring the user back', () => {
+    const service = loginAs(holmes);
+
+    service.updateProfile({ displayName: 'Sherlock', avatar: null }).subscribe();
+    const pending = http.expectOne('/api/users/me/profile');
+    service.logout();   // the user logs out while the request is still in flight
+    pending.flush({ ...holmes, displayName: 'Sherlock' });   // the answer arrives late
+
+    expect(service.currentUser()).toBeNull();
+    expect(service.isLoggedIn()).toBe(false);
+  });
+
+  it('a late updateProfile answer after logging in as someone else does not overwrite the new user', () => {
+    const service = loginAs(holmes);
+    service.updateProfile({ displayName: 'Sherlock', avatar: null }).subscribe();
+    const pending = http.expectOne('/api/users/me/profile');
+
+    const watson: User = { ...holmes, id: 3, username: 'watson', email: 'watson@baker-street.uk' };
+    service.login({ username: 'watson', password: 'x' }).subscribe();
+    http.expectOne('/api/auth/login').flush({ ...loginAnswer, token: 'other-token', user: watson });
+    pending.flush({ ...holmes, displayName: 'Sherlock' });
+
+    expect(service.currentUser()?.username).toBe('watson');
+    expect(service.currentUser()?.displayName).toBeUndefined();
+  });
 });

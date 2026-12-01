@@ -1,0 +1,30 @@
+<fieldset class="picker">
+  <legend class="label">Avatar</legend>
+
+  <div class="options">
+    <label class="option">
+      <input
+        type="radio"
+        [name]="name()"
+        [checked]="selected() === null"
+        (change)="pick(null)"
+      />
+      <span class="tile"><app-avatar [initial]="initial()" /></span>
+      <span class="caption">Initial</span>
+    </label>
+
+    @for (preset of presets; track preset.key) {
+      <label class="option">
+        <input
+          type="radio"
+          [name]="name()"
+          [value]="preset.key"
+          [checked]="selected() === preset.key"
+          (change)="pick(preset.key)"
+        />
+        <span class="tile"><app-avatar [glyph]="preset.key" /></span>
+        <span class="caption">{{ preset.label }}</span>
+      </label>
+    }
+  </div>
+</fieldset>

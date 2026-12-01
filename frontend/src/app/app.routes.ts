@@ -9,7 +9,7 @@ import { playableGuard } from './core/guards/playable.guard';
  * Order matters: 'cases/new' must come before 'cases/:id'.
  * Reading (dashboard, list, case file) is public. The investigation room
  * (/cases/:id/investigate), managing a case (/cases/:id/manage), creating and editing,
- * and the account page (/profile, the user's own page only) need authGuard: a logged-out visitor is sent to /login?returnUrl=... and comes back.
+ * and the account pages (/profile and /profile/edit, the user's own only) need authGuard: a logged-out visitor is sent to /login?returnUrl=... and comes back.
  * /cases/:id/manage and /cases/:id/edit also use caseOwnerGuard: only the author or an ADMIN gets in.
  * /cases/:id/investigate also uses playableGuard: a draft case (not playable yet) sends the user back to /cases/:id.
  * /login and /register use guestGuard: a signed-in user is sent to the dashboard.
@@ -84,6 +84,13 @@ export const routes: Routes = [
     title: 'Account · CASE/404',
     canActivate: [authGuard],
     loadComponent: () => import('./features/profile/profile.component').then((m) => m.ProfileComponent),
+  },
+  {
+    path: 'profile/edit',
+    title: 'Edit profile · CASE/404',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/profile/profile-edit/profile-edit.component').then((m) => m.ProfileEditComponent),
   },
   {
     path: 'login',

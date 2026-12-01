@@ -51,6 +51,7 @@ export class FormFieldComponent {
     if (errors['maxlength']) return `At most ${errors['maxlength'].requiredLength} characters.`;
     if (errors['email']) return 'Enter a valid email address.';
     if (errors['usernameChars']) return 'Letters, digits, dots, dashes and underscores only.';
+    if (errors['displayNameChars']) return 'No control or invisible characters.';
     if (errors['min']) return `Must be at least ${errors['min'].min}.`;
     if (errors['max']) return `Must be at most ${errors['max'].max}.`;
     if (errors['caseCode']) return 'Exactly 3 digits, for example 001.';

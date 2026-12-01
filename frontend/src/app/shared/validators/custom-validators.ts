@@ -40,6 +40,19 @@ export const usernameChars: ValidatorFn = (control: AbstractControl): Validation
   return /^[A-Za-z0-9._-]+$/.test(value) ? null : { usernameChars: true };
 };
 
+/**
+ * Same rule as the backend @Pattern on UpdateProfileRequest.displayName: no control characters (\p{Cc}),
+ * no invisible/format ones such as zero-width or right-to-left override (\p{Cf}), no line or paragraph
+ * separators (\p{Zl}, \p{Zp}).
+ */
+export const displayNameChars: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
+  const value = control.value as string;
+  if (!value) {
+    return null;
+  }
+  return /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(value) ? { displayNameChars: true } : null;
+};
+
 /** Case numbers are exactly three digits: 001, 042... */
 export const caseCode: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
   const value = control.value as string;
