@@ -1,11 +1,11 @@
-/* Brass outline and mono label, no fill: same shape as the difficulty tag. */
+/* Brass outline and a small Inter label in capitals, no fill: same shape as the difficulty tag. */
 .tag {
   display: inline-block;
   padding: 0.15rem 0.5rem;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 0.66rem;
   font-weight: 600;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;
   color: var(--brass);

@@ -37,7 +37,7 @@
 
 .sep { border-top: 1px solid var(--line); margin-top: 0.25rem; padding-top: 0.25rem; }
 
-/* links and the Log out button look the same: mono capitals, like the main menu */
+/* links and the Log out button look the same: small Inter capitals */
 .item {
   display: block;
   width: 100%;
@@ -45,9 +45,10 @@
   border: 0;
   background: none;
   text-align: left;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 0.72rem;
-  letter-spacing: 0.1em;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   text-decoration: none;
   white-space: nowrap;   /* the menu grows to the longest line instead of wrapping it */

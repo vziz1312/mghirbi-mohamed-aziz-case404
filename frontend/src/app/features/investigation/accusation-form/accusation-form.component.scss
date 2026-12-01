@@ -76,10 +76,11 @@ button { align-self: flex-start; }
   background: var(--ink-2);
 
   &.wrong {
-    border-color: var(--stamp);
-    color: var(--stamp);
-    font-family: var(--font-mono);
+    border-color: var(--stamp-text);
+    color: var(--stamp-text);
+    font-family: var(--font-sans);
     font-size: 0.85rem;
+    font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
   }

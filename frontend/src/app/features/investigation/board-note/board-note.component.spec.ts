@@ -32,6 +32,27 @@ describe('BoardNoteComponent', () => {
     return event;
   };
 
+  // ---------- what it looks like (the note has a fixed size, so the lines it shows depend on what is in it) ----------
+
+  it('shows fewer lines of the text when the note has an own note or a state word, so nothing is clipped', () => {
+    show(statement('check the door log'), { selected: true });
+    const css = Array.from(document.querySelectorAll('style')).map((s) => s.textContent ?? '').join('\n');
+
+    expect(css).toMatch(/line-clamp\s*:\s*var\(--lines,\s*3\)/);
+    expect(css).toMatch(/:has\(\.own\)[^{]*\{[^}]*--lines\s*:\s*2/);
+    expect(css).toMatch(/:has\(\.mark\)[^{]*\{[^}]*--lines\s*:\s*2/);
+    expect(css).toMatch(/:has\(\.own\):has\(\.mark\)[^{]*\{[^}]*--lines\s*:\s*1/);
+  });
+
+  it('keeps its size: the fix does not change --note-w or --note-h', () => {
+    show(statement());
+    const css = Array.from(document.querySelectorAll('style')).map((s) => s.textContent ?? '').join('\n');
+
+    expect(css).toMatch(/width\s*:\s*var\(--note-w\)/);
+    expect(css).toMatch(/height\s*:\s*var\(--note-h\)/);
+    expect(css).not.toMatch(/--note-[wh]\s*:\s*[0-9]/);   // the sizes are set by the wall, not here
+  });
+
   // ---------- what it is ----------
 
   it('is a focusable "draggable note" with a name that says the kind and the words', () => {

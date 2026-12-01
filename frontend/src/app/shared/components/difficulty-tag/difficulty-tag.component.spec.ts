@@ -10,6 +10,14 @@ describe('DifficultyTagComponent', () => {
     return fixture.nativeElement.querySelector('.tag') as HTMLElement;
   }
 
+  it('is set in Inter, not in the monospace font', () => {
+    render('EASY');
+    const css = Array.from(document.querySelectorAll('style')).map((s) => s.textContent ?? '').join('\n');
+
+    expect(css).toMatch(/font-family\s*:\s*var\(--font-sans\)/);
+    expect(css).not.toContain('--font-mono');
+  });
+
   it('shows a readable label for each difficulty', () => {
     expect(render('EASY').textContent).toContain('Easy');
     expect(render('MEDIUM').textContent).toContain('Medium');

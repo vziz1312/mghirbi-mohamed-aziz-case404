@@ -12,16 +12,16 @@ import { StatusLabelPipe } from '../../pipes/status-label.pipe';
     .stamp {
       display: inline-block;
       padding: 0.15rem 0.5rem;
-      font-family: var(--font-mono);
+      font-family: var(--font-sans);
       font-size: 0.66rem;
       font-weight: 600;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.08em;
       text-transform: uppercase;
       white-space: nowrap;
       border: 1px solid currentColor;
       border-radius: 2px;
     }
-    [data-status='OPEN'] { color: var(--stamp); }
+    [data-status='OPEN'] { color: var(--stamp-text); }
     [data-status='IN_PROGRESS'] { color: var(--brass); }
     [data-status='CLOSED'] { color: var(--moss); }
   `,

@@ -1,43 +1,60 @@
 /* ==========================================================================
    CASE/404 — global styles
-   Direction: a detective's archive. Dark paper, typewritten labels,
+   Direction: a detective's archive. Dark paper, small labels in capitals,
    thin ruled lines, one stamp-red accent used sparingly.
    ========================================================================== */
 
 :root {
-  /* core tokens */
-  --ink: #11100e;
-  --paper: #e9e1cf;
-  --stamp: #d4552f;
-  --brass: #b8964f;
+  /* core tokens: the palette of the landing page (docs/design/landing-reference.html), for the whole app */
+  --ink: #14120f;
+  --paper: #e8e0cc;
+  --stamp: #b3261e;       /* decorative red: lines, fills, the heatmap. Only 2.9:1 on --ink, so NEVER a text colour */
+  --stamp-text: #e1524a;  /* the same red, lighter, for red TEXT and invalid borders: 4.9:1 on --ink, 4.5:1 on --ink-2 */
+  --brass: #b08d4a;
   --moss: #7f9a6c;
 
   /* neutral scale, darkest to lightest (between --ink and --paper) */
-  --ink-2: #181613;       /* raised surface: inputs, notices */
-  --ink-3: #211e19;       /* button hover surface */
-  --line: #36312a;        /* thin rules */
+  --ink-2: #1d1a16;       /* raised surface: inputs, notices */
+  --ink-3: #26221c;       /* button hover surface, empty heatmap square */
+  --line: #3a342a;        /* thin rules */
   --line-strong: #4a443a; /* borders */
-  --paper-faint: #8a8270; /* lowest text color: 4.99:1 on --ink, 4.74:1 on --ink-2 */
-  --paper-dim: #a79e8a;   /* muted text: 7.15:1 on --ink */
+  --paper-faint: #8a8270; /* lowest text color: 4.9:1 on --ink, 4.55:1 on --ink-2 (4.15:1 on --ink-3: not for text there) */
+  --paper-dim: #a39a86;   /* muted text: 6.7:1 on --ink */
 
   /* heatmap scale of the profile page, from "no case solved that day" (0) to "four or more" (4).
-     Values come from the design: not derived from --stamp. */
-  --heat-0: #211e19;
-  --heat-1: #4a2218;
-  --heat-2: #7a3220;
-  --heat-3: #b04a2c;
-  --heat-4: #e8795a;
+     Levels 1 to 3 are 42 %, 72 % and 100 % of --stamp over the empty square. Level 4 is --stamp-text, a lighter
+     red: --stamp alone cannot give four steps (it is only 2.42 times lighter than the empty square, which allows
+     at most 1.25 per step). Each step is at least 1.34 times lighter than the one before it (the check is in
+     heat-scale.spec.ts, which repeats these values: change both). The profile also gives every square a text
+     label, so the scale never relies on colour alone. The landing page keeps its own --l-red-30/55/80. */
+  --heat-0: var(--ink-3);
+  --heat-1: color-mix(in srgb, var(--stamp) 42%, var(--ink-3));
+  --heat-2: color-mix(in srgb, var(--stamp) 72%, var(--ink-3));
+  --heat-3: var(--stamp);
+  --heat-4: var(--stamp-text);
 
-  /* type */
-  --font-serif: 'Newsreader Variable', Georgia, 'Times New Roman', serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
-  /* landing page only, for now: display headings (Anton) and body text (Inter) */
+  /* type: two families, both self-hosted with @fontsource (angular.json). Anton for page and section titles and for
+     the wordmark; Inter (400, 600 and 400 italic) for everything else, with tabular figures for numbers and codes. */
   --font-display: 'Anton', Impact, sans-serif;
   --font-sans: 'Inter', system-ui, sans-serif;
 
   /* layout */
   --page-width: 1120px;
   --radius: 2px;
+  /* left and right padding of the header and of the landing sections; it shrinks on smaller screens (below) */
+  --gutter: 64px;
+}
+
+@media (max-width: 1024px) {
+  :root { --gutter: 40px; }
+}
+
+@media (max-width: 768px) {
+  :root { --gutter: 24px; }
+}
+
+@media (max-width: 480px) {
+  :root { --gutter: 16px; }
 }
 
 *,
@@ -49,7 +66,7 @@
 html {
   background: var(--ink);
   color: var(--paper);
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);   /* Inter, for all text. The 17px root and the 1.6 line height stay for now. */
   font-size: 17px;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
@@ -65,14 +82,47 @@ h1,
 h2,
 h3 {
   margin: 0;
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.15;
   letter-spacing: -0.01em;
 }
 
-h1 { font-size: clamp(2rem, 4vw, 2.9rem); }
-h2 { font-size: 1.55rem; }
-h3 { font-size: 1.2rem; }
+/*
+  h3 (names of suspects and evidence, titles inside a section): Inter 600. Only 400 and 600 of Inter are loaded,
+  so 500 would silently show as 400. Names are typed by users: a very long word must wrap, not widen the page.
+*/
+h3 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/*
+  Titles of pages and sections (h1, h2, and so the page heads and the section heads): Anton, in capitals.
+  Anton has a single weight (400), so no bold. text-transform changes only how the text looks, not the text:
+  screen readers and the tests still get it as written. The h3 and the body text keep their font for now.
+*/
+h1,
+h2 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+h1 { font-size: clamp(1.9rem, 3.2vw, 2.5rem); }
+h2 { font-size: 1.4rem; }
+
+/*
+  A title that a user typed (a case title, a profile name). A very long word must wrap instead of widening the
+  page (overflow-wrap: anywhere also lets a flex item shrink below that word), and a title that wraps to two
+  lines is balanced so the second line is not a single word. Browsers without text-wrap: balance ignore it.
+*/
+.user-title {
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
 
 p { margin: 0; }
 
@@ -83,24 +133,33 @@ a {
 }
 a:hover { text-decoration-color: var(--brass); }
 
-::selection { background: var(--stamp); color: var(--ink); }
+/* paper text on the red: 5.0:1 (ink text on this red would be only 2.9:1) */
+::selection { background: var(--stamp); color: var(--paper); }
 
 :focus-visible {
   outline: 2px solid var(--brass);
   outline-offset: 2px;
 }
 
-/* ---------- small typewriter label ---------- */
+/* ---------- small label: Inter in capitals ---------- */
 .label {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 0.7rem;
-  font-weight: 500;
-  letter-spacing: 0.1em;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
+  font-variant-numeric: tabular-nums;   /* labels often hold a code or a date: the digits keep one width */
   color: var(--paper-faint);
 }
 
-.mono { font-family: var(--font-mono); }
+/*
+  Codes, dates and numbers. The name is historical: it used to switch to the monospace font. Now it is Inter with
+  tabular figures (every digit has the same width, so columns of numbers line up).
+*/
+.mono {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
 
 /* ---------- page frame ---------- */
 .page {
@@ -153,10 +212,10 @@ a:hover { text-decoration-color: var(--brass); }
   align-items: center;
   gap: 0.5rem;
   padding: 0.55rem 1rem;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.08em;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   text-decoration: none;
   color: var(--paper);
@@ -178,9 +237,9 @@ a:hover { text-decoration-color: var(--brass); }
   }
 
   &.danger {
-    color: var(--stamp);
-    border-color: color-mix(in srgb, var(--stamp) 50%, transparent);
-    &:hover { background: color-mix(in srgb, var(--stamp) 12%, transparent); border-color: var(--stamp); }
+    color: var(--stamp-text);
+    border-color: color-mix(in srgb, var(--stamp-text) 50%, transparent);
+    &:hover { background: color-mix(in srgb, var(--stamp-text) 12%, transparent); border-color: var(--stamp-text); }
   }
 
   &.small { padding: 0.35rem 0.65rem; font-size: 0.68rem; }
@@ -202,10 +261,10 @@ table.index {
   th {
     text-align: left;
     padding: 0 1rem 0.75rem 0;
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
     font-size: 0.68rem;
-    font-weight: 500;
-    letter-spacing: 0.1em;
+    font-weight: 600;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--paper-faint);
     border-bottom: 1px solid var(--line-strong);
@@ -216,12 +275,13 @@ table.index {
     padding: 1rem 1rem 1rem 0;
     border-bottom: 1px solid var(--line);
     vertical-align: baseline;
+    font-variant-numeric: tabular-nums;   /* references, dates and counts line up from row to row */
   }
 
-  /* no row hover fill: --stamp on --ink-2 is only 4.42:1, below AA (4.5:1).
+  /* no row hover fill: red text (--stamp-text) on --ink-3 is only 4.15:1, below AA (4.5:1).
      The brass underline on the case link is the hover cue instead. */
 
-  .num { text-align: right; font-family: var(--font-mono); padding-right: 1.5rem; }
+  .num { text-align: right; font-family: var(--font-sans); font-variant-numeric: tabular-nums; padding-right: 1.5rem; }
   th.num { text-align: right; padding-right: 1.5rem; }
 }
 
@@ -241,9 +301,9 @@ textarea {
   color-scheme: dark;
 
   &::placeholder { color: var(--paper-faint); }
-  /* focus uses the global :focus-visible brass outline, so the
-     stamp-red border of an invalid field stays visible underneath */
-  &.ng-invalid.ng-touched { border-color: var(--stamp); }
+  /* focus uses the global :focus-visible brass outline, so the red border of an invalid field stays visible
+     underneath. It is --stamp-text: a border that marks an error needs 3:1 (--stamp has only 2.9:1) */
+  &.ng-invalid.ng-touched { border-color: var(--stamp-text); }
 }
 
 input,
@@ -259,7 +319,7 @@ textarea { min-height: 9rem; resize: vertical; line-height: 1.5; }
   background: var(--ink-2);
   font-size: 0.95rem;
 
-  &.error { border-left-color: var(--stamp); }
+  &.error { border-left-color: var(--stamp-text); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -301,9 +361,10 @@ textarea { min-height: 9rem; resize: vertical; line-height: 1.5; }
   margin-top: 2rem;
 
   a {
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
     font-size: 0.75rem;
-    letter-spacing: 0.08em;
+    font-weight: 600;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
   }
 }

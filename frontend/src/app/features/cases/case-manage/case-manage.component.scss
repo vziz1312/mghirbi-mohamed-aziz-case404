@@ -18,7 +18,8 @@
 
 .count {
   margin-left: 0.4rem;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;   /* it is a count: the digits keep one width */
   font-size: 0.8rem;
   color: var(--paper-faint);
   vertical-align: middle;

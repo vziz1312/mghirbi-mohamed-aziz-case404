@@ -31,6 +31,13 @@ describe('CaseListComponent', () => {
 
   afterEach(() => http.verify());
 
+  it('a title typed by a user wraps anywhere, so a very long word cannot widen the table', () => {
+    show([made({ title: 'A'.repeat(120) })]);
+    const css = Array.from(document.querySelectorAll('style')).map((s) => s.textContent ?? '').join('\n');
+
+    expect(css).toMatch(/\.title[^{]*\{[^}]*overflow-wrap\s*:\s*anywhere/);
+  });
+
   it('lists the cases with their title and reference', () => {
     show([made()]);
 

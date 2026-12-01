@@ -1,44 +1,23 @@
-import { Location } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
-import { filter, map } from 'rxjs';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
 import { HeaderComponent } from './layout/header.component';
 
-/** True for the opening page: '/' with or without a ?query or #fragment (Location.path() gives '' for the root). */
-export function isLandingUrl(url: string): boolean {
-  const path = url.split(/[?#]/)[0];
-  return path === '' || path === '/';
-}
-
-/** Root of the app: the header on top, the routed page below. The landing page brings its own header. */
+/** Root of the app: a skip link, the header on every page (the landing page included), and the routed page in <main>. */
 @Component({
   selector: 'app-root',
   imports: [RouterOutlet, HeaderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <div class="app">
-      @if (!onLanding()) {
-        <app-header />
-      }
-      <main>
-        <router-outlet />
-      </main>
-    </div>
-  `,
+  templateUrl: './app.component.html',
+  styleUrl: './app.component.scss',
 })
 export class AppComponent {
-  private readonly router = inject(Router);
-
   /**
-   * Are we on '/'? It updates after every navigation. Before the first navigation ends the router does not
-   * know the page yet, so the start value comes from the browser address: no header flash on a reload of /cases.
+   * "Skip to content" moves the focus to <main>. The link has href="#main", but the page has <base href="/">,
+   * so the browser would read that as "/#main" and load the landing page: we stop it and move the focus ourselves.
+   * (<main> has tabindex="-1" so a script can focus it, but the Tab key does not stop on it.)
    */
-  protected readonly onLanding = toSignal(
-    this.router.events.pipe(
-      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
-      map((event) => isLandingUrl(event.urlAfterRedirects)),
-    ),
-    { initialValue: isLandingUrl(inject(Location).path()) },
-  );
+  protected skipToContent(event: Event, main: HTMLElement): void {
+    event.preventDefault();
+    main.focus();
+  }
 }

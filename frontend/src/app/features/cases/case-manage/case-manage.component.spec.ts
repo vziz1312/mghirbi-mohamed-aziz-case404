@@ -89,6 +89,15 @@ describe('CaseManageComponent: the Solution section', () => {
 
   afterEach(() => http.verify());
 
+  it('shows the case title as a user-written title: a long one wraps instead of widening the page', async () => {
+    await open();
+    await answerSolution();
+    await answerContradictions();
+
+    expect(el.querySelector('h1')?.textContent).toContain('The Studio Door');
+    expect(el.querySelector('h1')?.classList.contains('user-title')).toBe(true);
+  });
+
   it('shows the Solution section, built from the suspects and the evidence of the case', async () => {
     await open();
     await answerSolution();

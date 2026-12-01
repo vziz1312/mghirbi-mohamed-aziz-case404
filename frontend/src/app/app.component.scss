@@ -1,0 +1,30 @@
+/* Skip link: out of sight until the keyboard reaches it (the same pattern as "Skip the board" on the case board) */
+.skip:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* In focus it sits in the top left corner, over the header. The focus ring is the global brass one. */
+.skip:focus {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 100;
+  padding: 12px 20px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: normal;
+  text-decoration: none;
+}
+
+/* <main> only takes the focus from the skip link, so no ring around the whole page */
+main:focus { outline: none; }

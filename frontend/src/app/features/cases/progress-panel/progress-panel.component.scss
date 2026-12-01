@@ -34,16 +34,16 @@ small {
   font-size: 1.1rem;
   &[data-state='open'] { color: var(--paper-dim); }
   &[data-state='locked'],
-  &.error { color: var(--stamp); }
+  &.error { color: var(--stamp-text); }
 }
 
 .state + .btn { margin-top: 0.6rem; }
 
 .signin a {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.08em;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   text-decoration-color: var(--paper-dim);
   &:hover { color: var(--paper); text-decoration-color: var(--brass); }

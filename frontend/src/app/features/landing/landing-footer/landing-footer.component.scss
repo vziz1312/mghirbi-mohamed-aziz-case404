@@ -6,8 +6,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 40px var(--l-gutter);
-  border-top: 1px solid var(--l-line);
+  padding: 40px var(--gutter);
+  border-top: 1px solid var(--line);
 }
 
 .wordmark {
@@ -16,9 +16,9 @@
   letter-spacing: 5px;
 }
 
-.slash { color: var(--l-red); }
+.slash { color: var(--stamp); }
 
 .stack {
   font-size: 14px;
-  color: var(--l-muted);
+  color: var(--paper-dim);
 }

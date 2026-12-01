@@ -26,9 +26,9 @@ import { AbstractControl, Validators } from '@angular/forms';
   `,
   styles: `
     .field { display: flex; flex-direction: column; gap: 0.4rem; }
-    .req { color: var(--stamp); }
+    .req { color: var(--stamp-text); }
     .hint { font-size: 0.82rem; color: var(--paper-faint); }
-    .error { font-size: 0.82rem; color: var(--stamp); }
+    .error { font-size: 0.82rem; color: var(--stamp-text); }
   `,
 })
 export class FormFieldComponent {
