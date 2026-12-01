@@ -1,0 +1,86 @@
+:host { display: block; margin-top: 3rem; }
+
+.lede {
+  max-width: 64ch;
+  margin: 0 0 0.75rem;
+  color: var(--paper-dim);
+}
+
+.hint {
+  margin: 0 0 1.5rem;
+  font-size: 0.82rem;
+  color: var(--paper-faint);
+}
+
+.count {
+  margin-left: 0.4rem;
+  font-size: 0.9rem;
+  color: var(--brass);
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  max-width: 52rem;
+}
+
+/* Long sentences must not push the page wider than the screen. */
+select { max-width: 100%; }
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.saved {
+  font-size: 0.85rem;
+  letter-spacing: 0.06em;
+  color: var(--moss);
+}
+
+.none { margin-top: 1.5rem; }
+
+/* The saved pairs: ruled rows typed like lines of a case file. */
+.pairs {
+  max-width: 52rem;
+  margin: 2rem 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line-strong);
+}
+
+.pair {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 0.9rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.pair-main { min-width: 0; }
+
+.said { margin: 0 0 0.35rem; }
+
+.who {
+  display: block;
+  margin-bottom: 0.15rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--paper-faint);
+}
+
+q { quotes: '\201C' '\201D'; }
+
+.against {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--paper-dim);
+
+  .code { color: var(--brass); }
+}
+
+.pair .btn { flex: none; }

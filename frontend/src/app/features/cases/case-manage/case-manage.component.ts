@@ -9,11 +9,13 @@ import { apiErrorMessage } from '../../../core/utils/api-error';
 import { ConfirmDeleteComponent } from '../../../shared/components/confirm-delete/confirm-delete.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { CaseRefPipe } from '../../../shared/pipes/case-ref.pipe';
+import { ContradictionEditorComponent } from '../contradiction-editor/contradiction-editor.component';
 import { SolutionEditorComponent } from '../solution-editor/solution-editor.component';
 
 /**
  * The manager page of a case (/cases/:id/manage): edit and delete the case,
- * add, edit and delete its suspects and evidence, and write its solution. The public
+ * add, edit and delete its suspects and evidence, write its solution and link
+ * the evidence that contradicts a statement. The public
  * case file that players read is CaseDetailComponent at /cases/:id.
  */
 @Component({
@@ -26,6 +28,7 @@ import { SolutionEditorComponent } from '../solution-editor/solution-editor.comp
     StatusBadgeComponent,
     ConfirmDeleteComponent,
     SolutionEditorComponent,
+    ContradictionEditorComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './case-manage.component.html',

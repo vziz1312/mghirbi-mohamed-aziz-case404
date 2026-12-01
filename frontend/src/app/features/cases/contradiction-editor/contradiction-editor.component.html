@@ -1,0 +1,96 @@
+<section class="contradictions" aria-labelledby="contradictions-title">
+  <div class="section-head">
+    <h2 id="contradictions-title">Contradictions <span class="count mono">{{ rows().length }}</span></h2>
+  </div>
+  <p class="lede">
+    Say which evidence item contradicts which sentence a suspect said. Players flag these pairs while they
+    investigate. Only you and the admins can read this list, and a case without any pair is still playable.
+  </p>
+  <p class="hint mono">Changes do not affect flags already made.</p>
+
+  @if (loading()) {
+    <p class="muted" role="status">Opening the contradiction file…</p>
+  } @else {
+    @if (error(); as message) {
+      <p class="notice error" role="alert">{{ message }}</p>
+    }
+
+    @if (!hasMaterial()) {
+      <p class="muted">
+        Add a suspect with a statement and at least one evidence item, then come back to link them.
+      </p>
+    } @else {
+      <form [formGroup]="form" (ngSubmit)="add()" novalidate>
+        <app-form-field label="Sentence" [control]="form.controls.statementId" hint="What a suspect said.">
+          <select formControlName="statementId">
+            <option [ngValue]="null" disabled>Choose a sentence</option>
+            @for (s of speakers(); track s.id) {
+              <optgroup [label]="s.name + ' · ' + s.role">
+                @for (st of s.statements; track st.id) {
+                  <option [ngValue]="st.id">{{ st.text }}</option>
+                }
+              </optgroup>
+            }
+          </select>
+        </app-form-field>
+
+        <app-form-field label="Evidence" [control]="form.controls.evidenceId" hint="The item that contradicts it.">
+          <select formControlName="evidenceId">
+            <option [ngValue]="null" disabled>Choose an evidence item</option>
+            @for (e of evidence(); track e.id) {
+              <option [ngValue]="e.id">{{ e.code }} · {{ e.name }}</option>
+            }
+          </select>
+        </app-form-field>
+
+        <div class="actions">
+          <button type="submit" class="btn primary" [disabled]="saving()">
+            {{ saving() ? 'Saving…' : 'Add contradiction' }}
+          </button>
+          @if (justSaved()) {
+            <span class="saved mono" role="status">Saved.</span>
+          }
+        </div>
+      </form>
+
+      @if (rows().length === 0) {
+        <p class="muted none">
+          No contradiction on file. Until you add one, no player can make a correct flag on this case.
+        </p>
+      }
+    }
+
+    @if (rows().length > 0) {
+      <ul class="pairs">
+        @for (row of rows(); track row.pair.statementId + '-' + row.pair.evidenceId) {
+          <li class="pair">
+            <div class="pair-main">
+              <p class="said">
+                <span class="who mono">{{ row.suspectName ?? 'Statement no longer on file' }}</span>
+                @if (row.text) {
+                  <q>{{ row.text }}</q>
+                }
+              </p>
+              <p class="against mono">
+                contradicted by
+                <span class="code">{{ row.code ?? 'evidence no longer on file' }}</span>
+                @if (row.evidenceName) {
+                  {{ row.evidenceName }}
+                }
+              </p>
+            </div>
+            <button
+              type="button"
+              class="btn small"
+              [disabled]="saving()"
+              [attr.aria-label]="'Remove the contradiction with ' + (row.code ?? 'this evidence')"
+              (click)="remove(row.pair)"
+            >
+              Remove
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  }
+</section>

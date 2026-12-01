@@ -28,6 +28,7 @@ const draft: Solution = {
 };
 
 const SOLUTION_URL = '/api/cases/7/solution';
+const CONTRADICTIONS_URL = '/api/cases/7/contradictions';
 
 describe('CaseManageComponent: the Solution section', () => {
   let http: HttpTestingController;
@@ -70,6 +71,13 @@ describe('CaseManageComponent: the Solution section', () => {
     harness.detectChanges();
   }
 
+  /** Answers the contradictions request the second editor sends at the same time. */
+  async function answerContradictions() {
+    http.expectOne({ method: 'GET', url: CONTRADICTIONS_URL }).flush({ contradictions: [] });
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+  }
+
   /** Presses Delete, then "Yes, delete", on the nth suspect of the page. */
   function deleteSuspect(index: number) {
     const row = el.querySelectorAll('article.entry')[index];
@@ -84,6 +92,7 @@ describe('CaseManageComponent: the Solution section', () => {
   it('shows the Solution section, built from the suspects and the evidence of the case', async () => {
     await open();
     await answerSolution();
+    await answerContradictions();
 
     expect(el.querySelector('#solution-title')?.textContent).toContain('Solution');
     const options = Array.from(el.querySelectorAll('select option')).map((o) => o.textContent?.trim());
@@ -91,9 +100,21 @@ describe('CaseManageComponent: the Solution section', () => {
     expect(el.querySelectorAll('.solution input[type="checkbox"]').length).toBe(2);
   });
 
+  it('puts the Contradictions section right under the Solution section', async () => {
+    await open();
+    await answerSolution();
+    await answerContradictions();
+
+    const solution = el.querySelector('app-solution-editor')!;
+    const contradictions = el.querySelector('app-contradiction-editor')!;
+    expect(contradictions.previousElementSibling).toBe(solution);
+    expect(el.querySelector('#contradictions-title')?.textContent).toContain('Contradictions');
+  });
+
   it('asks the checklist again when a suspect is deleted on the same page', async () => {
     await open();
     await answerSolution();
+    await answerContradictions();
 
     deleteSuspect(1);
     http.expectOne({ method: 'DELETE', url: '/api/suspects/4' }).flush(null, { status: 204, statusText: 'No Content' });
@@ -107,6 +128,7 @@ describe('CaseManageComponent: the Solution section', () => {
   it('the 409 for deleting the culprit shows in the page banner, and nothing else changes', async () => {
     await open();
     await answerSolution();
+    await answerContradictions();
 
     deleteSuspect(0);
     http.expectOne({ method: 'DELETE', url: '/api/suspects/3' }).flush(
@@ -125,6 +147,8 @@ describe('CaseManageComponent: the Solution section', () => {
 
     expect(el.textContent).toContain('Case 7 not found');
     expect(el.querySelector('app-solution-editor')).toBeNull();
+    expect(el.querySelector('app-contradiction-editor')).toBeNull();
     http.expectNone({ method: 'GET', url: SOLUTION_URL });
+    http.expectNone({ method: 'GET', url: CONTRADICTIONS_URL });
   });
 });
