@@ -1,0 +1,121 @@
+<section class="board" aria-labelledby="board-title">
+  <div class="section-head">
+    <h2 id="board-title" #title tabindex="-1">Case board <span class="count mono">{{ pins().length }}</span></h2>
+  </div>
+  <p class="lede">
+    Your own working board. Pin statements and evidence with the Pin buttons above, connect two pins and
+    write a note on each.
+  </p>
+  <p class="privacy mono">Only you can see it. It stays in this browser and is never sent to the server.</p>
+
+  @if (!canSave()) {
+    <p class="notice" role="status">
+      This board will not be saved in this browser. It lasts until you leave the page.
+    </p>
+  }
+
+  <!-- Always in the page, so a screen reader is already listening when the first message arrives -->
+  <div class="status mono" role="status" aria-live="polite" aria-atomic="true">
+    @if (status(); as s) {
+      @for (message of [s]; track message.id) {
+        <span>{{ message.text }}</span>
+      }
+    }
+  </div>
+
+  <div class="views" role="group" aria-label="Board view">
+    <button type="button" class="btn small" [attr.aria-pressed]="view() === 'board'" (click)="view.set('board')">Board</button>
+    <button type="button" class="btn small" [attr.aria-pressed]="view() === 'list'" (click)="view.set('list')">List</button>
+  </div>
+
+  @if (pins().length === 0) {
+    <p class="muted">Nothing pinned yet. Press Pin on a statement or on an evidence item.</p>
+  } @else if (view() === 'board') {
+    <a class="skip mono" href="#board-end" (click)="skipBoard($event)">Skip the board</a>
+    <app-board-surface
+      [pins]="pins()"
+      [links]="links()"
+      (moved)="moved.emit($event)"
+      (message)="message.emit($event)"
+      (connectRequested)="connectRequested.emit($event)"
+      (disconnected)="disconnected.emit($event)"
+      (unpinned)="unpinned.emit($event)"
+    />
+    <p class="board-end muted" id="board-end" tabindex="-1" #boardEnd>
+      End of the board. Connections and notes are in the List view.
+    </p>
+  } @else {
+    <ul class="pins" aria-label="Pinned items">
+      @for (pin of pins(); track pin.key; let i = $index) {
+        <li class="pin" data-pin-row>
+          <span class="kind mono">{{ pin.kindLabel }}</span>
+          <div class="pin-body">
+            <p class="pin-label">{{ pin.label }}</p>
+            <label class="label" [attr.for]="noteId(pin)">
+              Note<span class="visually-hidden"> for {{ pin.label }}</span>
+            </label>
+            <textarea
+              [id]="noteId(pin)"
+              rows="2"
+              [attr.maxlength]="maxNote"
+              [attr.aria-describedby]="noteId(pin) + '-count'"
+              [value]="pin.note"
+              (input)="onNote(pin, $event)"
+            ></textarea>
+            <span class="counter mono" [id]="noteId(pin) + '-count'">{{ pin.note.length }}/{{ maxNote }}</span>
+          </div>
+          <button type="button" class="btn small unpin" (click)="unpin(pin, i)">
+            Unpin<span class="visually-hidden"> {{ pin.label }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+
+    <h3 class="sub">Connect two pins</h3>
+    @if (canConnect()) {
+      <form class="connect" [formGroup]="form" (ngSubmit)="connect()" novalidate>
+        <app-form-field label="From" [control]="form.controls.from">
+          <select formControlName="from">
+            <option [ngValue]="null" disabled>Choose a pin</option>
+            @for (p of pins(); track p.key) {
+              <option [ngValue]="p.key">{{ p.kindLabel }}: {{ p.label }}</option>
+            }
+          </select>
+        </app-form-field>
+
+        <app-form-field label="To" [control]="form.controls.to">
+          <select formControlName="to">
+            <option [ngValue]="null" disabled>Choose a pin</option>
+            @for (p of pins(); track p.key) {
+              <option [ngValue]="p.key">{{ p.kindLabel }}: {{ p.label }}</option>
+            }
+          </select>
+        </app-form-field>
+
+        <button type="submit" class="btn primary">Connect</button>
+      </form>
+    } @else {
+      <p class="muted">Pin at least two items to connect them.</p>
+    }
+
+    <h3 class="sub">Connections <span class="count mono">{{ links().length }}</span></h3>
+    @if (links().length === 0) {
+      <p class="muted">No connection yet.</p>
+    } @else {
+      <ul class="links" aria-label="Connections">
+        @for (link of links(); track link.key; let i = $index) {
+          <li class="link" data-link-row>
+            <p class="link-text">
+              <span class="end">{{ link.a.label }}</span>
+              <span class="joint mono">connected with</span>
+              <span class="end">{{ link.b.label }}</span>
+            </p>
+            <button type="button" class="btn small disconnect" (click)="disconnect(link, i)">
+              Disconnect<span class="visually-hidden"> {{ link.a.label }} from {{ link.b.label }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  }
+</section>

@@ -181,6 +181,9 @@ a:hover { text-decoration-color: var(--brass); }
   }
 
   &.small { padding: 0.35rem 0.65rem; font-size: 0.68rem; }
+
+  /* A toggle that is on (the Pin buttons): brass border and text, and the mark carries the state too. */
+  &[aria-pressed='true'] { border-color: var(--brass); color: var(--brass); }
 }
 
 .actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }

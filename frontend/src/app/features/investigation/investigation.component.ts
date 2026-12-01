@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { BOARD_VERSION, PinKind, PinRef } from '../../core/models/board.model';
 import { CaseFile } from '../../core/models/case-file.model';
 import { Evidence } from '../../core/models/evidence.model';
 import {
@@ -16,14 +17,18 @@ import {
 } from '../../core/models/investigation.model';
 import { Suspect } from '../../core/models/suspect.model';
 import { AuthService } from '../../core/services/auth.service';
+import { BoardService } from '../../core/services/board.service';
 import { CaseService } from '../../core/services/case.service';
 import { EvidenceService } from '../../core/services/evidence.service';
 import { InvestigationService } from '../../core/services/investigation.service';
 import { SuspectService } from '../../core/services/suspect.service';
 import { toLoadFailure } from '../../core/utils/api-error';
+import { connectMessage, disconnectMessage, pinMessage } from '../../core/utils/board-messages';
+import { boardView, labeller, pinLabel } from '../../core/utils/board-views';
 import { LOADING, LoadState, failed, ready } from '../../core/utils/load-state';
 import { CaseRefPipe } from '../../shared/pipes/case-ref.pipe';
 import { AccusationFormComponent, AccusationNotice } from './accusation-form/accusation-form.component';
+import { BoardStatus, CaseBoardComponent } from './case-board/case-board.component';
 import { CaseNotesComponent } from './case-notes/case-notes.component';
 import { ContradictionsListComponent } from './contradictions-list/contradictions-list.component';
 import { EvidenceViewerComponent } from './evidence-viewer/evidence-viewer.component';
@@ -52,6 +57,7 @@ export type DeskMode = 'author' | 'solved' | 'locked' | 'open' | 'unknown';
     StatementsPanelComponent,
     ContradictionsListComponent,
     EvidenceViewerComponent,
+    CaseBoardComponent,
     CaseNotesComponent,
     AccusationFormComponent,
     VerdictPanelComponent,
@@ -67,6 +73,7 @@ export class InvestigationComponent {
   private readonly suspectService = inject(SuspectService);
   private readonly evidenceService = inject(EvidenceService);
   private readonly investigationService = inject(InvestigationService);
+  private readonly board = inject(BoardService);
   protected readonly auth = inject(AuthService);
 
   /** Route parameter: /cases/:id/investigate */
@@ -206,8 +213,43 @@ export class InvestigationComponent {
     }
   });
 
+  // ----- private case board (the state lives in BoardService; this page only wires it) -----
+  protected readonly boardOpen = this.board.isOpen;
+  protected readonly boardCanSave = this.board.canSave;
+  protected readonly pinnedStatementIds = this.board.pinnedStatementIds;
+  protected readonly pinnedEvidenceIds = this.board.pinnedEvidenceIds;
+  /** The last thing that happened on the board, shown and read out by the board. */
+  protected readonly boardStatus = signal<BoardStatus | null>(null);
+  private statusCount = 0;
+
+  /** The pins with their words, built only from the suspects and evidence this page already loaded. */
+  protected readonly boardData = computed(() =>
+    boardView({ version: BOARD_VERSION, pins: this.board.pins(), links: this.board.links() }, this.suspectList(), this.evidenceList()),
+  );
+
+  /**
+   * Who and what the board is for, as one string, or null when there is no board (not signed in, the case
+   * or the lists not loaded yet, or the user wrote the case). The board is opened ONLY when this is not
+   * null, so a list that failed to load can never be mistaken for "everything was deleted" and wipe saved pins.
+   * A string, so the effect below runs again only when it really changes, not each time `mode` is recomputed.
+   */
+  private readonly boardSource = computed(() => {
+    const user = this.auth.currentUser();
+    const m = this.material();
+    if (user === null || m === null || this.caseState().status !== 'ready' || this.mode() === 'author') {
+      return null;
+    }
+    const statementIds = m.suspects.flatMap((s) => s.statements.map((st) => st.id));
+    return `${user.username}|${statementIds.join(',')}|${m.evidence.map((e) => e.id).join(',')}`;
+  });
+
   constructor() {
     this.loadAll();
+    effect(() => {
+      const source = this.boardSource();
+      untracked(() => this.syncBoard(source));
+    });
+    this.destroyRef.onDestroy(() => this.board.close());
   }
 
   /** Also used by the page-level "Try again" button. */
@@ -319,6 +361,54 @@ export class InvestigationComponent {
       }
       return next;
     });
+  }
+
+  // ----- private case board -----
+  /** Opens the saved board against the ids that exist now (stale pins are dropped), or closes it. */
+  private syncBoard(source: string | null): void {
+    const user = this.auth.currentUser();
+    const m = this.material();
+    if (source === null || user === null || m === null) {
+      this.board.close();
+      this.boardStatus.set(null);
+      return;
+    }
+    this.board.open(user.username, this.id, {
+      statementIds: new Set(m.suspects.flatMap((s) => s.statements.map((st) => st.id))),
+      evidenceIds: new Set(m.evidence.map((e) => e.id)),
+    });
+  }
+
+  /** A Pin button, or an Unpin button of the board: pins when not pinned, unpins when pinned. */
+  protected togglePin(kind: PinKind, id: number): void {
+    const ref: PinRef = { kind, id };
+    const label = pinLabel(ref, this.suspectList(), this.evidenceList());
+    this.say(pinMessage(this.board.toggle(ref), label));
+  }
+
+  /** A note was moved on the wall: the service clamps and saves it. The wall already wrote the sentence. */
+  protected movePin(change: { ref: PinRef; x: number; y: number }): void {
+    this.board.move(change.ref, change.x, change.y);
+  }
+
+  protected changeNote(change: { ref: PinRef; note: string }): void {
+    this.board.setNote(change.ref, change.note);   // typing is not announced: it would be read at every key
+  }
+
+  protected connectPins(pair: { from: PinRef; to: PinRef }): void {
+    const name = labeller(this.suspectList(), this.evidenceList());
+    this.say(connectMessage(this.board.connect(pair.from, pair.to), name(pair.from), name(pair.to)));
+  }
+
+  protected disconnectPins(pair: { a: PinRef; b: PinRef }): void {
+    const name = labeller(this.suspectList(), this.evidenceList());
+    if (this.board.disconnect(pair.a, pair.b)) {
+      this.say(disconnectMessage(name(pair.a), name(pair.b)));
+    }
+  }
+
+  protected say(text: string): void {
+    this.boardStatus.set({ id: ++this.statusCount, text });
   }
 
   // ----- contradiction flags -----

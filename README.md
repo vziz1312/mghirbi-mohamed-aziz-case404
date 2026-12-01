@@ -131,6 +131,20 @@ The author of a case (or an ADMIN) says which evidence item contradicts which se
 - Deleting a statement (a testimony with fewer lines), a suspect, an evidence item or the case also deletes the pairs that use it (`ON DELETE CASCADE`). Rewriting a line keeps the statement id, so the pair stays and follows the new text.
 - Frontend: `ContradictionEditorComponent` (`features/cases/contradiction-editor`), under the solution editor on the manage page, with `ContradictionService` (a signal, `load` / `save`). One select lists the sentences grouped by suspect, one lists the evidence. Each add or remove sends the whole list. The editor says "Changes do not affect flags already made."
 
+### Case board (private, frontend only)
+
+On the investigation page a player can pin statements and evidence on a private board, connect two pinned items and write a short note on each pin. There is no backend change and no endpoint: the board never leaves the browser.
+
+**Privacy: the board stays in this browser.** It is saved in `localStorage` under `case404.board.<username>.<caseId>`, one board per user and per case, and it is never sent to the API. Another account on the same case does not see it. It is not erased on logout (an expired token logs the user out by itself, and erasing would destroy their work), so on a shared computer the data stays in that browser profile until the browser data is cleared. The board stores only ids and the player's own notes, never the text of a statement or of evidence, and it uses only data the page already has: nothing hidden is revealed.
+
+- **Pin buttons.** A `Pin` button sits next to `Flag` on every statement and next to `Examine` on every evidence row. They are real buttons, with `aria-pressed` for the state and the accessible names `Pin statement: <text>` and `Pin evidence: <code> <name>`. The board is not shown to the author of the case.
+- **Board section** (after Evidence, before the private notes): a ruled row per pin with a plain-text note (280 characters at most, with a counter) and an `Unpin` button; two native selects (From, To) and a `Connect` button; a list of connections with a `Disconnect` button. A line of text under the heading is a live region (`role="status"`) that announces pinned, unpinned, connected, disconnected, and the short sentence of a refusal (same pin, already connected, board full...). After `Unpin` or `Disconnect` the focus moves to the next row, or to the heading.
+- **Limits.** 60 pins, 100 connections, 280 characters per note. A connection has no direction, joins two different pins and exists once.
+- **What is read back is not trusted** (`parseBoard`): bad JSON, a wrong version, a malformed pin, a duplicate, or a pin whose statement or evidence no longer exists is dropped, with the connections that used it. This check runs only when the suspects and the evidence have both loaded, so a failed load can never wipe a saved board.
+- **If the browser refuses to read or write** (private window, blocked or full storage), nothing breaks: the board keeps working in memory and a neutral notice says that it will not be saved and lasts until the page is left. Every storage access is in `try/catch`.
+- **Notes and texts are printed as plain text** (interpolation only, never `innerHTML`).
+- **Files.** State: `core/services/board.service.ts` (signals), `core/models/board.model.ts`, `core/utils/board-storage.ts` (key, validation, safe read/write), `board-views.ts` (labels), `board-messages.ts` (the sentences). UI: `features/investigation/case-board` (a reusable component with `input()` / `output()` and no request of its own), the Pin buttons in `statements-panel` and in the evidence rows, and about 40 lines of wiring in `investigation.component.ts`.
+
 ### Profile
 
 The account page of the logged-in user. There are no public profiles: the path has no id, and the user always comes from the token.
@@ -168,6 +182,7 @@ The cases, suspects and evidence endpoints are still open. Set `JWT_SECRET` (32+
 | Reactive forms and custom validators | `features/*/*-form`, `features/auth`, `shared/validators` (`notFutureDate`, `evidenceCode`, `caseCode`, `notBlank`, `usernameChars`, `displayNameChars` for the profile form, `atLeastOne` for the accusation form) |
 | HttpClient, full CRUD | `core/services` |
 | State with services and Signals | `CaseService` (signals + `computed` for dashboard figures), `AuthService` (token, user, `isLoggedIn`; `updateProfile` refreshes the user signal so the header changes at once, and ignores a late answer after a logout), the investigation page (`LoadState` signals + `computed` `mode`) |
+| Private case board | `BoardService` (signals, saved in `localStorage` per user and case), `features/investigation/case-board`, pure helpers `core/utils/board-*.ts` |
 | Unit tests | `*.spec.ts` (services, components, pipes, validators, interceptor, guard) |
 
 ## Development without Docker
