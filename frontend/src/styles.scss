@@ -31,6 +31,9 @@
   /* type */
   --font-serif: 'Newsreader Variable', Georgia, 'Times New Roman', serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  /* landing page only, for now: display headings (Anton) and body text (Inter) */
+  --font-display: 'Anton', Impact, sans-serif;
+  --font-sans: 'Inter', system-ui, sans-serif;
 
   /* layout */
   --page-width: 1120px;
