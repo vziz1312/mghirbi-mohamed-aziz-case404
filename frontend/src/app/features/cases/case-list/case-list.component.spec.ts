@@ -57,4 +57,55 @@ describe('CaseListComponent', () => {
     expect(rows()[0].querySelector('app-draft-tag')).toBeNull();
     expect(rows()[1].querySelector('app-draft-tag')).not.toBeNull();
   });
+
+  const authorLine = (row: HTMLElement) => row.querySelector('.author')?.textContent?.trim();
+
+  it('shows "Case by nora" under the title of a case written by nora', () => {
+    show([made({ authorUsername: 'nora' })]);
+
+    expect(authorLine(rows()[0])).toBe('Case by nora');
+  });
+
+  it('shows "Case by CASE/404 team" when the author is null', () => {
+    show([made({ authorUsername: null })]);
+
+    expect(authorLine(rows()[0])).toBe('Case by CASE/404 team');
+    expect(rows()[0].textContent).not.toContain('null');
+    expect(rows()[0].textContent).not.toContain('unknown');
+  });
+
+  it('shows "Case by CASE/404 team" when the author field is missing from the JSON', () => {
+    // The API may leave the field out; a cast is needed because the type says it is always there
+    const noField = made() as Partial<CaseFile>;
+    delete noField.authorUsername;
+    show([noField as CaseFile]);
+
+    expect(authorLine(rows()[0])).toBe('Case by CASE/404 team');
+    expect(rows()[0].textContent).not.toContain('undefined');
+    expect(rows()[0].textContent).not.toContain('unknown');
+  });
+
+  it('falls back to the team name when the author is an empty string', () => {
+    show([made({ authorUsername: '' })]);
+
+    expect(authorLine(rows()[0])).toBe('Case by CASE/404 team');
+  });
+
+  it('shows the right author line on each row of a mixed list', () => {
+    show([
+      made({ id: 1, authorUsername: 'nora' }),
+      made({ id: 2, authorUsername: null }),
+      made({ id: 3, authorUsername: 'holmes' }),
+    ]);
+
+    expect(rows().map(authorLine)).toEqual(['Case by nora', 'Case by CASE/404 team', 'Case by holmes']);
+  });
+
+  it('puts the author line after the Draft tag and before the victim and place line', () => {
+    show([made({ playable: false, authorUsername: 'nora' })]);
+
+    const cell = rows()[0].querySelectorAll('td')[1];
+    const order = Array.from(cell.children).map((child) => child.tagName === 'APP-DRAFT-TAG' ? 'draft' : child.className);
+    expect(order).toEqual(['title', 'draft', 'author mono', 'sub']);
+  });
 });

@@ -22,6 +22,9 @@
 // The tag sits on its own line under the title, as wide as its text only
 app-draft-tag { display: block; width: fit-content; margin: 0.25rem 0; }
 
+// Same size and block layout as .sub, one step brighter (--paper-dim); the mono font comes from the .mono class
+.author { display: block; font-size: 0.85rem; color: var(--paper-dim); }
+
 .sub { display: block; font-size: 0.85rem; color: var(--paper-faint); }
 
 .count { margin-top: 1.25rem; }

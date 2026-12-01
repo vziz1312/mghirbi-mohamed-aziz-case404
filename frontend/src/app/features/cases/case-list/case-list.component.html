@@ -64,6 +64,8 @@
                 @if (!c.playable) {
                   <app-draft-tag />
                 }
+                <!-- || (not ??) so an empty string also falls back to the team name -->
+                <span class="author mono">Case by {{ c.authorUsername || 'CASE/404 team' }}</span>
                 <span class="sub">{{ c.victimName }} · {{ c.location }}</span>
               </td>
               <td>{{ c.category }}</td>
