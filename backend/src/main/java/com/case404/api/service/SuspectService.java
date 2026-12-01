@@ -96,6 +96,7 @@ public class SuspectService {
         suspect.setAge(request.age());
         suspect.setConnection(request.connection());
         suspect.setDescription(request.description());
-        suspect.setStatement(request.statement());
+        // Text + one testimony row per line; null leaves the testimony alone (see StatementSync)
+        StatementSync.apply(suspect, request.statement());
     }
 }

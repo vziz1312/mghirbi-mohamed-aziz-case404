@@ -1,6 +1,7 @@
 package com.case404.api.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -9,6 +10,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -20,6 +22,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import com.case404.api.dto.SuspectRequest;
+import com.case404.api.dto.StatementResponse;
 import com.case404.api.dto.SuspectResponse;
 import com.case404.api.exception.NotCaseOwnerException;
 import com.case404.api.exception.ResourceNotFoundException;
@@ -28,6 +31,7 @@ import com.case404.api.model.AppUser;
 import com.case404.api.model.CaseFile;
 import com.case404.api.model.CaseSolution;
 import com.case404.api.model.Role;
+import com.case404.api.model.Statement;
 import com.case404.api.model.Suspect;
 import com.case404.api.repository.CaseFileRepository;
 import com.case404.api.repository.CaseSolutionRepository;
@@ -416,5 +420,91 @@ class SuspectOwnershipTest {
 
         assertEquals("Victor Hale", updated.name());
         verifyNoInteractions(solutions);   // only deleting is protected
+    }
+
+    // ---- testimony: one sentence per line becomes one row per sentence ----
+
+    private SuspectRequest requestWithStatement(Long caseId, String statement) {
+        return new SuspectRequest(caseId, "Victor Hale", "Business Partner", 45,
+                "Co-owner of the firm", "Quiet, precise.", statement);
+    }
+
+    /** A suspect whose testimony already has these sentences as rows with ids 100, 101... */
+    private Suspect suspectWithRows(CaseFile caseFile, String... sentences) {
+        Suspect s = suspectWithId(caseFile, 5L);
+        for (int i = 0; i < sentences.length; i++) {
+            Statement row = new Statement();
+            ReflectionTestUtils.setField(row, "id", 100L + i);
+            row.setSuspect(s);
+            row.setPosition(i);
+            row.setText(sentences[i]);
+            s.getStatements().add(row);
+        }
+        return s;
+    }
+
+    @Test
+    void create_buildsOneTestimonyRowPerLine() {
+        AppUser alice = known("alice", Role.USER);
+        when(cases.findById(5L)).thenReturn(Optional.of(caseBy(alice)));
+        when(suspects.save(any(Suspect.class))).thenAnswer(call -> call.getArgument(0));
+
+        SuspectResponse created = service.create(
+                requestWithStatement(5L, "I left at ten.\nI went home.\nI slept."), "alice");
+
+        assertEquals(List.of("I left at ten.", "I went home.", "I slept."),
+                created.statements().stream().map(StatementResponse::text).toList());
+        assertEquals(List.of(0, 1, 2), created.statements().stream().map(StatementResponse::position).toList());
+        assertEquals("I left at ten.\nI went home.\nI slept.", created.statement());
+    }
+
+    @Test
+    void update_syncsTheRows_keepingTheIdsOfTheRowsThatStay() {
+        AppUser alice = known("alice", Role.USER);
+        CaseFile c = caseWithId(alice, 1L);
+        when(suspects.findById(5L)).thenReturn(Optional.of(suspectWithRows(c, "I left at ten.", "I went home.")));
+        when(suspects.save(any(Suspect.class))).thenAnswer(call -> call.getArgument(0));
+
+        SuspectResponse updated = service.update(5L,
+                requestWithStatement(1L, "I left at nine.\nI went home.\nI slept."), "alice");
+
+        assertEquals(List.of("I left at nine.", "I went home.", "I slept."),
+                updated.statements().stream().map(StatementResponse::text).toList());
+        // The two rows that existed keep their ids (a flag on them survives); the third is new
+        assertEquals(List.of(100L, 101L), updated.statements().stream().map(StatementResponse::id).limit(2).toList());
+        assertNull(updated.statements().get(2).id());
+    }
+
+    @Test
+    void update_withANullStatement_leavesTheTestimonyAlone_butUpdatesTheOtherFields() {
+        AppUser alice = known("alice", Role.USER);
+        CaseFile c = caseWithId(alice, 1L);
+        Suspect s = suspectWithRows(c, "I left at ten.", "I went home.");
+        s.setStatement("I left at ten.\nI went home.");
+        when(suspects.findById(5L)).thenReturn(Optional.of(s));
+        when(suspects.save(any(Suspect.class))).thenAnswer(call -> call.getArgument(0));
+
+        SuspectResponse updated = service.update(5L, requestWithStatement(1L, null), "alice");
+
+        assertEquals("Victor Hale", updated.name());   // the other fields are replaced as before
+        assertEquals(List.of(100L, 101L), updated.statements().stream().map(StatementResponse::id).toList());
+        assertEquals("I left at ten.\nI went home.", updated.statement());
+    }
+
+    @Test
+    void update_ofTheCase001Shape_withAnUnchangedText_keepsEveryRow() {
+        // One line of text, one row per sentence: what the seeder builds for case 001
+        AppUser alice = known("alice", Role.USER);
+        CaseFile c = caseWithId(alice, 1L);
+        Suspect elena = suspectWithRows(c, "I left at ten.", "I went home.", "I slept.");
+        elena.setStatement("I left at ten. I went home. I slept.");
+        when(suspects.findById(5L)).thenReturn(Optional.of(elena));
+        when(suspects.save(any(Suspect.class))).thenAnswer(call -> call.getArgument(0));
+
+        SuspectResponse updated = service.update(5L,
+                requestWithStatement(1L, "I left at ten. I went home. I slept."), "alice");
+
+        assertEquals(3, updated.statements().size());   // not collapsed into one row
+        assertEquals(List.of(100L, 101L, 102L), updated.statements().stream().map(StatementResponse::id).toList());
     }
 }

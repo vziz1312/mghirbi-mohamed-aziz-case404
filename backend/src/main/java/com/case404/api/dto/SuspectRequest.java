@@ -31,7 +31,9 @@ public record SuspectRequest(
         @Size(max = 4000)
         String description,
 
-        @Schema(description = "What the suspect declared during questioning")
+        @Schema(description = "What the suspect declared during questioning, ONE SENTENCE PER LINE: each line "
+                + "becomes one statement a player can flag. Omit it or send null to keep the current "
+                + "testimony; send an empty string to clear it", example = "I left at ten.\nI went straight home.")
         @Size(max = 4000)
         String statement
 ) {
