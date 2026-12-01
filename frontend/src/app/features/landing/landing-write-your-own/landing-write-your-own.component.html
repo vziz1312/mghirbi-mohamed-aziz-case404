@@ -1,0 +1,23 @@
+<section class="write">
+  <div class="intro">
+    <h2>WRITE YOUR OWN</h2>
+    <!-- The design said "and publish when it is playable", but there is no publish step: a case opens as soon as it is playable. -->
+    <p>
+      Anyone can author a case: build the suspects, write what they say, add the evidence and save the solution.
+      Mark the contradictions you planted, and the case opens to solvers as soon as it is playable.
+    </p>
+  </div>
+  <div class="needs">
+    <h3>PLAYABLE WHEN IT HAS</h3>
+    <ul>
+      @for (item of requirements; track item) {
+        <li>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M4 12l5 5L20 6" />
+          </svg>
+          <span>{{ item }}</span>
+        </li>
+      }
+    </ul>
+  </div>
+</section>

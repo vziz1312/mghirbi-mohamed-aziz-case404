@@ -1,0 +1,13 @@
+<section class="record">
+  <h2>YOUR RECORD</h2>
+  <p class="lead">
+    Every solved case marks a day on your profile. Keep the streak going, and keep your own cases in the same place.
+  </p>
+  <div class="scroll" aria-hidden="true">
+    <div class="grid">
+      @for (level of cells; track $index) {
+        <div class="cell" [attr.data-level]="level"></div>
+      }
+    </div>
+  </div>
+</section>
