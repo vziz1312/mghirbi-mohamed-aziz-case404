@@ -41,8 +41,13 @@ describe('board layout', () => {
     });
 
     it('goes down a row after five places', () => {
-      expect(defaultSlot(5)).toEqual({ x: 4, y: 19 });
-      expect(defaultSlot(34)).toEqual({ x: 96, y: 94 });
+      expect(defaultSlot(5)).toEqual({ x: 4, y: 29 });
+      expect(defaultSlot(19)).toEqual({ x: 96, y: 79 });
+    });
+
+    it('starts a shifted layer after the 20 places of the grid', () => {
+      expect(defaultSlot(20)).toEqual({ x: 7, y: 7 });
+      expect(defaultSlot(40)).toEqual({ x: 10, y: 10 });
     });
 
     it('is the same every time', () => {

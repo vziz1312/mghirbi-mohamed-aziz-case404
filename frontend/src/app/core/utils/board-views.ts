@@ -10,6 +10,9 @@ export interface PinView {
   kindLabel: string;
   label: string;
   note: string;
+  /** Where the note sits on the wall, 0 to 100 (see Pin.x). */
+  x: number;
+  y: number;
 }
 
 export interface LinkView {
@@ -53,6 +56,8 @@ export function boardView(data: BoardData, suspects: readonly Suspect[], evidenc
     kindLabel: pin.kind === 'statement' ? 'Statement' : 'Evidence',
     label: name(pin),
     note: pin.note,
+    x: pin.x,
+    y: pin.y,
   }));
 
   const byKey = new Map(pins.map((p) => [p.key, p]));

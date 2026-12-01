@@ -1,0 +1,27 @@
+<p class="hint mono" [id]="hintId">
+  Drag a note, or focus it and use the arrow keys (Shift for bigger steps). Enter selects it, Escape lets go.
+  Scroll sideways to see the whole board.
+</p>
+
+<!-- Focusable so the keyboard can scroll it; the notes inside are separate tab stops -->
+<div class="viewport" role="region" aria-label="Case board wall" tabindex="0" [attr.aria-describedby]="hintId">
+  <div class="wall" #wall>
+    @for (n of notes(); track n.pin.key) {
+      <app-board-note
+        [pin]="n.pin"
+        [x]="n.x"
+        [y]="n.y"
+        [selected]="n.selected"
+        [dragging]="n.dragging"
+        [describedBy]="hintId"
+        (nudged)="nudge(n.pin, $event)"
+        (activated)="toggleSelect(n.pin.key)"
+        (escaped)="escape()"
+        (grabbed)="grab(n.pin, $event)"
+        (dragged)="dragMove($event)"
+        (dropped)="drop(n.pin, $event)"
+        (cancelled)="abort($event)"
+      />
+    }
+  </div>
+</div>

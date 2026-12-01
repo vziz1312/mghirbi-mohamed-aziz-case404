@@ -9,6 +9,8 @@ const pin = (kind: PinKind, id: number, label: string, note = ''): PinView => ({
   kindLabel: kind === 'statement' ? 'Statement' : 'Evidence',
   label,
   note,
+  x: 4,
+  y: 4,
 });
 const link = (a: PinView, b: PinView): LinkView => ({ key: linkKey(a.ref, b.ref), a, b });
 
@@ -20,14 +22,24 @@ describe('CaseBoardComponent', () => {
   let fixture: ComponentFixture<CaseBoardComponent>;
   const el = () => fixture.nativeElement as HTMLElement;
 
-  function show(inputs: { pins?: PinView[]; links?: LinkView[]; canSave?: boolean; status?: BoardStatus | null } = {}) {
+  /** The board opens on the wall; most tests here are about the list, so they start by pressing List (`view: 'board'` stays on the wall). */
+  function show(
+    inputs: { pins?: PinView[]; links?: LinkView[]; canSave?: boolean; status?: BoardStatus | null; view?: 'board' | 'list' } = {},
+  ) {
     fixture = TestBed.createComponent(CaseBoardComponent);
     fixture.componentRef.setInput('pins', inputs.pins ?? []);
     fixture.componentRef.setInput('links', inputs.links ?? []);
     fixture.componentRef.setInput('canSave', inputs.canSave ?? true);
     fixture.componentRef.setInput('status', inputs.status ?? null);
     fixture.detectChanges();
+    if (inputs.view !== 'board') {
+      viewButton('List').click();
+      fixture.detectChanges();
+    }
   }
+
+  const viewButton = (name: 'Board' | 'List') =>
+    Array.from(el().querySelectorAll<HTMLButtonElement>('.views button')).find((b) => b.textContent?.trim() === name)!;
 
   const update = (name: string, value: unknown) => {
     fixture.componentRef.setInput(name, value);
@@ -337,5 +349,132 @@ describe('CaseBoardComponent', () => {
     update('links', []);
     await fixture.whenStable();
     expect(document.activeElement).toBe(el().querySelector('#board-title'));
+  });
+
+  // ---------- Board / List ----------
+
+  describe('Board and List views', () => {
+    const wall = () => el().querySelector('app-board-surface');
+    const pressed = (name: 'Board' | 'List') => viewButton(name).getAttribute('aria-pressed');
+
+    it('opens on the Board view: the wall is shown and the list is not', () => {
+      show({ pins: [said, log], view: 'board' });
+
+      expect(wall()).not.toBeNull();
+      expect(el().querySelectorAll('app-board-note').length).toBe(2);
+      expect(rows().length).toBe(0);
+      expect(el().querySelector('form')).toBeNull();
+    });
+
+    it('has two real buttons in a labelled group, and the pressed one says which view it is', () => {
+      show({ pins: [said], view: 'board' });
+
+      expect(el().querySelector('.views')?.getAttribute('aria-label')).toBe('Board view');
+      expect(Array.from(el().querySelectorAll('.views button')).map((b) => b.textContent?.trim())).toEqual(['Board', 'List']);
+      expect(pressed('Board')).toBe('true');
+      expect(pressed('List')).toBe('false');
+    });
+
+    it('List shows the rows, the connect form and the connections instead of the wall', () => {
+      show({ pins: [said, log], links: [link(said, log)], view: 'board' });
+
+      viewButton('List').click();
+      fixture.detectChanges();
+
+      expect(wall()).toBeNull();
+      expect(rows().length).toBe(2);
+      expect(el().querySelector('form')).not.toBeNull();
+      expect(el().querySelectorAll('[data-link-row]').length).toBe(1);   // the connections are always readable in the list
+      expect(pressed('List')).toBe('true');
+      expect(pressed('Board')).toBe('false');
+    });
+
+    it('goes back to the wall with the Board button', () => {
+      show({ pins: [said], view: 'board' });
+      viewButton('List').click();
+      fixture.detectChanges();
+
+      viewButton('Board').click();
+      fixture.detectChanges();
+
+      expect(wall()).not.toBeNull();
+      expect(rows().length).toBe(0);
+    });
+
+    it('keeps the chosen view when pins come and go', () => {
+      show({ pins: [said], view: 'list' });
+
+      update('pins', [said, log]);
+
+      expect(wall()).toBeNull();
+      expect(rows().length).toBe(2);
+    });
+
+    it('shows the toggle and the same empty sentence in both views when nothing is pinned', () => {
+      show({ view: 'board' });
+      expect(el().textContent).toContain('Nothing pinned yet');
+      expect(wall()).toBeNull();
+      expect(el().querySelector('.views')).not.toBeNull();
+
+      viewButton('List').click();
+      fixture.detectChanges();
+      expect(el().textContent).toContain('Nothing pinned yet');
+    });
+
+    it('the live region and the privacy line are there in both views', () => {
+      show({ pins: [said], view: 'board' });
+
+      expect(live()).not.toBeNull();
+      expect(el().textContent).toContain('Only you can see it');
+    });
+
+    it('passes the pins, with their places, to the wall', () => {
+      show({ pins: [{ ...said, x: 33, y: 66 }], view: 'board' });
+
+      const note = el().querySelector<HTMLElement>('app-board-note')!;
+      expect(note.style.getPropertyValue('--x')).toBe('33');
+      expect(note.style.getPropertyValue('--y')).toBe('66');
+    });
+
+    it('passes up what the wall reports: a move and a sentence', () => {
+      show({ pins: [said], view: 'board' });
+      const moves: { ref: PinRef; x: number; y: number }[] = [];
+      const sentences: string[] = [];
+      fixture.componentInstance.moved.subscribe((m) => moves.push(m));
+      fixture.componentInstance.message.subscribe((m) => sentences.push(m));
+
+      el().querySelector('app-board-note')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+
+      expect(moves).toEqual([{ ref: said.ref, x: 6, y: 4 }]);
+      expect(sentences).toEqual(['Moved Elena Vale: "I left at 21:30." to 6% across, 4% down.']);
+    });
+
+    describe('Skip the board', () => {
+      const skip = () => el().querySelector<HTMLAnchorElement>('a.skip')!;
+
+      it('is the first stop before the wall, and only exists in the Board view', () => {
+        show({ pins: [said, log], view: 'board' });
+
+        expect(skip().textContent?.trim()).toBe('Skip the board');
+        expect(skip().compareDocumentPosition(wall()!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+        viewButton('List').click();
+        fixture.detectChanges();
+        expect(el().querySelector('a.skip')).toBeNull();
+      });
+
+      it('moves the focus to the line after the wall, without leaving the page', () => {
+        show({ pins: [said, log], view: 'board' });
+        document.body.appendChild(el());   // focus() needs the node to be in the document
+        const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+
+        skip().dispatchEvent(click);
+
+        expect(click.defaultPrevented).toBe(true);
+        expect(document.activeElement).toBe(el().querySelector('.board-end'));
+        expect(el().querySelector('.board-end')?.textContent).toContain('End of the board');
+        el().remove();
+      });
+    });
   });
 });

@@ -9,6 +9,7 @@ import {
   inject,
   input,
   output,
+  signal,
   untracked,
   viewChild,
 } from '@angular/core';
@@ -16,6 +17,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { MAX_NOTE_LENGTH, PinRef, linkKey } from '../../../core/models/board.model';
 import { LinkView, PinView } from '../../../core/utils/board-views';
 import { FormFieldComponent } from '../../../shared/components/form-field/form-field.component';
+import { BoardSurfaceComponent } from '../board-surface/board-surface.component';
 
 /** One sentence for the live region. The id changes on every message, so the same sentence twice is read twice. */
 export interface BoardStatus {
@@ -24,8 +26,10 @@ export interface BoardStatus {
 }
 
 /**
- * Reusable: the player's private case board. It shows the pinned items as ruled rows (a note under each),
- * a form to connect two pins (two native selects and a Connect button) and the list of connections.
+ * Reusable: the player's private case board, in two views with a Board / List toggle (Board is the default).
+ * Board: the pinned items as notes on a wall that can be moved (see board-surface). List: the pinned items
+ * as ruled rows (a note under each), a form to connect two pins (two native selects and a Connect button)
+ * and the list of connections.
  * It owns no data and makes no request: it shows what it is given and emits what the player asked for;
  * the page decides, saves, and answers back with `status`. Everything it prints is plain text
  * (interpolation only, never innerHTML), so a note or a sentence can never inject markup.
@@ -34,7 +38,7 @@ export interface BoardStatus {
  */
 @Component({
   selector: 'app-case-board',
-  imports: [ReactiveFormsModule, FormFieldComponent],
+  imports: [ReactiveFormsModule, FormFieldComponent, BoardSurfaceComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './case-board.component.html',
   styleUrl: './case-board.component.scss',
@@ -43,6 +47,8 @@ export class CaseBoardComponent {
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly title = viewChild.required<ElementRef<HTMLElement>>('title');
+  /** The line after the wall: the "Skip the board" link moves the focus here. Only exists in the Board view. */
+  private readonly boardEnd = viewChild<ElementRef<HTMLElement>>('boardEnd');
 
   readonly pins = input.required<PinView[]>();
   readonly links = input.required<LinkView[]>();
@@ -60,7 +66,15 @@ export class CaseBoardComponent {
   /** The player pressed Disconnect on a connection. */
   readonly disconnected = output<{ a: PinRef; b: PinRef }>();
 
+  /** The player moved a note on the wall (the page saves it). */
+  readonly moved = output<{ ref: PinRef; x: number; y: number }>();
+  /** A sentence from the wall (a move, a blocked move) for the page to put in the live region. */
+  readonly message = output<string>();
+
   protected readonly maxNote = MAX_NOTE_LENGTH;
+
+  /** Which view is shown. The wall is the default, the list is always one press away. */
+  protected readonly view = signal<'board' | 'list'>('board');
 
   /** A connection needs two ends. */
   protected readonly canConnect = computed(() => this.pins().length >= 2);
@@ -94,6 +108,12 @@ export class CaseBoardComponent {
         }
       });
     });
+  }
+
+  /** "Skip the board": a keyboard user does not have to tab through every note to get past the wall. */
+  protected skipBoard(event: Event): void {
+    event.preventDefault();
+    this.boardEnd()?.nativeElement.focus();
   }
 
   protected noteId(pin: PinView): string {

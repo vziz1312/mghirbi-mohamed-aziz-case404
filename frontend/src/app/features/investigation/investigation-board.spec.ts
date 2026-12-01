@@ -46,7 +46,7 @@ describe('InvestigationComponent (case board)', () => {
    * Opens the page and answers its requests. `evidence: 'error'` makes the evidence load fail;
    * `signedIn: false` leaves nobody logged in; `author` makes the user the author of the case.
    */
-  async function open(options: { author?: boolean; evidence?: 'error'; signedIn?: boolean } = {}) {
+  async function open(options: { author?: boolean; evidence?: 'error'; signedIn?: boolean; view?: 'board' | 'list' } = {}) {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: 'cases/:id/investigate', component: InvestigationComponent }]),
@@ -74,6 +74,15 @@ describe('InvestigationComponent (case board)', () => {
     await harness.fixture.whenStable();
     harness.detectChanges();
     el = harness.routeNativeElement as HTMLElement;
+    // The board opens on the wall. Most tests here are about the list, so they press List first
+    // (`view: 'board'` stays on the wall). The author has no board, so there is no toggle to press.
+    if (options.view !== 'board') {
+      const list = Array.from(el.querySelectorAll<HTMLButtonElement>('app-case-board .views button')).find(
+        (b) => b.textContent?.trim() === 'List',
+      );
+      list?.click();
+      harness.detectChanges();
+    }
   }
 
   const accessibleName = (node: Element) => {
@@ -395,5 +404,92 @@ describe('InvestigationComponent (case board)', () => {
     expect(TestBed.inject(BoardService).isOpen()).toBe(false);
     expect(TestBed.inject(BoardService).pins()).toEqual([]);
     expect(saved().pins.length).toBe(1);
+  });
+
+  // ---------- the wall ----------
+
+  describe('the wall', () => {
+    const seed = () =>
+      localStorage.setItem(
+        KEY,
+        JSON.stringify({
+          version: 2,
+          pins: [{ kind: 'statement', id: 1, note: 'Says home', x: 50, y: 40 }, { kind: 'evidence', id: 21, note: '', x: 10, y: 70 }],
+          links: [],
+        }),
+      );
+    const notes = () => Array.from(el.querySelectorAll<HTMLElement>('app-case-board app-board-note'));
+    const press = (target: Element, key: string, init: KeyboardEventInit = {}) => {
+      target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }));
+      harness.detectChanges();
+    };
+
+    it('opens on the wall, with the saved notes at their saved places', async () => {
+      seed();
+
+      await open({ view: 'board' });
+
+      expect(notes().length).toBe(2);
+      expect(notes()[0].style.getPropertyValue('--x')).toBe('50');
+      expect(notes()[1].style.getPropertyValue('--y')).toBe('70');
+      expect(boardRows().length).toBe(0);
+    });
+
+    it('an arrow key moves the note, saves it once, and says where it went', async () => {
+      seed();
+      await open({ view: 'board' });
+      const write = vi.spyOn(Storage.prototype, 'setItem');
+
+      press(notes()[0], 'ArrowRight');
+
+      expect(saved().pins[0]).toMatchObject({ kind: 'statement', id: 1, note: 'Says home', x: 52, y: 40 });
+      expect(notes()[0].style.getPropertyValue('--x')).toBe('52');
+      expect(write).toHaveBeenCalledTimes(1);
+      expect(status$()).toBe('Moved Claire Dubois: "I was home." to 52% across, 40% down.');
+    });
+
+    it('a note at the edge says so and saves nothing', async () => {
+      localStorage.setItem(KEY, JSON.stringify({ version: 2, pins: [{ kind: 'evidence', id: 21, note: '', x: 0, y: 30 }], links: [] }));
+      await open({ view: 'board' });
+      const write = vi.spyOn(Storage.prototype, 'setItem');
+
+      press(notes()[0], 'ArrowLeft');
+
+      expect(status$()).toBe('At the left edge of the board.');
+      expect(write).not.toHaveBeenCalled();
+    });
+
+    it('pinning a new item puts a note on the wall at the next free place', async () => {
+      await open({ view: 'board' });
+
+      await click(statementPins()[0]);
+
+      expect(notes().length).toBe(1);
+      expect(notes()[0].style.getPropertyValue('--x')).toBe('4');
+      expect(saved().pins[0]).toMatchObject({ x: 4, y: 4 });
+    });
+
+    it('a board saved before the wall (version 1) opens on the grid', async () => {
+      localStorage.setItem(
+        KEY,
+        JSON.stringify({ version: 1, pins: [{ kind: 'statement', id: 1, note: '' }, { kind: 'evidence', id: 21, note: '' }], links: [] }),
+      );
+
+      await open({ view: 'board' });
+
+      expect(notes().map((n) => [n.style.getPropertyValue('--x'), n.style.getPropertyValue('--y')])).toEqual([['4', '4'], ['27', '4']]);
+    });
+
+    it('the List view still shows what the wall moved, with its connections', async () => {
+      seed();
+      await open({ view: 'board' });
+      press(notes()[0], 'ArrowDown');
+
+      Array.from(el.querySelectorAll<HTMLButtonElement>('app-case-board .views button')).find((b) => b.textContent?.trim() === 'List')!.click();
+      harness.detectChanges();
+
+      expect(boardRows().length).toBe(2);
+      expect(saved().pins[0]).toMatchObject({ y: 42 });
+    });
   });
 });

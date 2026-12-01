@@ -23,8 +23,19 @@
     }
   </div>
 
+  <div class="views" role="group" aria-label="Board view">
+    <button type="button" class="btn small" [attr.aria-pressed]="view() === 'board'" (click)="view.set('board')">Board</button>
+    <button type="button" class="btn small" [attr.aria-pressed]="view() === 'list'" (click)="view.set('list')">List</button>
+  </div>
+
   @if (pins().length === 0) {
     <p class="muted">Nothing pinned yet. Press Pin on a statement or on an evidence item.</p>
+  } @else if (view() === 'board') {
+    <a class="skip mono" href="#board-end" (click)="skipBoard($event)">Skip the board</a>
+    <app-board-surface [pins]="pins()" (moved)="moved.emit($event)" (message)="message.emit($event)" />
+    <p class="board-end muted" id="board-end" tabindex="-1" #boardEnd>
+      End of the board. Connections and notes are in the List view.
+    </p>
   } @else {
     <ul class="pins" aria-label="Pinned items">
       @for (pin of pins(); track pin.key; let i = $index) {

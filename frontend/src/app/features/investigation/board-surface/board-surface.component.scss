@@ -1,0 +1,30 @@
+:host {
+  display: block;
+}
+
+.hint {
+  max-width: 64ch;
+  margin: 0 0 0.75rem;
+  font-size: 0.78rem;
+  color: var(--paper-faint);
+}
+
+/* The frame. The viewport scrolls, so on a phone the board keeps its size and the player pans across it. */
+.viewport {
+  max-width: 100%;
+  overflow: auto;
+  border: 0.4rem solid var(--line-strong);
+  border-radius: var(--radius);
+}
+
+/* The surface: flat --ink-3, at least 44rem wide and always 3:2. The note size lives here so every note
+   shares it. A position is a share of the free travel (see Pin.x), so these sizes decide the grid spacing. */
+.wall {
+  --note-w: 8.2rem;
+  --note-h: 5.8rem;
+  position: relative;
+  width: 100%;
+  min-width: 44rem;
+  aspect-ratio: 3 / 2;
+  background: var(--ink-3);
+}

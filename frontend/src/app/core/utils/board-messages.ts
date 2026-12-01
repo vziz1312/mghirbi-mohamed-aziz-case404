@@ -43,3 +43,13 @@ export function connectMessage(result: ConnectResult, fromLabel: string, toLabel
 export function disconnectMessage(fromLabel: string, toLabel: string): string {
   return `Disconnected: ${fromLabel} from ${toLabel}.`;
 }
+
+/** A note was moved (arrow keys or dragging). The numbers are the share of the free travel, rounded. */
+export function moveMessage(label: string, x: number, y: number): string {
+  return `Moved ${label} to ${Math.round(x)}% across, ${Math.round(y)}% down.`;
+}
+
+/** An arrow key was pressed but the note is already against that edge. */
+export function edgeMessage(edge: 'left' | 'right' | 'top' | 'bottom'): string {
+  return `At the ${edge} edge of the board.`;
+}

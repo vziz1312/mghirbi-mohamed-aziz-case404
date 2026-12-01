@@ -1,5 +1,5 @@
 import { ConnectResult, MAX_LINKS, MAX_PINS, PinResult } from '../models/board.model';
-import { connectMessage, disconnectMessage, pinMessage } from './board-messages';
+import { connectMessage, disconnectMessage, edgeMessage, moveMessage, pinMessage } from './board-messages';
 
 describe('board messages', () => {
   it.each([
@@ -38,5 +38,14 @@ describe('board messages', () => {
 
   it('a disconnection names both ends', () => {
     expect(disconnectMessage('A', 'B')).toBe('Disconnected: A from B.');
+  });
+
+  it('a move says which note went where, in whole percent', () => {
+    expect(moveMessage('E01 · Studio door log', 34, 50)).toBe('Moved E01 · Studio door log to 34% across, 50% down.');
+    expect(moveMessage('A', 33.6, 0.4)).toBe('Moved A to 34% across, 0% down.');
+  });
+
+  it.each(['left', 'right', 'top', 'bottom'] as const)('a blocked move says which edge the note is against: %s', (edge) => {
+    expect(edgeMessage(edge)).toBe(`At the ${edge} edge of the board.`);
   });
 });

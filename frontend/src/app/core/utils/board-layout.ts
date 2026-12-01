@@ -6,18 +6,23 @@
 export const POS_MIN = 0;
 export const POS_MAX = 100;
 
+/** What one arrow key press moves a note, in percent of the free travel, and with Shift held. */
+export const STEP = 2;
+export const BIG_STEP = 10;
+
 export interface Position {
   x: number;
   y: number;
 }
 
-// The tidy default grid: 5 columns, 7 rows (35 places). A second "layer" of 35 places is shifted by a
-// few percent, so even a full board of 60 pins never puts two notes on the same spot.
+// The tidy default grid: 5 columns, 4 rows (20 places), spaced so that notes on the smallest board
+// (44rem wide, 3:2) do not overlap. The next "layers" of 20 places are shifted by a few percent, so even
+// a full board of 60 pins never puts two notes on the same spot.
 const COLUMNS = 5;
-const ROWS = 7;
+const ROWS = 4;
 const MARGIN = 4;
 const COLUMN_STEP = 23;
-const ROW_STEP = 15;
+const ROW_STEP = 25;
 const LAYER_SHIFT = 3;
 
 /** A position counts as "taken" when a pin is closer than this (in percent) on both axes. */

@@ -166,6 +166,8 @@
           [links]="boardData().links"
           [canSave]="boardCanSave()"
           [status]="boardStatus()"
+          (moved)="movePin($event)"
+          (message)="say($event)"
           (unpinned)="togglePin($event.kind, $event.id)"
           (noteChanged)="changeNote($event)"
           (connectRequested)="connectPins($event)"

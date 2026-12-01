@@ -1,0 +1,10 @@
+<span class="tag mono">
+  {{ pin().kindLabel }}
+  @if (selected()) {
+    <span class="mark">· Selected</span>
+  }
+</span>
+<span class="text">{{ pin().label }}</span>
+@if (pin().note !== '') {
+  <span class="own">{{ pin().note }}</span>
+}

@@ -386,6 +386,11 @@ export class InvestigationComponent {
     this.say(pinMessage(this.board.toggle(ref), label));
   }
 
+  /** A note was moved on the wall: the service clamps and saves it. The wall already wrote the sentence. */
+  protected movePin(change: { ref: PinRef; x: number; y: number }): void {
+    this.board.move(change.ref, change.x, change.y);
+  }
+
   protected changeNote(change: { ref: PinRef; note: string }): void {
     this.board.setNote(change.ref, change.note);   // typing is not announced: it would be read at every key
   }
@@ -402,7 +407,7 @@ export class InvestigationComponent {
     }
   }
 
-  private say(text: string): void {
+  protected say(text: string): void {
     this.boardStatus.set({ id: ++this.statusCount, text });
   }
 
