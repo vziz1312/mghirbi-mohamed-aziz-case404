@@ -20,7 +20,8 @@ import com.case404.api.security.JwtService;
 /**
  * Needs a token: GET /api/auth/me, GET /api/cases/mine, GET /api/cases/{id}/my-status,
  * GET /api/cases/{id}/my-solution, GET /api/cases/{id}/my-flags, GET /api/cases/{id}/solution
- * (the author's draft; PUT on the same path is covered by PUT /api/cases/**), everything under /api/users/me
+ * and GET /api/cases/{id}/contradictions (the author's drafts; PUT on the same paths is covered
+ * by PUT /api/cases/**), everything under /api/users/me
  * (GET and PUT /api/users/me/profile) and POST/PUT/DELETE on /api/cases
  * (which includes POST /api/cases/{id}/accuse and POST /api/cases/{id}/flag),
  * and POST/PUT/DELETE on /api/suspects and /api/evidence.
@@ -52,6 +53,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/cases/*/my-solution").authenticated() // above the public GETs
                         .requestMatchers(HttpMethod.GET, "/api/cases/*/my-flags").authenticated()    // above the public GETs
                         .requestMatchers(HttpMethod.GET, "/api/cases/*/solution").authenticated()    // the author's draft: never public
+                        .requestMatchers(HttpMethod.GET, "/api/cases/*/contradictions").authenticated() // the author's hidden pairs: never public
                         .requestMatchers("/api/users/me/**").authenticated()   // the profile: own data only, no public profiles
                         .requestMatchers(HttpMethod.POST, "/api/cases/**").authenticated()          // also covers /accuse and /flag
                         .requestMatchers(HttpMethod.PUT, "/api/cases/**").authenticated()
