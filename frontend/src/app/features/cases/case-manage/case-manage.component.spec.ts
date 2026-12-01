@@ -1,0 +1,130 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { CaseFile } from '../../../core/models/case-file.model';
+import { Evidence } from '../../../core/models/evidence.model';
+import { Solution } from '../../../core/models/solution.model';
+import { Suspect } from '../../../core/models/suspect.model';
+import { CaseManageComponent } from './case-manage.component';
+
+const caseFile: CaseFile = {
+  id: 7, code: '007', title: 'The Studio Door', category: 'Homicide', difficulty: 'MEDIUM', status: 'OPEN',
+  location: 'Paris', incidentDate: '2026-10-30', victimName: 'Arthur Moreau', description: null,
+  suspectCount: 2, evidenceCount: 2, authorUsername: 'nora', playable: false,
+};
+const suspect = (id: number, name: string): Suspect => ({
+  id, caseId: 7, name, role: 'Witness', age: null, connection: null, description: null, statement: null, statements: [],
+});
+const exhibit = (id: number, code: string, name: string): Evidence => ({
+  id, caseId: 7, code, name, description: null, forensicFindings: null, type: null, content: null,
+});
+
+const suspects = [suspect(3, 'Elena Vale'), suspect(4, 'Victor Hale')];
+const evidence = [exhibit(10, 'E01', 'Studio door log'), exhibit(11, 'E02', 'Phone records')];
+const draft: Solution = {
+  culpritSuspectId: null, keyEvidenceIds: [], explanation: null, playable: false, missing: ['Solution saved'],
+};
+
+const SOLUTION_URL = '/api/cases/7/solution';
+
+describe('CaseManageComponent: the Solution section', () => {
+  let http: HttpTestingController;
+  let harness: RouterTestingHarness;
+  let el: HTMLElement;
+
+  const forCase = (request: TestRequest['request'], url: string, param?: string) =>
+    request.url === url && (param === undefined || request.params.get('caseId') === param);
+
+  /** Opens the page and answers the three requests it sends at once. */
+  async function open(answers: { caseStatus?: number } = {}) {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'cases/:id/manage', component: CaseManageComponent }]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/cases/7/manage');
+    el = harness.routeNativeElement as HTMLElement;
+
+    const caseRequest = http.expectOne('/api/cases/7');
+    if (answers.caseStatus) {
+      caseRequest.flush({ detail: 'Case 7 not found' }, { status: answers.caseStatus, statusText: 'Not Found' });
+    } else {
+      caseRequest.flush(caseFile);
+    }
+    http.expectOne((r) => forCase(r, '/api/suspects', '7')).flush(suspects);
+    http.expectOne((r) => forCase(r, '/api/evidence', '7')).flush(evidence);
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+  }
+
+  /** Answers the solution request the editor sends once the case is on screen. */
+  async function answerSolution(solution: Solution = draft) {
+    http.expectOne({ method: 'GET', url: SOLUTION_URL }).flush(solution);
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+  }
+
+  /** Presses Delete, then "Yes, delete", on the nth suspect of the page. */
+  function deleteSuspect(index: number) {
+    const row = el.querySelectorAll('article.entry')[index];
+    row.querySelector<HTMLButtonElement>('button.btn.danger')!.click();
+    harness.detectChanges();
+    Array.from(row.querySelectorAll<HTMLButtonElement>('button')).find((b) => b.textContent?.includes('Yes, delete'))!.click();
+    harness.detectChanges();
+  }
+
+  afterEach(() => http.verify());
+
+  it('shows the Solution section, built from the suspects and the evidence of the case', async () => {
+    await open();
+    await answerSolution();
+
+    expect(el.querySelector('#solution-title')?.textContent).toContain('Solution');
+    const options = Array.from(el.querySelectorAll('select option')).map((o) => o.textContent?.trim());
+    expect(options).toEqual(['Choose a suspect', 'Elena Vale · Witness', 'Victor Hale · Witness']);
+    expect(el.querySelectorAll('.solution input[type="checkbox"]').length).toBe(2);
+  });
+
+  it('asks the checklist again when a suspect is deleted on the same page', async () => {
+    await open();
+    await answerSolution();
+
+    deleteSuspect(1);
+    http.expectOne({ method: 'DELETE', url: '/api/suspects/4' }).flush(null, { status: 204, statusText: 'No Content' });
+    harness.detectChanges();
+    await answerSolution({ ...draft, missing: ['At least 2 suspects (1 on file)', 'Solution saved'] });
+
+    expect(Array.from(el.querySelectorAll('.todo li')).map((li) => li.textContent?.trim()))
+      .toEqual(['At least 2 suspects (1 on file)', 'Solution saved']);
+  });
+
+  it('the 409 for deleting the culprit shows in the page banner, and nothing else changes', async () => {
+    await open();
+    await answerSolution();
+
+    deleteSuspect(0);
+    http.expectOne({ method: 'DELETE', url: '/api/suspects/3' }).flush(
+      { detail: 'This suspect is the culprit of the solution. Change the solution first' },
+      { status: 409, statusText: 'Conflict' },
+    );
+    harness.detectChanges();
+
+    expect(el.querySelector('.notice.error')?.textContent).toContain('This suspect is the culprit of the solution');
+    expect(el.querySelectorAll('article.entry').length).toBeGreaterThanOrEqual(2);   // the suspect is still listed
+    http.expectNone({ method: 'GET', url: SOLUTION_URL });   // the lists did not change: no reload
+  });
+
+  it('a case that cannot be loaded has no Solution section and asks for no solution', async () => {
+    await open({ caseStatus: 404 });
+
+    expect(el.textContent).toContain('Case 7 not found');
+    expect(el.querySelector('app-solution-editor')).toBeNull();
+    http.expectNone({ method: 'GET', url: SOLUTION_URL });
+  });
+});

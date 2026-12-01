@@ -89,5 +89,8 @@
     } @empty {
       <p class="muted">No evidence logged yet.</p>
     }
+
+    <!-- ===== Solution: the culprit, the key evidence and the explanation ===== -->
+    <app-solution-editor [caseId]="id" [suspects]="suspects()" [evidence]="evidence()" />
   }
 </section>
