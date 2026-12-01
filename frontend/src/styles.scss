@@ -22,14 +22,16 @@
   --paper-dim: #a39a86;   /* muted text: 6.7:1 on --ink */
 
   /* heatmap scale of the profile page, from "no case solved that day" (0) to "four or more" (4).
-     The red steps of the landing page: 30, 55, 80 and 100 % of --stamp over the empty square.
-     Each step is at least 1.2 times lighter than the one before it, and the profile also gives every
-     square a text label, so the scale never relies on colour alone. */
+     Levels 1 to 3 are 42 %, 72 % and 100 % of --stamp over the empty square. Level 4 is --stamp-text, a lighter
+     red: --stamp alone cannot give four steps (it is only 2.42 times lighter than the empty square, which allows
+     at most 1.25 per step). Each step is at least 1.34 times lighter than the one before it (the check is in
+     heat-scale.spec.ts, which repeats these values: change both). The profile also gives every square a text
+     label, so the scale never relies on colour alone. The landing page keeps its own --l-red-30/55/80. */
   --heat-0: var(--ink-3);
-  --heat-1: color-mix(in srgb, var(--stamp) 30%, var(--ink-3));
-  --heat-2: color-mix(in srgb, var(--stamp) 55%, var(--ink-3));
-  --heat-3: color-mix(in srgb, var(--stamp) 80%, var(--ink-3));
-  --heat-4: var(--stamp);
+  --heat-1: color-mix(in srgb, var(--stamp) 42%, var(--ink-3));
+  --heat-2: color-mix(in srgb, var(--stamp) 72%, var(--ink-3));
+  --heat-3: var(--stamp);
+  --heat-4: var(--stamp-text);
 
   /* type */
   --font-serif: 'Newsreader Variable', Georgia, 'Times New Roman', serif;

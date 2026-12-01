@@ -50,7 +50,8 @@ import { StatusBadgeComponent } from './shared/components/status-badge/status-ba
 /**
  * A guard on the fonts of the whole app. It reads the compiled CSS of every component (no rendering needed), so a
  * component added or changed later cannot quietly go back to the old fonts.
- * Rules: all text is Inter (and Anton for titles), so no component uses --font-mono; only Inter 400 and 600 are
+ * Rules: all text is Inter (and Anton for titles), so no component uses --font-mono (the board note was the last one,
+ * moved in Group 5); only Inter 400 and 600 are
  * loaded, so no component asks for weight 500 (it would silently show as 400).
  */
 const components: Type<unknown>[] = [
@@ -120,10 +121,10 @@ describe('fonts of the components', () => {
     expect(components.filter((c) => cssOf(c) !== '').length).toBeGreaterThan(30);
   });
 
-  it('no component uses the monospace font, except the board note, which is left for Group 5', () => {
+  it('no component uses the monospace font: all text is Inter (and Anton for titles)', () => {
     const offenders = components.filter((c) => cssOf(c).includes('font-mono'));
 
-    expect(names(offenders)).toEqual(['BoardNoteComponent']);   // Group 5: change this list to []
+    expect(names(offenders)).toEqual([]);
   });
 
   it('no component asks for weight 500: only Inter 400 and 600 (and Anton 400) are loaded', () => {
