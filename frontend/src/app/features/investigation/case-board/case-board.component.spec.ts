@@ -1,0 +1,341 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MAX_NOTE_LENGTH, PinKind, PinRef, linkKey } from '../../../core/models/board.model';
+import { LinkView, PinView } from '../../../core/utils/board-views';
+import { BoardStatus, CaseBoardComponent } from './case-board.component';
+
+const pin = (kind: PinKind, id: number, label: string, note = ''): PinView => ({
+  key: `${kind}:${id}`,
+  ref: { kind, id },
+  kindLabel: kind === 'statement' ? 'Statement' : 'Evidence',
+  label,
+  note,
+});
+const link = (a: PinView, b: PinView): LinkView => ({ key: linkKey(a.ref, b.ref), a, b });
+
+const said = pin('statement', 30, 'Elena Vale: "I left at 21:30."');
+const lie = pin('statement', 31, 'Elena Vale: "I never had a key."');
+const log = pin('evidence', 10, 'E01 · Studio door log', 'Tag #2, 22:40');
+
+describe('CaseBoardComponent', () => {
+  let fixture: ComponentFixture<CaseBoardComponent>;
+  const el = () => fixture.nativeElement as HTMLElement;
+
+  function show(inputs: { pins?: PinView[]; links?: LinkView[]; canSave?: boolean; status?: BoardStatus | null } = {}) {
+    fixture = TestBed.createComponent(CaseBoardComponent);
+    fixture.componentRef.setInput('pins', inputs.pins ?? []);
+    fixture.componentRef.setInput('links', inputs.links ?? []);
+    fixture.componentRef.setInput('canSave', inputs.canSave ?? true);
+    fixture.componentRef.setInput('status', inputs.status ?? null);
+    fixture.detectChanges();
+  }
+
+  const update = (name: string, value: unknown) => {
+    fixture.componentRef.setInput(name, value);
+    fixture.detectChanges();
+  };
+
+  /** What a screen reader says: the text without what is aria-hidden, on one line. */
+  const accessibleName = (node: Element) => {
+    const copy = node.cloneNode(true) as Element;
+    copy.querySelectorAll('[aria-hidden="true"]').forEach((n) => n.remove());
+    return copy.textContent!.replace(/\s+/g, ' ').trim();
+  };
+
+  const rows = () => Array.from(el().querySelectorAll<HTMLElement>('[data-pin-row]'));
+  const unpinButtons = () => Array.from(el().querySelectorAll<HTMLButtonElement>('button.unpin'));
+  const disconnectButtons = () => Array.from(el().querySelectorAll<HTMLButtonElement>('button.disconnect'));
+  const fromSelect = () => el().querySelector<HTMLSelectElement>('select[formControlName="from"]')!;
+  const toSelect = () => el().querySelector<HTMLSelectElement>('select[formControlName="to"]')!;
+  const connectButton = () => el().querySelector<HTMLButtonElement>('form button[type="submit"]')!;
+  const live = () => el().querySelector('.status')!;
+
+  function choose(select: HTMLSelectElement, label: string) {
+    select.selectedIndex = Array.from(select.options).findIndex((o) => o.textContent?.includes(label));
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+  }
+
+  // ---------- the section ----------
+
+  it('has a labelled heading with the number of pins, and says the board is private and stays in this browser', () => {
+    show({ pins: [said, log] });
+
+    const section = el().querySelector('section')!;
+    expect(section.getAttribute('aria-labelledby')).toBe('board-title');
+    expect(el().querySelector('#board-title')?.textContent).toContain('Case board');
+    expect(el().querySelector('#board-title .count')?.textContent?.trim()).toBe('2');
+    expect(el().textContent).toContain('Only you can see it');
+    expect(el().textContent).toContain('stays in this browser');
+  });
+
+  it('with nothing pinned, says how to pin and shows no form', () => {
+    show();
+
+    expect(el().textContent).toContain('Nothing pinned yet');
+    expect(el().querySelector('form')).toBeNull();
+    expect(rows().length).toBe(0);
+  });
+
+  // ---------- the live region ----------
+
+  it('has a polite live region (role status) in the page even before any message', () => {
+    show();
+
+    expect(live().getAttribute('role')).toBe('status');
+    expect(live().getAttribute('aria-live')).toBe('polite');
+    expect(live().textContent?.trim()).toBe('');
+  });
+
+  it('writes the message into the live region', () => {
+    show({ status: { id: 1, text: 'Pinned: E01 · Studio door log.' } });
+
+    expect(live().textContent?.trim()).toBe('Pinned: E01 · Studio door log.');
+  });
+
+  it('a new message with the same words replaces the line again, so it is read again', () => {
+    show({ status: { id: 1, text: 'Already connected.' } });
+    const first = live().querySelector('span');
+
+    update('status', { id: 2, text: 'Already connected.' });
+
+    expect(live().querySelector('span')).not.toBe(first);
+    expect(live().textContent?.trim()).toBe('Already connected.');
+  });
+
+  // ---------- storage notice ----------
+
+  it('says in a neutral notice (not an error) that the board will not be saved when storage fails', () => {
+    show({ pins: [said], canSave: false });
+
+    const notice = el().querySelector('.notice')!;
+    expect(notice.textContent).toContain('will not be saved in this browser');
+    expect(notice.classList.contains('error')).toBe(false);
+  });
+
+  it('shows no notice while saving works', () => {
+    show({ pins: [said] });
+
+    expect(el().querySelector('.notice')).toBeNull();
+  });
+
+  // ---------- pins and notes ----------
+
+  it('lists the pins as rows in the order given, each with its kind and its label', () => {
+    show({ pins: [log, said] });
+
+    expect(rows().map((r) => r.textContent)).toEqual([
+      expect.stringContaining('Evidence'),
+      expect.stringContaining('Statement'),
+    ]);
+    expect(rows()[0].textContent).toContain('E01 · Studio door log');
+    expect(rows()[1].textContent).toContain('Elena Vale: "I left at 21:30."');
+  });
+
+  it('gives each note a label that names its pin, a length limit and a counter linked to it', () => {
+    show({ pins: [log] });
+
+    const box = el().querySelector<HTMLTextAreaElement>('textarea')!;
+    const label = el().querySelector(`label[for="${box.id}"]`)!;
+    expect(accessibleName(label)).toBe('Note for E01 · Studio door log');
+    expect(box.getAttribute('maxlength')).toBe(String(MAX_NOTE_LENGTH));
+    expect(box.value).toBe('Tag #2, 22:40');
+    const counter = el().querySelector(`#${box.getAttribute('aria-describedby')}`)!;
+    expect(counter.textContent?.trim()).toBe(`13/${MAX_NOTE_LENGTH}`);
+  });
+
+  it('typing a note emits the pin and the whole note', () => {
+    const sent: { ref: PinRef; note: string }[] = [];
+    show({ pins: [said, log] });
+    fixture.componentInstance.noteChanged.subscribe((n) => sent.push(n));
+    const box = el().querySelectorAll<HTMLTextAreaElement>('textarea')[1];
+
+    box.value = 'Matches the phone log';
+    box.dispatchEvent(new Event('input'));
+
+    expect(sent).toEqual([{ ref: log.ref, note: 'Matches the phone log' }]);
+  });
+
+  it('prints labels and notes as plain text: markup becomes words, never elements', () => {
+    const odd = pin('statement', 40, 'Victor: "<img src=x onerror=alert(1)>"', '<script>alert(2)</script><b>bold</b>');
+    show({ pins: [odd], links: [] });
+
+    expect(el().querySelector('img')).toBeNull();
+    expect(el().querySelector('script')).toBeNull();
+    expect(el().querySelector('b')).toBeNull();
+    expect(rows()[0].textContent).toContain('<img src=x onerror=alert(1)>');
+    expect(el().querySelector('textarea')!.value).toBe('<script>alert(2)</script><b>bold</b>');
+  });
+
+  // ---------- unpin ----------
+
+  it('each Unpin is a real button named after its pin, and emits that pin', () => {
+    const unpinned: PinRef[] = [];
+    show({ pins: [said, log] });
+    fixture.componentInstance.unpinned.subscribe((ref) => unpinned.push(ref));
+
+    expect(unpinButtons().every((b) => b.tagName === 'BUTTON' && b.type === 'button')).toBe(true);
+    expect(accessibleName(unpinButtons()[1])).toBe('Unpin E01 · Studio door log');
+    unpinButtons()[1].click();
+
+    expect(unpinned).toEqual([log.ref]);
+  });
+
+  it('after Unpin, the focus goes to the Unpin button of the row that took its place', async () => {
+    show({ pins: [said, lie, log] });
+
+    unpinButtons()[1].click();                 // remove the middle row...
+    update('pins', [said, log]);               // ...the page answers with the shorter list
+    await fixture.whenStable();
+
+    expect(document.activeElement).toBe(unpinButtons()[1]);   // now the evidence row
+    expect(accessibleName(document.activeElement!)).toBe('Unpin E01 · Studio door log');
+  });
+
+  it('after Unpin of the last row, the focus goes to the heading of the board', async () => {
+    show({ pins: [said, log] });
+
+    unpinButtons()[1].click();
+    update('pins', [said]);
+    await fixture.whenStable();
+
+    expect(document.activeElement).toBe(el().querySelector('#board-title'));
+  });
+
+  // ---------- connect (two native selects) ----------
+
+  it('asks to pin at least two items before it offers to connect', () => {
+    show({ pins: [said] });
+
+    expect(el().querySelector('form')).toBeNull();
+    expect(el().textContent).toContain('Pin at least two items to connect them');
+  });
+
+  it('offers every pin in both selects, labelled From and To, and a Connect button', () => {
+    show({ pins: [said, log] });
+
+    // The form field adds its "required" asterisk after the word
+    const labels = Array.from(el().querySelectorAll('form .label')).map((l) => l.textContent?.replace('*', '').trim());
+    expect(labels).toEqual(['From', 'To']);
+    const options = Array.from(fromSelect().options).map((o) => o.textContent?.trim());
+    expect(options).toEqual([
+      'Choose a pin',
+      'Statement: Elena Vale: "I left at 21:30."',
+      'Evidence: E01 · Studio door log',
+    ]);
+    expect(Array.from(toSelect().options).map((o) => o.textContent?.trim())).toEqual(options);
+    expect(connectButton().textContent?.trim()).toBe('Connect');
+  });
+
+  it('pressing Connect with nothing chosen sends nothing and shows what is missing', () => {
+    const asked: unknown[] = [];
+    show({ pins: [said, log] });
+    fixture.componentInstance.connectRequested.subscribe((c) => asked.push(c));
+
+    connectButton().click();
+    fixture.detectChanges();
+
+    expect(asked).toEqual([]);
+    expect(el().querySelectorAll('form .error').length).toBe(2);   // From and To
+  });
+
+  it('pressing Connect with two pins chosen emits both ends, in the order chosen', () => {
+    const asked: { from: PinRef; to: PinRef }[] = [];
+    show({ pins: [said, log] });
+    fixture.componentInstance.connectRequested.subscribe((c) => asked.push(c));
+
+    choose(fromSelect(), 'E01');
+    choose(toSelect(), 'I left at 21:30');
+    connectButton().click();
+
+    expect(asked).toEqual([{ from: log.ref, to: said.ref }]);
+  });
+
+  it('it does not refuse the same pin twice itself: the page and the service answer with a sentence', () => {
+    const asked: unknown[] = [];
+    show({ pins: [said, log] });
+    fixture.componentInstance.connectRequested.subscribe((c) => asked.push(c));
+
+    choose(fromSelect(), 'E01');
+    choose(toSelect(), 'E01');
+    connectButton().click();
+
+    expect(asked).toEqual([{ from: log.ref, to: log.ref }]);
+  });
+
+  it('empties both selects once the chosen pair has become a connection', () => {
+    show({ pins: [said, log] });
+    choose(fromSelect(), 'I left at 21:30');
+    choose(toSelect(), 'E01');
+
+    update('links', [link(said, log)]);
+
+    expect(fromSelect().selectedIndex).toBe(0);
+    expect(toSelect().selectedIndex).toBe(0);
+  });
+
+  it('keeps the choices when the pair is not connected (a refusal)', () => {
+    show({ pins: [said, log] });
+    choose(fromSelect(), 'I left at 21:30');
+    choose(toSelect(), 'E01');
+
+    update('status', { id: 1, text: 'Already connected.' });
+
+    expect(fromSelect().selectedIndex).toBe(1);
+    expect(toSelect().selectedIndex).toBe(2);
+  });
+
+  it('empties the select that held a pin which was just unpinned', () => {
+    show({ pins: [said, lie, log] });
+    choose(fromSelect(), 'I never had a key');
+    choose(toSelect(), 'E01');
+
+    update('pins', [said, log]);
+
+    expect(fromSelect().selectedIndex).toBe(0);   // the removed pin
+    expect(toSelect().selectedIndex).toBe(2);     // the other choice stays
+  });
+
+  // ---------- connections ----------
+
+  it('says so when there is no connection yet', () => {
+    show({ pins: [said, log] });
+
+    expect(el().textContent).toContain('No connection yet');
+  });
+
+  it('lists each connection with both ends and a Disconnect button that names them', () => {
+    show({ pins: [said, log], links: [link(said, log)] });
+
+    const text = el().querySelector('[data-link-row]')!.textContent!.replace(/\s+/g, ' ');
+    expect(text).toContain('Elena Vale: "I left at 21:30."');
+    expect(text).toContain('connected with');
+    expect(text).toContain('E01 · Studio door log');
+    expect(accessibleName(disconnectButtons()[0])).toBe(
+      'Disconnect Elena Vale: "I left at 21:30." from E01 · Studio door log',
+    );
+  });
+
+  it('Disconnect emits both ends', () => {
+    const asked: { a: PinRef; b: PinRef }[] = [];
+    show({ pins: [said, log], links: [link(said, log)] });
+    fixture.componentInstance.disconnected.subscribe((c) => asked.push(c));
+
+    disconnectButtons()[0].click();
+
+    expect(asked).toEqual([{ a: said.ref, b: log.ref }]);
+  });
+
+  it('after Disconnect, the focus goes to the next Disconnect button, or to the heading when there is none', async () => {
+    show({ pins: [said, lie, log], links: [link(said, log), link(lie, log)] });
+
+    disconnectButtons()[0].click();
+    update('links', [link(lie, log)]);
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(disconnectButtons()[0]);
+
+    disconnectButtons()[0].click();
+    update('links', []);
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(el().querySelector('#board-title'));
+  });
+});

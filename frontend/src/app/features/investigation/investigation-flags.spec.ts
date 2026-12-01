@@ -76,7 +76,9 @@ describe('InvestigationComponent (contradiction flags)', () => {
     return { harness, el: harness.routeNativeElement as HTMLElement };
   }
 
-  const flagButton = (el: HTMLElement) => el.querySelector('.statement .btn') as HTMLButtonElement | null;
+  // A sentence has a Flag button and, when the case board is open, a Pin button: pick the Flag one by its word
+  const flagButton = (el: HTMLElement) =>
+    Array.from(el.querySelectorAll<HTMLButtonElement>('.statement > button')).find((b) => b.textContent?.trim().startsWith('Flag')) ?? null;
   const slot = (el: HTMLElement) => el.querySelector('.flag-slot');
   const select = (el: HTMLElement) => el.querySelector('.flag-slot select') as HTMLSelectElement;
   const send = (el: HTMLElement) => el.querySelector('.flag-slot button[type="submit"]') as HTMLButtonElement;

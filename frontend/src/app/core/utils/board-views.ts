@@ -24,23 +24,34 @@ export interface BoardView {
 }
 
 /**
- * Puts words on the stored ids, using only the suspects and the evidence the page already loaded.
- * A pin whose item is not in the lists any more (they were reloaded) still gets a neutral label
+ * Returns a function that names a pin in words, using only the suspects and the evidence the page
+ * already loaded. An item that is not in the lists any more (they were reloaded) gets a neutral label
  * instead of disappearing: the board is only cleaned when it is opened (see parseBoard).
  */
-export function boardView(data: BoardData, suspects: readonly Suspect[], evidence: readonly Evidence[]): BoardView {
+export function labeller(suspects: readonly Suspect[], evidence: readonly Evidence[]): (ref: PinRef) => string {
   const sentences = new Map(
     suspects.flatMap((s) => s.statements.map((st) => [st.id, `${s.name}: "${st.text}"`] as const)),
   );
   const exhibits = new Map(evidence.map((e) => [e.id, `${e.code} · ${e.name}`] as const));
+  return (ref) =>
+    (ref.kind === 'statement' ? sentences.get(ref.id) : exhibits.get(ref.id)) ??
+    (ref.kind === 'statement' ? 'Statement no longer on file' : 'Evidence no longer on file');
+}
+
+/** The words for one pin, e.g. for a message. */
+export function pinLabel(ref: PinRef, suspects: readonly Suspect[], evidence: readonly Evidence[]): string {
+  return labeller(suspects, evidence)(ref);
+}
+
+/** Puts words on the stored ids (see labeller). */
+export function boardView(data: BoardData, suspects: readonly Suspect[], evidence: readonly Evidence[]): BoardView {
+  const name = labeller(suspects, evidence);
 
   const pins: PinView[] = data.pins.map((pin) => ({
     key: refKey(pin),
     ref: { kind: pin.kind, id: pin.id },
     kindLabel: pin.kind === 'statement' ? 'Statement' : 'Evidence',
-    label:
-      (pin.kind === 'statement' ? sentences.get(pin.id) : exhibits.get(pin.id)) ??
-      (pin.kind === 'statement' ? 'Statement no longer on file' : 'Evidence no longer on file'),
+    label: name(pin),
     note: pin.note,
   }));
 

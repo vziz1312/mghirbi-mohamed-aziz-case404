@@ -26,6 +26,10 @@ export class StatementsPanelComponent {
   readonly foundIds = input<ReadonlySet<number>>(new Set());
   /** The sentence whose flag form is open, so its button can say so to screen readers. */
   readonly openId = input<number | null>(null);
+  /** Show a Pin button on every sentence (the private case board is open). */
+  readonly pinnable = input(false);
+  /** Ids of the sentences pinned on the board: their Pin button is pressed. */
+  readonly pinnedIds = input<ReadonlySet<number>>(new Set());
 
   // Handed to the flag form under the open sentence.
   readonly evidence = input<Evidence[]>([]);
@@ -33,6 +37,8 @@ export class StatementsPanelComponent {
   readonly wrongFlagsLeft = input<number | null>(null);
   readonly notice = input<FlagNotice | null>(null);
 
+  /** The player pressed Pin on one sentence (its id): pin it, or unpin it if it is pinned. */
+  readonly pinToggled = output<number>();
   /** The player pressed Flag on one sentence (its id). */
   readonly flagRequested = output<number>();
   /** The form under the open sentence sent a pair (statement id + evidence id). */
@@ -50,6 +56,10 @@ export class StatementsPanelComponent {
 
   protected isFound(statementId: number): boolean {
     return this.foundIds().has(statementId);
+  }
+
+  protected isPinned(statementId: number): boolean {
+    return this.pinnedIds().has(statementId);
   }
 
   protected trackStatement(statement: Statement): number {

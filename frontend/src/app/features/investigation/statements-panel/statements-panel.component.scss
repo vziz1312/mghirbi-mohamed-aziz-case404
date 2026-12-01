@@ -42,6 +42,9 @@
   .found-tag,
   .btn { font-style: normal; }
 
+  /* The [ ] / [x] mark is typed like a checklist on a case file. */
+  .mark { font-family: var(--font-mono); }
+
   /* A proven contradiction is marked in brass: a thin rule and a tag, no card, no shadow. */
   &.found {
     padding-left: 0.9rem;

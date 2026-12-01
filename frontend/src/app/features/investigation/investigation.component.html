@@ -73,6 +73,9 @@
             [submitting]="flagSubmitting()"
             [wrongFlagsLeft]="wrongFlagsLeft()"
             [notice]="flagNotice()"
+            [pinnable]="boardOpen()"
+            [pinnedIds]="pinnedStatementIds()"
+            (pinToggled)="togglePin('statement', $event)"
             (flagRequested)="toggleFlag($event)"
             (flagSent)="flag($event)"
             (flagClosed)="closeFlag()"
@@ -131,6 +134,18 @@
                   >
                     {{ isOpen(e.id) ? 'Close' : 'Examine' }}<span class="visually-hidden"> {{ e.code }}</span>
                   </button>
+                  @if (boardOpen()) {
+                    <!-- aria-pressed says whether it is pinned; the visible word stays "Pin" in both states -->
+                    <button
+                      type="button"
+                      class="btn small"
+                      [attr.aria-pressed]="pinnedEvidenceIds().has(e.id)"
+                      (click)="togglePin('evidence', e.id)"
+                    >
+                      <span class="mark" aria-hidden="true">{{ pinnedEvidenceIds().has(e.id) ? '[x]' : '[ ]' }}</span>
+                      Pin<span class="visually-hidden"> evidence: {{ e.code }} {{ e.name }}</span>
+                    </button>
+                  }
                 </div>
                 <div class="exhibit" [id]="'exhibit-' + e.id" [hidden]="!isOpen(e.id)">
                   @if (isOpen(e.id)) {
@@ -142,6 +157,21 @@
           </ul>
         }
       </section>
+
+      <!-- ===== Case board: private, only for a player (hidden for the author) ===== -->
+      @if (boardOpen()) {
+        <app-case-board
+          class="board"
+          [pins]="boardData().pins"
+          [links]="boardData().links"
+          [canSave]="boardCanSave()"
+          [status]="boardStatus()"
+          (unpinned)="togglePin($event.kind, $event.id)"
+          (noteChanged)="changeNote($event)"
+          (connectRequested)="connectPins($event)"
+          (disconnected)="disconnectPins($event)"
+        />
+      }
 
       <!-- ===== Private notes ===== -->
       @if (auth.currentUser(); as user) {

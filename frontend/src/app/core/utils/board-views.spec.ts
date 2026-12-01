@@ -1,7 +1,7 @@
 import { BoardData } from '../models/board.model';
 import { Evidence } from '../models/evidence.model';
 import { Suspect } from '../models/suspect.model';
-import { boardView } from './board-views';
+import { boardView, labeller, pinLabel } from './board-views';
 
 const suspect = (id: number, name: string, sentences: [number, string][]): Suspect => ({
   id, caseId: 7, name, role: 'Witness', age: null, connection: null, description: null, statement: null,
@@ -16,6 +16,26 @@ const evidence = [exhibit(10, 'E01', 'Studio door log'), exhibit(11, 'E02', 'Pho
 
 const S = (id: number) => ({ kind: 'statement', id }) as const;
 const E = (id: number) => ({ kind: 'evidence', id }) as const;
+
+describe('pinLabel and labeller', () => {
+  it('names a statement with its suspect and an evidence item with its code and name', () => {
+    expect(pinLabel(S(31), suspects, evidence)).toBe('Elena Vale: "I never had a key."');
+    expect(pinLabel(E(10), suspects, evidence)).toBe('E01 · Studio door log');
+  });
+
+  it('a statement id is not looked up among the evidence', () => {
+    // 11 is an evidence id; as a statement it does not exist
+    expect(pinLabel(S(11), suspects, evidence)).toBe('Statement no longer on file');
+    expect(pinLabel(E(30), suspects, evidence)).toBe('Evidence no longer on file');
+  });
+
+  it('one labeller names many pins, and gives the same words as boardView', () => {
+    const name = labeller(suspects, evidence);
+    const data: BoardData = { version: 1, pins: [{ ...S(30), note: '' }, { ...E(11), note: '' }], links: [] };
+
+    expect([name(S(30)), name(E(11))]).toEqual(boardView(data, suspects, evidence).pins.map((p) => p.label));
+  });
+});
 
 describe('boardView', () => {
   it('puts the suspect and the sentence on a statement pin, and the code and name on an evidence pin', () => {
