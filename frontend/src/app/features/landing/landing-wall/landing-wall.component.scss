@@ -1,0 +1,51 @@
+:host { display: block; }
+
+svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--font-sans);
+  font-size: 12px;
+}
+
+.panel {
+  fill: var(--l-wall);
+  stroke: var(--l-line);
+  stroke-width: 2;
+}
+
+.string {
+  fill: none;
+  stroke: var(--l-red);
+  stroke-width: 3;
+}
+
+/* paper statement note: dark text on light paper */
+.card { fill: var(--l-text); }
+.label {
+  fill: var(--l-bg);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+}
+.text { fill: var(--l-bg); }
+.detail { fill: var(--l-note-sub); font-size: 11px; }
+
+/* evidence card: dark, with a dashed gold outline */
+.evidence {
+  .card {
+    fill: var(--l-bg);
+    stroke: var(--l-gold);
+    stroke-width: 2;
+    stroke-dasharray: 6 4;
+  }
+  .label { fill: var(--l-gold); }
+  .text { fill: var(--l-text); }
+  .detail { fill: var(--l-muted); }
+}
+
+.pin {
+  fill: var(--l-gold);
+  stroke: var(--l-bg);
+  stroke-width: 2;
+}

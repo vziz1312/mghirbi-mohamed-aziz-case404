@@ -1,0 +1,24 @@
+<header class="bar">
+  <a class="brand" routerLink="/" aria-label="CASE/404 home">
+    <app-logo size="52px" />
+    <!-- the link above already has the accessible name, so the drawn text is hidden from screen readers -->
+    <span class="wordmark" aria-hidden="true">CASE<span class="slash">/</span>404</span>
+  </a>
+
+  <nav aria-label="Main">
+    <a class="link" routerLink="/cases">Cases</a>
+    <a class="link" routerLink="/cases/new">Create</a>
+    <a class="link" routerLink="/profile">Profile</a>
+
+    @if (auth.currentUser(); as user) {
+      <app-account-menu
+        [username]="user.username"
+        [displayName]="user.displayName"
+        [avatar]="user.avatar"
+        (loggedOut)="logout()"
+      />
+    } @else if (!auth.isLoggedIn()) {
+      <a class="link signin" routerLink="/login">Sign in</a>
+    }
+  </nav>
+</header>

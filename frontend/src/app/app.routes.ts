@@ -7,6 +7,7 @@ import { playableGuard } from './core/guards/playable.guard';
 /**
  * Every page is lazy-loaded: its code is only downloaded when the user opens it.
  * Order matters: 'cases/new' must come before 'cases/:id'.
+ * '/' is the public landing page (the dashboard stays at /dashboard).
  * Reading (dashboard, list, case file) is public. The investigation room
  * (/cases/:id/investigate), managing a case (/cases/:id/manage), creating and editing,
  * and the account pages (/profile and /profile/edit, the user's own only) need authGuard: a logged-out visitor is sent to /login?returnUrl=... and comes back.
@@ -15,7 +16,13 @@ import { playableGuard } from './core/guards/playable.guard';
  * /login and /register use guestGuard: a signed-in user is sent to the dashboard.
  */
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+  {
+    // The opening page. It has its own header, so AppComponent hides the app header on '/'.
+    path: '',
+    pathMatch: 'full',
+    title: 'Detective case files · CASE/404',
+    loadComponent: () => import('./features/landing/landing.component').then((m) => m.LandingComponent),
+  },
   {
     path: 'dashboard',
     title: 'Overview · CASE/404',

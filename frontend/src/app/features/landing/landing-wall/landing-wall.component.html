@@ -1,0 +1,20 @@
+<svg viewBox="0 0 520 400" aria-hidden="true" focusable="false">
+  <rect class="panel" x="1" y="1" width="518" height="398" />
+
+  @for (d of strings; track d) {
+    <path class="string" [attr.d]="d" />
+  }
+
+  @for (note of notes; track note.id) {
+    <g class="note" [class.evidence]="note.kind === 'evidence'">
+      <rect class="card" [attr.x]="note.x" [attr.y]="note.y" width="150" height="86" />
+      <text class="label" [attr.x]="note.x + 12" [attr.y]="note.y + 22">{{ note.label }}</text>
+      <text class="text" [attr.x]="note.x + 12" [attr.y]="note.y + 48">{{ note.text }}</text>
+      <text class="detail" [attr.x]="note.x + 12" [attr.y]="note.y + 70">{{ note.detail }}</text>
+    </g>
+  }
+
+  @for (pin of pins; track $index) {
+    <circle class="pin" [attr.cx]="pin.x" [attr.cy]="pin.y" r="7" />
+  }
+</svg>
