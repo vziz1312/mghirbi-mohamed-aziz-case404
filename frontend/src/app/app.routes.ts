@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { caseOwnerGuard } from './core/guards/case-owner.guard';
 import { guestGuard } from './core/guards/guest.guard';
+import { playableGuard } from './core/guards/playable.guard';
 
 /**
  * Every page is lazy-loaded: its code is only downloaded when the user opens it.
@@ -10,6 +11,7 @@ import { guestGuard } from './core/guards/guest.guard';
  * (/cases/:id/investigate), managing a case (/cases/:id/manage), creating and editing,
  * and the account page (/profile, the user's own page only) need authGuard: a logged-out visitor is sent to /login?returnUrl=... and comes back.
  * /cases/:id/manage and /cases/:id/edit also use caseOwnerGuard: only the author or an ADMIN gets in.
+ * /cases/:id/investigate also uses playableGuard: a draft case (not playable yet) sends the user back to /cases/:id.
  * /login and /register use guestGuard: a signed-in user is sent to the dashboard.
  */
 export const routes: Routes = [
@@ -44,7 +46,7 @@ export const routes: Routes = [
   {
     path: 'cases/:id/investigate',
     title: 'Investigation · CASE/404',
-    canActivate: [authGuard],
+    canActivate: [authGuard, playableGuard],
     loadComponent: () => import('./features/investigation/investigation.component').then((m) => m.InvestigationComponent),
   },
   {
