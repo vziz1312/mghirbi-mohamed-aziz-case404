@@ -19,8 +19,8 @@
   --l-red-55: color-mix(in srgb, var(--l-red) 55%, transparent);
   --l-red-80: color-mix(in srgb, var(--l-red) 80%, transparent);
 
-  /* left and right padding shared by every section; it shrinks on smaller screens */
-  --l-gutter: 64px;
+  /* left and right padding shared by every section: the --gutter of :root, so it lines up with the header */
+  --l-gutter: var(--gutter);
 
   display: block;
   min-height: 100vh;
@@ -30,16 +30,4 @@
   /* the app sets 17px and 1.6 on <html>; the design was drawn with the browser defaults */
   font-size: 16px;
   line-height: normal;
-}
-
-@media (max-width: 1024px) {
-  :host { --l-gutter: 40px; }
-}
-
-@media (max-width: 768px) {
-  :host { --l-gutter: 24px; }
-}
-
-@media (max-width: 480px) {
-  :host { --l-gutter: 16px; }
 }

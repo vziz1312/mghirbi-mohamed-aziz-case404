@@ -1,27 +1,25 @@
 <header class="bar">
-  <div class="inner">
-    <a class="mark" routerLink="/dashboard" aria-label="CASE/404 home">CASE<span>/</span>404</a>
+  <a class="brand" routerLink="/" aria-label="CASE/404 home">
+    <app-logo size="52px" />
+    <!-- the link above already has the accessible name, so the drawn text is hidden from screen readers -->
+    <span class="wordmark" aria-hidden="true">CASE<span class="slash">/</span>404</span>
+  </a>
 
-    <nav aria-label="Main">
-      <a routerLink="/dashboard" routerLinkActive="active">Overview</a>
-      <a routerLink="/cases" routerLinkActive="active">Case archive</a>
-    </nav>
+  <!-- routerLinkActive puts aria-current="page" on the link of the page we are on (see the scss for the underline) -->
+  <nav aria-label="Main">
+    <a class="link" routerLink="/dashboard" routerLinkActive ariaCurrentWhenActive="page" [routerLinkActiveOptions]="exact">Overview</a>
+    <a class="link" routerLink="/cases" routerLinkActive ariaCurrentWhenActive="page" [routerLinkActiveOptions]="exact">Cases</a>
+    <a class="link" routerLink="/cases/new" routerLinkActive ariaCurrentWhenActive="page" [routerLinkActiveOptions]="exact">Create</a>
 
-    <div class="end">
-      <span class="date label">{{ today | date: 'dd MMM yyyy' }}</span>
-
-      <!-- Three cases: user known = avatar menu; no token = Sign in; token but user not loaded yet
-           (the /me call is pending after a reload) = nothing, so "Sign in" does not flash. -->
-      @if (auth.currentUser(); as user) {
-        <app-account-menu
-          [username]="user.username"
-          [displayName]="user.displayName"
-          [avatar]="user.avatar"
-          (loggedOut)="logout()"
-        />
-      } @else if (!auth.isLoggedIn()) {
-        <a class="signin" routerLink="/login" routerLinkActive="active">Sign in</a>
-      }
-    </div>
-  </div>
+    @if (auth.currentUser(); as user) {
+      <app-account-menu
+        [username]="user.username"
+        [displayName]="user.displayName"
+        [avatar]="user.avatar"
+        (loggedOut)="logout()"
+      />
+    } @else if (!auth.isLoggedIn()) {
+      <a class="link signin" routerLink="/login" routerLinkActive ariaCurrentWhenActive="page">Sign in</a>
+    }
+  </nav>
 </header>

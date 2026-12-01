@@ -1,7 +1,5 @@
-import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { AuthService } from '../../core/services/auth.service';
 import { LandingComponent } from './landing.component';
 
 describe('LandingComponent', () => {
@@ -9,35 +7,26 @@ describe('LandingComponent', () => {
   const el = () => fixture.nativeElement as HTMLElement;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({
-      providers: [
-        provideRouter([]),
-        { provide: AuthService, useValue: { isLoggedIn: signal(false), currentUser: signal(null), logout: () => {} } },
-      ],
-    });
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
     fixture = TestBed.createComponent(LandingComponent);
     fixture.detectChanges();
   });
 
-  it('puts its own header first, the sections inside one main landmark, and the footer last', () => {
-    const children = Array.from(el().children).map((c) => c.tagName.toLowerCase());
-    const sections = Array.from(el().querySelectorAll('main > *')).map((c) => c.tagName.toLowerCase());
+  it('is the five sections in the order of the design, and nothing else', () => {
+    const sections = Array.from(el().children).map((c) => c.tagName.toLowerCase());
 
-    expect(children).toEqual(['app-landing-header', 'main', 'app-landing-footer']);
     expect(sections).toEqual([
       'app-landing-hero',
       'app-landing-how-it-works',
       'app-landing-write-your-own',
       'app-landing-record',
+      'app-landing-footer',
     ]);
   });
 
-  it('has the landmarks: one banner, one main, one footer and one labelled navigation', () => {
-    expect(el().querySelectorAll('header').length).toBe(1);
-    expect(el().querySelectorAll('main').length).toBe(1);
+  it('leaves the header, the navigation and the <main> to the app shell (a second <main> would nest)', () => {
+    expect(el().querySelector('app-header, header, nav, main')).toBeNull();
     expect(el().querySelectorAll('footer').length).toBe(1);
-    expect(el().querySelectorAll('nav').length).toBe(1);
-    expect(el().querySelector('nav')?.getAttribute('aria-label')).toBe('Main');
   });
 
   it('heading levels never skip: each heading is at most one level below the one before it', () => {

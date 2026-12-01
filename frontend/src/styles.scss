@@ -41,6 +41,20 @@
   /* layout */
   --page-width: 1120px;
   --radius: 2px;
+  /* left and right padding of the header and of the landing sections; it shrinks on smaller screens (below) */
+  --gutter: 64px;
+}
+
+@media (max-width: 1024px) {
+  :root { --gutter: 40px; }
+}
+
+@media (max-width: 768px) {
+  :root { --gutter: 24px; }
+}
+
+@media (max-width: 480px) {
+  :root { --gutter: 16px; }
 }
 
 *,
