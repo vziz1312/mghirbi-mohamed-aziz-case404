@@ -115,6 +115,22 @@ A player can flag that a statement is contradicted by an evidence item, and the 
 - Every flag is stored in `contradiction_flags` (created by Hibernate like the other tables). A unique key on (user, case, statement, evidence) means a pair is stored once: flagging it again returns the same answer and does not use another of the 5 wrong flags. The count is made in the database, so a refresh or a new login resets nothing.
 - Flags give no points and do not change the points formula.
 
+### Contradiction authoring
+
+The author of a case (or an ADMIN) says which evidence item contradicts which sentence a suspect said. This is what makes the flags above work on cases made in the app. It is optional: a case with no pair is still playable.
+
+| Endpoint | What it does |
+|---|---|
+| `GET /api/cases/{id}/contradictions` | The saved pairs `{contradictions: [{statementId, evidenceId}]}`, an empty list while none is defined. Needs a token. |
+| `PUT /api/cases/{id}/contradictions` | Same body. Replaces the whole list; an empty list removes every pair. Needs a token. |
+
+- Checks, in order: `404` no such case, `403` not the author or an ADMIN (a case with no author is ADMIN-only), `400` the same pair twice, `400` a statement or evidence item that does not belong to this case. A missing id and an id from another case give the same `400` and the same message, so the answer never says whether an id exists elsewhere.
+- The replace works by difference (`ContradictionService`): a pair that stays keeps its row and its stored explanation, a new pair is stored with an empty explanation. Delete-then-insert would break the unique key because Hibernate sends inserts before deletes.
+- The pairs are never in a public response, and the explanation never leaves the server. `GET .../contradictions` has its own rule in `SecurityConfig` (the last rule of the file would make it public otherwise).
+- Flags players already made are not recomputed when the author changes the list.
+- Deleting a statement (a testimony with fewer lines), a suspect, an evidence item or the case also deletes the pairs that use it (`ON DELETE CASCADE`). Rewriting a line keeps the statement id, so the pair stays and follows the new text.
+- Frontend: `ContradictionEditorComponent` (`features/cases/contradiction-editor`), under the solution editor on the manage page, with `ContradictionService` (a signal, `load` / `save`). One select lists the sentences grouped by suspect, one lists the evidence. Each add or remove sends the whole list. The editor says "Changes do not affect flags already made."
+
 ### Profile
 
 The account page of the logged-in user. There are no public profiles: the path has no id, and the user always comes from the token.

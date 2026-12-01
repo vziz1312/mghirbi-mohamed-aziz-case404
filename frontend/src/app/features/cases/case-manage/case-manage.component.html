@@ -92,5 +92,8 @@
 
     <!-- ===== Solution: the culprit, the key evidence and the explanation ===== -->
     <app-solution-editor [caseId]="id" [suspects]="suspects()" [evidence]="evidence()" />
+
+    <!-- ===== Contradictions: which evidence contradicts which sentence (optional) ===== -->
+    <app-contradiction-editor [caseId]="id" [suspects]="suspects()" [evidence]="evidence()" />
   }
 </section>
