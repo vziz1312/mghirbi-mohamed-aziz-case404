@@ -69,9 +69,10 @@ export class CaseDetailComponent {
   });
 
   /** The author or an ADMIN may open the manager page. The server still checks on every change. */
-  protected readonly canManage = computed(
-    () => this.isAuthor() || this.auth.currentUser()?.role === 'ADMIN',
-  );
+  protected readonly canManage = computed(() => {
+    const state = this.caseState();
+    return state.status === 'ready' && this.auth.canModify(state.data);
+  });
 
   /** False only once we know the case has no suspect or no evidence to look at. */
   protected readonly hasMaterial = computed(() => {

@@ -1,6 +1,19 @@
 @let v = view();
 @if (v === null) {
-  <p class="fallback">This exhibit cannot be displayed.</p>
+  @if (plain()) {
+    @if (evidence().description || evidence().forensicFindings) {
+      @if (evidence().description) {
+        <p class="document">{{ evidence().description }}</p>
+      }
+      @if (evidence().forensicFindings) {
+        <p class="note"><span class="label">Forensic note</span> {{ evidence().forensicFindings }}</p>
+      }
+    } @else {
+      <p class="fallback">No details were recorded for this exhibit.</p>
+    }
+  } @else {
+    <p class="fallback">This exhibit cannot be displayed.</p>
+  }
 } @else {
   @switch (v.kind) {
     @case ('table') {

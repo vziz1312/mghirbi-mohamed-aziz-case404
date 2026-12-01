@@ -18,7 +18,7 @@ import { InvestigationComponent } from './investigation.component';
 const caseFile: CaseFile = {
   id: 1, code: '001', title: 'The Last Photograph', category: 'Homicide', difficulty: 'MEDIUM', status: 'OPEN',
   location: 'Studio Moreau, Paris', incidentDate: '2026-10-30', victimName: 'Arthur Moreau', description: null,
-  suspectCount: 1, evidenceCount: 2, authorUsername: null,
+  suspectCount: 1, evidenceCount: 2, authorUsername: null, playable: true,
 };
 
 const suspects: Suspect[] = [

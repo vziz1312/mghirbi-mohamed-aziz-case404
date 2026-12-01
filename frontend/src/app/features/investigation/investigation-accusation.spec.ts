@@ -20,7 +20,7 @@ const SECRET_EXPLANATION = 'Key tag #2 was used at 22:40 by the culprit.';
 const caseFile: CaseFile = {
   id: 1, code: '001', title: 'The Last Photograph', category: 'Homicide', difficulty: 'MEDIUM', status: 'OPEN',
   location: 'Studio Moreau, Paris', incidentDate: '2026-10-30', victimName: 'Arthur Moreau', description: null,
-  suspectCount: 2, evidenceCount: 2, authorUsername: null,
+  suspectCount: 2, evidenceCount: 2, authorUsername: null, playable: true,
 };
 
 const suspects: Suspect[] = [

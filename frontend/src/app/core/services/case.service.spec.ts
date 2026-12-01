@@ -17,7 +17,7 @@ const sample = (overrides: Partial<CaseFile> = {}): CaseFile => ({
   description: null,
   suspectCount: 4,
   evidenceCount: 5,
-  authorUsername: null,
+  authorUsername: null, playable: true,
   ...overrides,
 });
 

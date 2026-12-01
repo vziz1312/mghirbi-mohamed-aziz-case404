@@ -2,6 +2,7 @@ import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Observable, switchMap, tap } from 'rxjs';
 import { AuthResponse, LoginInput, RegisterInput, User } from '../models/auth.model';
+import { CaseFile } from '../models/case-file.model';
 
 const TOKEN_KEY = 'case404.token';
 
@@ -20,6 +21,14 @@ export class AuthService {
   readonly token = this._token.asReadonly();
   readonly currentUser = this._user.asReadonly();
   readonly isLoggedIn = computed(() => this._token() !== null);
+
+  /**
+   * True while a stored token's /me call is pending (right after a page reload): the token is there but
+   * the user is not known yet. A route guard waits for it to become false before it judges anyone.
+   * It becomes false when /me answers, whether it succeeds or fails.
+   */
+  private readonly _restoring = signal(this._token() !== null);
+  readonly restoring = this._restoring.asReadonly();
 
   constructor() {
     // After a page reload the token is still in localStorage but the user is not:
@@ -46,6 +55,19 @@ export class AuthService {
       .pipe(switchMap(() => this.login({ username: input.username, password: input.password })));
   }
 
+  /**
+   * The author of the case, or an ADMIN. Reads the user signal, so it also works inside computed() and
+   * templates. A case with no author (written by the CASE/404 team) is ADMIN-only, like on the server.
+   * The server still checks on every change: this only decides what the screen shows.
+   */
+  canModify(caseFile: Pick<CaseFile, 'authorUsername'>): boolean {
+    const user = this._user();
+    if (user === null) {
+      return false;
+    }
+    return user.role === 'ADMIN' || (caseFile.authorUsername !== null && caseFile.authorUsername === user.username);
+  }
+
   logout(): void {
     this.saveToken(null);
     this._token.set(null);
@@ -55,8 +77,13 @@ export class AuthService {
   private restoreUser(): void {
     const headers = new HttpHeaders({ Authorization: `Bearer ${this._token()}` });
     this.http.get<User>(`${this.url}/me`, { headers }).subscribe({
-      next: (user) => this._user.set(user),
+      next: (user) => {
+        this._user.set(user);
+        this._restoring.set(false);
+      },
       error: (err) => {
+        // Whatever the failure, the wait is over: the guard must not hang on an unreachable API
+        this._restoring.set(false);
         // 401 = the token is expired or invalid: forget it. Any other error
         // (API down) keeps the token so the user is not logged out for nothing.
         if (err instanceof HttpErrorResponse && err.status === 401) {
