@@ -72,13 +72,21 @@ export class AuthService {
     this.saveToken(null);
     this._token.set(null);
     this._user.set(null);
+    // Nobody is left to restore: release any guard that is waiting
+    this._restoring.set(false);
   }
 
   private restoreUser(): void {
-    const headers = new HttpHeaders({ Authorization: `Bearer ${this._token()}` });
+    // The token this request was sent with. If it is not the current token when the answer arrives,
+    // the user logged out (or in as someone else) meanwhile and the answer is stale.
+    const sentToken = this._token();
+    const headers = new HttpHeaders({ Authorization: `Bearer ${sentToken}` });
     this.http.get<User>(`${this.url}/me`, { headers }).subscribe({
       next: (user) => {
-        this._user.set(user);
+        // A late answer after a logout must not log the user in again
+        if (this._token() === sentToken) {
+          this._user.set(user);
+        }
         this._restoring.set(false);
       },
       error: (err) => {
@@ -86,7 +94,7 @@ export class AuthService {
         this._restoring.set(false);
         // 401 = the token is expired or invalid: forget it. Any other error
         // (API down) keeps the token so the user is not logged out for nothing.
-        if (err instanceof HttpErrorResponse && err.status === 401) {
+        if (err instanceof HttpErrorResponse && err.status === 401 && this._token() === sentToken) {
           this.logout();
         }
       },

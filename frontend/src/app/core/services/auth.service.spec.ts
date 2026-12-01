@@ -161,6 +161,29 @@ describe('AuthService', () => {
     expect(localStorage.getItem('case404.token')).toBe('jwt-token');
   });
 
+  it('a late /me answer after a logout does not set the user again', () => {
+    localStorage.setItem('case404.token', 'jwt-token');
+    const service = createService();
+    const me = http.expectOne('/api/auth/me');
+
+    service.logout();   // the user logs out while /me is still pending
+    me.flush(holmes);   // the answer arrives late
+
+    expect(service.currentUser()).toBeNull();
+    expect(service.isLoggedIn()).toBe(false);
+    expect(service.restoring()).toBe(false);
+  });
+
+  it('logout() ends the restoring wait, so a waiting guard is released', () => {
+    localStorage.setItem('case404.token', 'jwt-token');
+    const service = createService();
+
+    service.logout();
+
+    expect(service.restoring()).toBe(false);
+    http.expectOne('/api/auth/me').flush(holmes);
+  });
+
   // ---- canModify: the author or an ADMIN ----
 
   const admin: User = { ...holmes, id: 2, username: 'root', role: 'ADMIN' };

@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
+import { caseOwnerGuard } from './core/guards/case-owner.guard';
 import { guestGuard } from './core/guards/guest.guard';
 
 /**
@@ -8,6 +9,7 @@ import { guestGuard } from './core/guards/guest.guard';
  * Reading (dashboard, list, case file) is public. The investigation room
  * (/cases/:id/investigate), managing a case (/cases/:id/manage), creating and editing,
  * and the account page (/profile, the user's own page only) need authGuard: a logged-out visitor is sent to /login?returnUrl=... and comes back.
+ * /cases/:id/manage and /cases/:id/edit also use caseOwnerGuard: only the author or an ADMIN gets in.
  * /login and /register use guestGuard: a signed-in user is sent to the dashboard.
  */
 export const routes: Routes = [
@@ -36,7 +38,7 @@ export const routes: Routes = [
   {
     path: 'cases/:id/manage',
     title: 'Manage case · CASE/404',
-    canActivate: [authGuard],
+    canActivate: [authGuard, caseOwnerGuard],
     loadComponent: () => import('./features/cases/case-manage/case-manage.component').then((m) => m.CaseManageComponent),
   },
   {
@@ -48,7 +50,7 @@ export const routes: Routes = [
   {
     path: 'cases/:id/edit',
     title: 'Edit case · CASE/404',
-    canActivate: [authGuard],
+    canActivate: [authGuard, caseOwnerGuard],
     loadComponent: () => import('./features/cases/case-form/case-form.component').then((m) => m.CaseFormComponent),
   },
   {
@@ -92,6 +94,12 @@ export const routes: Routes = [
     title: 'Register · CASE/404',
     canActivate: [guestGuard],
     loadComponent: () => import('./features/auth/register/register.component').then((m) => m.RegisterComponent),
+  },
+  {
+    // Explicit URL that guards redirect to (missing case, bad id). Same page as the '**' wildcard below.
+    path: 'not-found',
+    title: 'Not found · CASE/404',
+    loadComponent: () => import('./features/not-found/not-found.component').then((m) => m.NotFoundComponent),
   },
   {
     path: '**',
