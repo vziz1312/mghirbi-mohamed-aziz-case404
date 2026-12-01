@@ -3,9 +3,11 @@ package com.case404.api.service;
 import com.case404.api.dto.SuspectRequest;
 import com.case404.api.dto.SuspectResponse;
 import com.case404.api.exception.ResourceNotFoundException;
+import com.case404.api.exception.SolutionPartInUseException;
 import com.case404.api.model.CaseFile;
 import com.case404.api.model.Suspect;
 import com.case404.api.repository.CaseFileRepository;
+import com.case404.api.repository.CaseSolutionRepository;
 import com.case404.api.repository.SuspectRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,11 +20,14 @@ public class SuspectService {
 
     private final SuspectRepository suspects;
     private final CaseFileRepository cases;
+    private final CaseSolutionRepository solutions;
     private final CaseOwnership ownership;
 
-    public SuspectService(SuspectRepository suspects, CaseFileRepository cases, CaseOwnership ownership) {
+    public SuspectService(SuspectRepository suspects, CaseFileRepository cases,
+                          CaseSolutionRepository solutions, CaseOwnership ownership) {
         this.suspects = suspects;
         this.cases = cases;
+        this.solutions = solutions;
         this.ownership = ownership;
     }
 
@@ -63,6 +68,15 @@ public class SuspectService {
     public void delete(Long id, String username) {
         Suspect suspect = getOrThrow(id);                              // 404 first
         ownership.assertCanModify(suspect.getCaseFile(), username);    // then 403
+        // Then 409: the culprit of the solution cannot disappear, or the case would silently stop
+        // being playable. Checked after the 403, so only the author or an ADMIN ever sees this message.
+        boolean isTheCulprit = solutions.findByCaseFileId(suspect.getCaseFile().getId())
+                .filter(solution -> solution.getCulprit().getId().equals(suspect.getId()))
+                .isPresent();
+        if (isTheCulprit) {
+            throw new SolutionPartInUseException(
+                    "This suspect is the culprit of the solution. Change the solution first");
+        }
         suspects.delete(suspect);
     }
 

@@ -34,6 +34,7 @@ import com.case404.api.model.CaseStatus;
 import com.case404.api.model.Difficulty;
 import com.case404.api.model.Role;
 import com.case404.api.repository.CaseFileRepository;
+import com.case404.api.repository.CaseSolutionRepository;
 import com.case404.api.repository.UserRepository;
 
 /** Ownership rules: only the author or an ADMIN can change a case. Both repositories are mocks. */
@@ -46,11 +47,14 @@ class CaseFileOwnershipTest {
     @Mock
     private UserRepository userRepository;
 
+    @Mock
+    private CaseSolutionRepository solutions;
+
     private CaseFileService service;
 
     @BeforeEach
     void setUp() {
-        service = new CaseFileService(repository, userRepository, new CaseOwnership(userRepository));
+        service = new CaseFileService(repository, userRepository, solutions, new CaseOwnership(userRepository));
     }
 
     // ---- helpers ----
@@ -170,8 +174,8 @@ class CaseFileOwnershipTest {
 
     @Test
     void response_exposesOnlyTheAuthorUsername() {
-        CaseResponse withAuthor = CaseResponse.from(caseBy(user("alice", Role.USER)));
-        CaseResponse withoutAuthor = CaseResponse.from(caseBy(null));
+        CaseResponse withAuthor = CaseResponse.from(caseBy(user("alice", Role.USER)), false);
+        CaseResponse withoutAuthor = CaseResponse.from(caseBy(null), false);
 
         assertEquals("alice", withAuthor.authorUsername());
         assertNull(withoutAuthor.authorUsername());

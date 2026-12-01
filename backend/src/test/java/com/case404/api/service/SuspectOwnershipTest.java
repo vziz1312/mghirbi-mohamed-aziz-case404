@@ -10,22 +10,27 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.Optional;
+import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import com.case404.api.dto.SuspectRequest;
 import com.case404.api.dto.SuspectResponse;
 import com.case404.api.exception.NotCaseOwnerException;
 import com.case404.api.exception.ResourceNotFoundException;
+import com.case404.api.exception.SolutionPartInUseException;
 import com.case404.api.model.AppUser;
 import com.case404.api.model.CaseFile;
+import com.case404.api.model.CaseSolution;
 import com.case404.api.model.Role;
 import com.case404.api.model.Suspect;
 import com.case404.api.repository.CaseFileRepository;
+import com.case404.api.repository.CaseSolutionRepository;
 import com.case404.api.repository.SuspectRepository;
 import com.case404.api.repository.UserRepository;
 
@@ -45,11 +50,14 @@ class SuspectOwnershipTest {
     @Mock
     private UserRepository userRepository;
 
+    @Mock
+    private CaseSolutionRepository solutions;
+
     private SuspectService service;
 
     @BeforeEach
     void setUp() {
-        service = new SuspectService(suspects, cases, new CaseOwnership(userRepository));
+        service = new SuspectService(suspects, cases, solutions, new CaseOwnership(userRepository));
     }
 
     // ---- helpers ----
@@ -303,5 +311,110 @@ class SuspectOwnershipTest {
         assertThrows(ResourceNotFoundException.class, () -> service.delete(99L, "bob"));
         verifyNoInteractions(userRepository);   // 404 comes before the 403 rule
         verify(suspects, never()).delete(any(Suspect.class));
+    }
+
+    // ---- the culprit of the solution cannot be deleted ----
+
+    private CaseFile caseWithId(AppUser author, long id) {
+        CaseFile c = caseBy(author);
+        ReflectionTestUtils.setField(c, "id", id);
+        return c;
+    }
+
+    private Suspect suspectWithId(CaseFile caseFile, long id) {
+        Suspect s = suspectIn(caseFile);
+        ReflectionTestUtils.setField(s, "id", id);
+        return s;
+    }
+
+    /** The saved solution of the case: this suspect did it. */
+    private void solutionNamingAsCulprit(CaseFile caseFile, Suspect culprit) {
+        CaseSolution solution = new CaseSolution();
+        solution.setCaseFile(caseFile);
+        solution.setCulprit(culprit);
+        solution.replaceKeyEvidence(Set.of(10L));
+        solution.setExplanation("Because.");
+        when(solutions.findByCaseFileId(caseFile.getId())).thenReturn(Optional.of(solution));
+    }
+
+    @Test
+    void delete_theCulprit_is409_andNothingIsDeleted() {
+        AppUser alice = known("alice", Role.USER);
+        CaseFile c = caseWithId(alice, 1L);
+        Suspect culprit = suspectWithId(c, 5L);
+        when(suspects.findById(5L)).thenReturn(Optional.of(culprit));
+        solutionNamingAsCulprit(c, culprit);
+
+        SolutionPartInUseException ex =
+                assertThrows(SolutionPartInUseException.class, () -> service.delete(5L, "alice"));
+
+        assertEquals("This suspect is the culprit of the solution. Change the solution first", ex.getMessage());
+        verify(suspects, never()).delete(any(Suspect.class));
+    }
+
+    @Test
+    void delete_anAdmin_alsoGets409ForTheCulprit() {
+        known("root", Role.ADMIN);
+        CaseFile c = caseWithId(user("alice", Role.USER), 1L);
+        Suspect culprit = suspectWithId(c, 5L);
+        when(suspects.findById(5L)).thenReturn(Optional.of(culprit));
+        solutionNamingAsCulprit(c, culprit);
+
+        assertThrows(SolutionPartInUseException.class, () -> service.delete(5L, "root"));
+        verify(suspects, never()).delete(any(Suspect.class));
+    }
+
+    @Test
+    void delete_aSuspectWhoIsNotTheCulprit_works_evenWhenTheCaseHasASolution() {
+        AppUser alice = known("alice", Role.USER);
+        CaseFile c = caseWithId(alice, 1L);
+        Suspect culprit = suspectWithId(c, 5L);
+        Suspect innocent = suspectWithId(c, 6L);
+        when(suspects.findById(6L)).thenReturn(Optional.of(innocent));
+        solutionNamingAsCulprit(c, culprit);
+
+        service.delete(6L, "alice");
+
+        verify(suspects).delete(innocent);
+    }
+
+    @Test
+    void delete_aSuspectOfACaseWithNoSolution_works() {
+        AppUser alice = known("alice", Role.USER);
+        CaseFile c = caseWithId(alice, 1L);
+        Suspect suspect = suspectWithId(c, 5L);
+        when(suspects.findById(5L)).thenReturn(Optional.of(suspect));
+        when(solutions.findByCaseFileId(1L)).thenReturn(Optional.empty());
+
+        service.delete(5L, "alice");
+
+        verify(suspects).delete(suspect);
+    }
+
+    @Test
+    void delete_theCulprit_byANonAuthor_is403_andTheSolutionIsNeverRead() {
+        known("bob", Role.USER);
+        CaseFile c = caseWithId(user("alice", Role.USER), 1L);
+        when(suspects.findById(5L)).thenReturn(Optional.of(suspectWithId(c, 5L)));
+
+        assertThrows(NotCaseOwnerException.class, () -> service.delete(5L, "bob"));
+
+        // A stranger must not learn who the culprit is from the error they get
+        verify(solutions, never()).findByCaseFileId(any());
+        verify(suspects, never()).delete(any(Suspect.class));
+    }
+
+    @Test
+    void update_theCulprit_isStillAllowed() {
+        AppUser alice = known("alice", Role.USER);
+        CaseFile c = caseWithId(alice, 1L);
+        Suspect culprit = suspectWithId(c, 5L);
+        when(suspects.findById(5L)).thenReturn(Optional.of(culprit));
+        when(suspects.save(any(Suspect.class))).thenAnswer(call -> call.getArgument(0));
+
+        SuspectResponse updated = service.update(5L, request(1L), "alice");
+
+        assertEquals("Victor Hale", updated.name());
+        verifyNoInteractions(solutions);   // only deleting is protected
     }
 }

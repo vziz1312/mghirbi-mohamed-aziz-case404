@@ -93,6 +93,11 @@ class AccusationServiceTest {
         Evidence e3 = evidence(3L, caseFile);
         Evidence foreignEvidence = evidence(9L, otherCase);
 
+        // The case lists must hold its own suspects and evidence: PlayableRule counts them
+        caseFile.getSuspects().addAll(List.of(culprit, innocent));
+        caseFile.getEvidence().addAll(List.of(e1, e2, e3));
+        when(solutionRepository.existsByCaseFileId(CASE_ID)).thenReturn(true);
+
         CaseSolution solution = new CaseSolution();
         solution.setCaseFile(caseFile);
         solution.setCulprit(culprit);
@@ -273,6 +278,54 @@ class AccusationServiceTest {
         caseFile.setAuthor(null);
 
         assertTrue(service.accuse(CASE_ID, "player", accuse(CULPRIT, 1L, 2L)).correct());
+    }
+
+    // ---- the case must be playable ----
+
+    @Test
+    void caseWithNoSolution_409_listsWhatIsMissing_andCostsNoAttempt() {
+        when(solutionRepository.existsByCaseFileId(CASE_ID)).thenReturn(false);
+
+        AccusationRefusedException ex = refused(accuse(CULPRIT, 1L, 2L));
+
+        assertEquals(HttpStatus.CONFLICT, ex.getStatus());
+        assertEquals("This case cannot be played yet: Solution saved", ex.getMessage());
+        verify(attemptRepository, never()).save(any());
+        verify(solutionRepository, never()).findByCaseFileId(any());   // the solution was not even loaded
+    }
+
+    @Test
+    void caseWithOneSuspectAndOneEvidence_409_evenWithASolution() {
+        caseFile.getSuspects().remove(1);
+        caseFile.getEvidence().subList(1, 3).clear();
+
+        AccusationRefusedException ex = refused(accuse(CULPRIT, 1L));
+
+        assertEquals(HttpStatus.CONFLICT, ex.getStatus());
+        assertEquals("This case cannot be played yet: At least 2 suspects (1 on file); "
+                + "At least 2 evidence items (1 on file)", ex.getMessage());
+        verify(attemptRepository, never()).save(any());
+    }
+
+    @Test
+    void unplayableCase_neverRevealsTheSolution() {
+        when(solutionRepository.existsByCaseFileId(CASE_ID)).thenReturn(false);
+
+        String message = refused(accuse(CULPRIT, 1L, 2L)).getMessage().toLowerCase();
+
+        assertFalse(message.contains("ledger"));      // text of the fixture's explanation
+        assertFalse(message.contains("culprit"));
+    }
+
+    @Test
+    void authorIsRefusedWith403_beforeThePlayableCheck() {
+        when(userRepository.findByUsername("writer")).thenReturn(Optional.of(user("writer", 5L)));
+        when(solutionRepository.existsByCaseFileId(CASE_ID)).thenReturn(false);
+
+        AccusationRefusedException ex = assertThrows(AccusationRefusedException.class,
+                () -> service.accuse(CASE_ID, "writer", accuse(CULPRIT, 1L, 2L)));
+
+        assertEquals(HttpStatus.FORBIDDEN, ex.getStatus());
     }
 
     // ---- ids must belong to the case ----

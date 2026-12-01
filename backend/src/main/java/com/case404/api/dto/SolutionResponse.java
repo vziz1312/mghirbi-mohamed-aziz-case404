@@ -1,12 +1,12 @@
 package com.case404.api.dto;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 
 import com.case404.api.model.CaseFile;
 import com.case404.api.model.CaseSolution;
+import com.case404.api.model.PlayableRule;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
@@ -34,24 +34,10 @@ public record SolutionResponse(
         List<String> missing
 ) {
 
-    /** Minimum content for a case to be playable. Group 2 moves this rule into PlayableRule. */
-    static final int MIN_SUSPECTS = 2;
-    static final int MIN_EVIDENCE = 2;
-
     /** @param solution the saved solution, or null when the author has not defined one yet */
     public static SolutionResponse from(CaseFile caseFile, CaseSolution solution) {
-        List<String> missing = new ArrayList<>();
-        int suspects = caseFile.getSuspects().size();
-        int evidence = caseFile.getEvidence().size();
-        if (suspects < MIN_SUSPECTS) {
-            missing.add("At least " + MIN_SUSPECTS + " suspects (" + suspects + " on file)");
-        }
-        if (evidence < MIN_EVIDENCE) {
-            missing.add("At least " + MIN_EVIDENCE + " evidence items (" + evidence + " on file)");
-        }
-        if (solution == null) {
-            missing.add("Solution saved");
-        }
+        // The rule itself lives in PlayableRule, shared with the public flag and the accuse endpoint
+        List<String> missing = PlayableRule.missing(caseFile, solution != null);
         boolean playable = missing.isEmpty();
 
         if (solution == null) {
