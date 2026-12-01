@@ -3,6 +3,9 @@
   @if (selected()) {
     <span class="mark">· Selected</span>
   }
+  @if (lit()) {
+    <span class="mark">· Linked</span>
+  }
 </span>
 <span class="text">{{ pin().label }}</span>
 @if (pin().note !== '') {

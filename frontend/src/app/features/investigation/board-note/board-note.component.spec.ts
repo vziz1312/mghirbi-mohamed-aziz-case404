@@ -15,7 +15,7 @@ describe('BoardNoteComponent', () => {
   let fixture: ComponentFixture<BoardNoteComponent>;
   const host = () => fixture.nativeElement as HTMLElement;
 
-  function show(pin: PinView, extra: { selected?: boolean; dragging?: boolean; describedBy?: string | null } = {}) {
+  function show(pin: PinView, extra: { selected?: boolean; dragging?: boolean; lit?: boolean; describedBy?: string | null } = {}) {
     fixture = TestBed.createComponent(BoardNoteComponent);
     fixture.componentRef.setInput('pin', pin);
     fixture.componentRef.setInput('x', pin.x);
@@ -215,5 +215,39 @@ describe('BoardNoteComponent', () => {
     }
 
     expect(seen).toEqual(['grabbed', 'dragged', 'dropped', 'cancelled', 'cancelled']);
+  });
+
+  // ---------- strings: highlight and pin head ----------
+
+  it('an end of a highlighted string says so with a word, and is marked for the outline', () => {
+    show(statement());
+    expect(host().classList.contains('lit')).toBe(false);
+    expect(host().textContent).not.toContain('Linked');
+
+    fixture.componentRef.setInput('lit', true);
+    fixture.detectChanges();
+
+    expect(host().classList.contains('lit')).toBe(true);
+    expect(host().querySelector('.tag')?.textContent).toContain('Linked');
+  });
+
+  it('can be both selected and linked, and says both', () => {
+    show(statement(), { selected: true, lit: true });
+
+    expect(host().querySelector('.tag')?.textContent).toMatch(/Selected\s*·\s*Linked|Selected[\s\S]*Linked/);
+  });
+
+  it('reports the pointer coming over it and leaving, and the focus coming and going', () => {
+    show(statement());
+    const seen: string[] = [];
+    fixture.componentInstance.hovered.subscribe((on) => seen.push(`hover ${on}`));
+    fixture.componentInstance.focusChanged.subscribe((on) => seen.push(`focus ${on}`));
+
+    host().dispatchEvent(new MouseEvent('pointerenter'));
+    host().dispatchEvent(new MouseEvent('pointerleave'));
+    host().dispatchEvent(new FocusEvent('focus'));
+    host().dispatchEvent(new FocusEvent('blur'));
+
+    expect(seen).toEqual(['hover true', 'hover false', 'focus true', 'focus false']);
   });
 });

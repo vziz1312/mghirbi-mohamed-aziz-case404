@@ -1,6 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { MAX_NOTE_LENGTH, PinKind, PinRef, linkKey } from '../../../core/models/board.model';
 import { LinkView, PinView } from '../../../core/utils/board-views';
+import { BoardSurfaceComponent } from '../board-surface/board-surface.component';
 import { BoardStatus, CaseBoardComponent } from './case-board.component';
 
 const pin = (kind: PinKind, id: number, label: string, note = ''): PinView => ({
@@ -474,6 +476,34 @@ describe('CaseBoardComponent', () => {
         expect(document.activeElement).toBe(el().querySelector('.board-end'));
         expect(el().querySelector('.board-end')?.textContent).toContain('End of the board');
         el().remove();
+      });
+    });
+
+    describe('strings and actions of the wall', () => {
+      const surface = () => fixture.debugElement.query(By.directive(BoardSurfaceComponent)).componentInstance as BoardSurfaceComponent;
+
+      it('passes the links to the wall, so the strings made in the List view are drawn', () => {
+        show({ pins: [said, log], links: [link(said, log)], view: 'board' });
+
+        expect(surface().links()).toEqual([link(said, log)]);
+      });
+
+      it('passes up the connection the wall asks for, the string it cuts and the note it unpins', () => {
+        show({ pins: [said, log], view: 'board' });
+        const asked: { from: PinRef; to: PinRef }[] = [];
+        const cut: { a: PinRef; b: PinRef }[] = [];
+        const unpinned: PinRef[] = [];
+        fixture.componentInstance.connectRequested.subscribe((r) => asked.push(r));
+        fixture.componentInstance.disconnected.subscribe((r) => cut.push(r));
+        fixture.componentInstance.unpinned.subscribe((r) => unpinned.push(r));
+
+        surface().connectRequested.emit({ from: said.ref, to: log.ref });
+        surface().disconnected.emit({ a: said.ref, b: log.ref });
+        surface().unpinned.emit(log.ref);
+
+        expect(asked).toEqual([{ from: said.ref, to: log.ref }]);
+        expect(cut).toEqual([{ a: said.ref, b: log.ref }]);
+        expect(unpinned).toEqual([log.ref]);
       });
     });
   });

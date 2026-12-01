@@ -53,3 +53,13 @@ export function moveMessage(label: string, x: number, y: number): string {
 export function edgeMessage(edge: 'left' | 'right' | 'top' | 'bottom'): string {
   return `At the ${edge} edge of the board.`;
 }
+
+/** The player pressed "Connect to…": what to do next. */
+export function connectPromptMessage(): string {
+  return 'Choose the second note, Escape to cancel.';
+}
+
+/** The player pressed Escape while choosing the second note. */
+export function connectCancelledMessage(): string {
+  return 'Connection cancelled.';
+}

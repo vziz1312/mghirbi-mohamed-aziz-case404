@@ -491,5 +491,73 @@ describe('InvestigationComponent (case board)', () => {
       expect(boardRows().length).toBe(2);
       expect(saved().pins[0]).toMatchObject({ y: 42 });
     });
+
+    const panelButton = (text: string) =>
+      Array.from(el.querySelectorAll<HTMLButtonElement>('app-board-surface .panel button')).find((b) => b.textContent?.trim().startsWith(text))!;
+
+    it('Connect to… then the second note ties a string: it is saved and announced, and the List view lists it', async () => {
+      seed();
+      await open({ view: 'board' });
+
+      press(notes()[0], 'Enter');
+      await click(panelButton('Connect to…'));
+      expect(status$()).toBe('Choose the second note, Escape to cancel.');
+      press(notes()[1], 'Enter');
+
+      expect(saved().links).toEqual([{ a: { kind: 'statement', id: 1 }, b: { kind: 'evidence', id: 21 } }]);
+      expect(status$()).toBe('Connected: Claire Dubois: "I was home." with E01 · Darkroom access log.');
+      expect(el.querySelector('app-board-surface .tied-to')?.textContent).toBe('Tied to E01 · Darkroom access log');
+    });
+
+    it('a pair that is already connected is said so, and nothing is saved twice', async () => {
+      localStorage.setItem(
+        KEY,
+        JSON.stringify({
+          version: 2,
+          pins: [{ kind: 'statement', id: 1, note: '', x: 50, y: 40 }, { kind: 'evidence', id: 21, note: '', x: 10, y: 70 }],
+          links: [{ a: { kind: 'evidence', id: 21 }, b: { kind: 'statement', id: 1 } }],
+        }),
+      );
+      await open({ view: 'board' });
+
+      press(notes()[0], 'Enter');
+      await click(panelButton('Connect to…'));
+      press(notes()[1], 'Enter');
+
+      expect(status$()).toBe('Already connected: Claire Dubois: "I was home." with E01 · Darkroom access log.');
+      expect(saved().links.length).toBe(1);
+    });
+
+    it('Cut string to … removes the connection from the board, from the list and from the saved data', async () => {
+      localStorage.setItem(
+        KEY,
+        JSON.stringify({
+          version: 2,
+          pins: [{ kind: 'statement', id: 1, note: '', x: 50, y: 40 }, { kind: 'evidence', id: 21, note: '', x: 10, y: 70 }],
+          links: [{ a: { kind: 'statement', id: 1 }, b: { kind: 'evidence', id: 21 } }],
+        }),
+      );
+      await open({ view: 'board' });
+
+      press(notes()[0], 'Enter');
+      await click(panelButton('Cut string to'));
+
+      expect(saved().links).toEqual([]);
+      expect(status$()).toBe('Disconnected: Claire Dubois: "I was home." from E01 · Darkroom access log.');
+      expect(el.querySelector('app-board-surface .tied')).toBeNull();
+    });
+
+    it('Unpin in the panel unpins the note, announces it and releases the Pin button', async () => {
+      seed();
+      await open({ view: 'board' });
+
+      press(notes()[1], 'Enter');
+      await click(panelButton('Unpin'));
+
+      expect(saved().pins.map((p: { id: number }) => p.id)).toEqual([1]);
+      expect(status$()).toBe('Unpinned: E01 · Darkroom access log.');
+      expect(notes().length).toBe(1);
+      expect(evidencePins()[0].getAttribute('aria-pressed')).toBe('false');
+    });
   });
 });

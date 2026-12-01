@@ -24,11 +24,32 @@
   touch-action: none;
 }
 
+/* The pin head: where the red strings are tied (see HEAD_INSET in board-strings.ts: 8% of the note height) */
+:host::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--note-h) * 0.08);
+  left: 50%;
+  width: 0.55rem;
+  height: 0.55rem;
+  transform: translate(-50%, -50%);
+  background: var(--brass);
+  border: 1px solid var(--ink);
+  border-radius: 50%;
+}
+
 /* Statement and evidence differ in shape and in the word on the tag, not in colour alone */
 :host(.statement) { border-top: 3px solid var(--brass); }
 :host(.evidence) { border: 3px double var(--line-strong); }
 
 :host(.selected) {
+  z-index: 2;
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+
+/* An end of a highlighted string: a brass outline, and the word "Linked" on the tag (not colour alone) */
+:host(.lit) {
   z-index: 2;
   outline: 2px solid var(--brass);
   outline-offset: 2px;

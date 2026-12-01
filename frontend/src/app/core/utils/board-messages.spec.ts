@@ -1,5 +1,13 @@
 import { ConnectResult, MAX_LINKS, MAX_PINS, PinResult } from '../models/board.model';
-import { connectMessage, disconnectMessage, edgeMessage, moveMessage, pinMessage } from './board-messages';
+import {
+  connectCancelledMessage,
+  connectMessage,
+  connectPromptMessage,
+  disconnectMessage,
+  edgeMessage,
+  moveMessage,
+  pinMessage,
+} from './board-messages';
 
 describe('board messages', () => {
   it.each([
@@ -47,5 +55,10 @@ describe('board messages', () => {
 
   it.each(['left', 'right', 'top', 'bottom'] as const)('a blocked move says which edge the note is against: %s', (edge) => {
     expect(edgeMessage(edge)).toBe(`At the ${edge} edge of the board.`);
+  });
+
+  it('after "Connect to…" it says what to do, and how to give up', () => {
+    expect(connectPromptMessage()).toBe('Choose the second note, Escape to cancel.');
+    expect(connectCancelledMessage()).toBe('Connection cancelled.');
   });
 });

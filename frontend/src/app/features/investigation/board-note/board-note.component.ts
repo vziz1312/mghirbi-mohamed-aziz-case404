@@ -40,6 +40,11 @@ const ARROWS: Record<string, { dx: -1 | 0 | 1; dy: -1 | 0 | 1 }> = {
     '[class.evidence]': "pin().ref.kind === 'evidence'",
     '[class.selected]': 'selected()',
     '[class.dragging]': 'dragging()',
+    '[class.lit]': 'lit()',
+    '(pointerenter)': 'hovered.emit(true)',
+    '(pointerleave)': 'hovered.emit(false)',
+    '(focus)': 'focusChanged.emit(true)',
+    '(blur)': 'focusChanged.emit(false)',
     '[style.--x]': 'x()',
     '[style.--y]': 'y()',
     '(keydown)': 'onKey($event)',
@@ -57,6 +62,8 @@ export class BoardNoteComponent {
   readonly y = input.required<number>();
   readonly selected = input(false);
   readonly dragging = input(false);
+  /** One end of a string that is highlighted (hovered, or a string of the hovered or focused note). */
+  readonly lit = input(false);
   /** Id of the paragraph that explains the keys, read after the name of the note. */
   readonly describedBy = input<string | null>(null);
 
@@ -66,6 +73,9 @@ export class BoardNoteComponent {
   readonly activated = output<void>();
   /** Escape. */
   readonly escaped = output<void>();
+  /** The pointer came over the note (true) or left it (false), and the same for the keyboard focus. */
+  readonly hovered = output<boolean>();
+  readonly focusChanged = output<boolean>();
   /** Raw pointer events: the surface runs the drag, because it knows the size of the board. */
   readonly grabbed = output<PointerEvent>();
   readonly dragged = output<PointerEvent>();

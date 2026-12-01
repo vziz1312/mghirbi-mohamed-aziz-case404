@@ -1,11 +1,27 @@
 <p class="hint mono" [id]="hintId">
-  Drag a note, or focus it and use the arrow keys (Shift for bigger steps). Enter selects it, Escape lets go.
-  Scroll sideways to see the whole board.
+  Drag a note, or focus it and use the arrow keys (Shift for bigger steps). Enter selects it and opens its actions
+  below the board, Escape lets go. Scroll sideways to see the whole board.
 </p>
 
 <!-- Focusable so the keyboard can scroll it; the notes inside are separate tab stops -->
-<div class="viewport" role="region" aria-label="Case board wall" tabindex="0" [attr.aria-describedby]="hintId">
-  <div class="wall" #wall>
+<div #viewport class="viewport" role="region" aria-label="Case board wall" tabindex="0" [attr.aria-describedby]="hintId">
+  <div class="wall" [class.connecting]="connecting()" #wall>
+    <!-- The red strings: decoration under the notes. The same connections are real buttons in the panel and the List view. -->
+    <svg class="strings" aria-hidden="true" focusable="false" preserveAspectRatio="none" [attr.viewBox]="viewBox()">
+      @for (s of strings(); track s.key) {
+        <g class="string" [class.lit]="s.lit">
+          <path class="line" [attr.d]="s.d" />
+          <path
+            class="hit"
+            [attr.d]="s.d"
+            (pointerenter)="hoverString(s.key)"
+            (pointerleave)="hoverString(null)"
+            (click)="chooseString(s.key)"
+          />
+        </g>
+      }
+    </svg>
+
     @for (n of notes(); track n.pin.key) {
       <app-board-note
         [pin]="n.pin"
@@ -13,10 +29,13 @@
         [y]="n.y"
         [selected]="n.selected"
         [dragging]="n.dragging"
+        [lit]="n.lit"
         [describedBy]="hintId"
         (nudged)="nudge(n.pin, $event)"
-        (activated)="toggleSelect(n.pin.key)"
+        (activated)="activate(n.pin, true)"
         (escaped)="escape()"
+        (hovered)="hoverNote(n.pin.key, $event)"
+        (focusChanged)="focusNote(n.pin.key, $event)"
         (grabbed)="grab(n.pin, $event)"
         (dragged)="dragMove($event)"
         (dropped)="drop(n.pin, $event)"
@@ -25,3 +44,47 @@
     }
   </div>
 </div>
+
+@if (selectedPin(); as selected) {
+  <section class="panel" aria-label="Selected note" (keydown.escape)="panelEscape($event)">
+    <p class="selected-line">Selected: {{ selected.label }}</p>
+
+    @if (connecting()) {
+      <p class="prompt mono">Choose the second note, Escape to cancel.</p>
+    }
+
+    <div class="actions">
+      <button
+        #connectButton
+        type="button"
+        class="btn small"
+        [attr.aria-pressed]="connecting()"
+        [disabled]="pins().length < 2"
+        (click)="startConnect()"
+      >Connect to…</button>
+      <button type="button" class="btn small" (click)="unpinSelected()">
+        Unpin<span class="visually-hidden"> {{ selected.label }}</span>
+      </button>
+    </div>
+
+    @if (selectedStrings().length > 0) {
+      <ul class="tied" aria-label="Strings on this note">
+        @for (s of selectedStrings(); track s.link.key) {
+          <li>
+            <span class="tied-to">Tied to {{ s.other.label }}</span>
+            <button type="button" class="btn small" (click)="cut(s.link, true)">Cut string to {{ s.other.label }}</button>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+} @else if (chosenLink(); as link) {
+  <section class="panel" aria-label="Selected string" (keydown.escape)="panelEscape($event)">
+    <p class="selected-line">String: {{ link.a.label }} to {{ link.b.label }}</p>
+    <div class="actions">
+      <button type="button" class="btn small" (click)="cut(link, false)">
+        Cut string<span class="visually-hidden"> {{ link.a.label }} to {{ link.b.label }}</span>
+      </button>
+    </div>
+  </section>
+}
