@@ -15,6 +15,7 @@
 .title {
   display: block;
   font-size: 1.1rem;
+  overflow-wrap: anywhere;   /* a case title is typed by a user: a very long word must not widen the table */
   text-decoration: none;
   &:hover { text-decoration: underline; text-decoration-color: var(--brass); }
 }

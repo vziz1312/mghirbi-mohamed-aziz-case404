@@ -66,7 +66,7 @@
 html {
   background: var(--ink);
   color: var(--paper);
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);   /* Inter, for all text. The 17px root and the 1.6 line height stay for now. */
   font-size: 17px;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
@@ -87,7 +87,15 @@ h3 {
   letter-spacing: -0.01em;
 }
 
-h3 { font-size: 1.2rem; }
+/*
+  h3 (names of suspects and evidence, titles inside a section): Inter 600. Only 400 and 600 of Inter are loaded,
+  so 500 would silently show as 400. Names are typed by users: a very long word must wrap, not widen the page.
+*/
+h3 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
 
 /*
   Titles of pages and sections (h1, h2, and so the page heads and the section heads): Anton, in capitals.
@@ -133,17 +141,25 @@ a:hover { text-decoration-color: var(--brass); }
   outline-offset: 2px;
 }
 
-/* ---------- small typewriter label ---------- */
+/* ---------- small label: Inter in capitals (it used to be IBM Plex Mono) ---------- */
 .label {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 0.7rem;
-  font-weight: 500;
-  letter-spacing: 0.1em;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
+  font-variant-numeric: tabular-nums;   /* labels often hold a code or a date: the digits keep one width */
   color: var(--paper-faint);
 }
 
-.mono { font-family: var(--font-mono); }
+/*
+  Codes, dates and numbers. The name is historical: it used to switch to the monospace font. Now it is Inter with
+  tabular figures (every digit has the same width, so columns of numbers line up).
+*/
+.mono {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
 
 /* ---------- page frame ---------- */
 .page {
@@ -196,10 +212,10 @@ a:hover { text-decoration-color: var(--brass); }
   align-items: center;
   gap: 0.5rem;
   padding: 0.55rem 1rem;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.08em;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   text-decoration: none;
   color: var(--paper);
@@ -245,10 +261,10 @@ table.index {
   th {
     text-align: left;
     padding: 0 1rem 0.75rem 0;
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
     font-size: 0.68rem;
-    font-weight: 500;
-    letter-spacing: 0.1em;
+    font-weight: 600;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--paper-faint);
     border-bottom: 1px solid var(--line-strong);
@@ -259,12 +275,13 @@ table.index {
     padding: 1rem 1rem 1rem 0;
     border-bottom: 1px solid var(--line);
     vertical-align: baseline;
+    font-variant-numeric: tabular-nums;   /* references, dates and counts line up from row to row */
   }
 
   /* no row hover fill: red text (--stamp-text) on --ink-3 is only 4.15:1, below AA (4.5:1).
      The brass underline on the case link is the hover cue instead. */
 
-  .num { text-align: right; font-family: var(--font-mono); padding-right: 1.5rem; }
+  .num { text-align: right; font-family: var(--font-sans); font-variant-numeric: tabular-nums; padding-right: 1.5rem; }
   th.num { text-align: right; padding-right: 1.5rem; }
 }
 
@@ -344,9 +361,10 @@ textarea { min-height: 9rem; resize: vertical; line-height: 1.5; }
   margin-top: 2rem;
 
   a {
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
     font-size: 0.75rem;
-    letter-spacing: 0.08em;
+    font-weight: 600;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
   }
 }

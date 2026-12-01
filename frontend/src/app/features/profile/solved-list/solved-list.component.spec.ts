@@ -21,6 +21,13 @@ describe('SolvedListComponent', () => {
     fixture.detectChanges();
   }
 
+  it('a title typed by a user wraps anywhere, so a very long word cannot overflow its row', () => {
+    show([{ ...solved[0], title: 'A'.repeat(120) }]);
+    const css = Array.from(document.querySelectorAll('style')).map((s) => s.textContent ?? '').join('\n');
+
+    expect(css).toMatch(/\.name[^{]*\{[^}]*overflow-wrap\s*:\s*anywhere/);
+  });
+
   it('has a "Cases solved" heading and says the most recent comes first', () => {
     show(solved);
 
