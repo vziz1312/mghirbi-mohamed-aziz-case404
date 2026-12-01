@@ -19,6 +19,7 @@ import com.case404.api.model.Attempt;
 import com.case404.api.model.CaseFile;
 import com.case404.api.model.CaseSolution;
 import com.case404.api.model.Evidence;
+import com.case404.api.model.PlayableRule;
 import com.case404.api.model.Suspect;
 import com.case404.api.repository.AttemptRepository;
 import com.case404.api.repository.CaseFileRepository;
@@ -64,6 +65,15 @@ public class AccusationService {
         // 1. The author cannot solve their own case (a case with no author is playable)
         if (caseFile.getAuthor() != null && caseFile.getAuthor().getUsername().equals(username)) {
             throw new AccusationRefusedException(HttpStatus.FORBIDDEN, "You cannot solve your own case");
+        }
+
+        // 1b. The case must be playable (a solution, at least 2 suspects, at least 2 evidence items).
+        //     Checked before anything is counted or saved, so a refused request costs no attempt.
+        //     existsBy... does not load the hidden solution; the message only lists what is missing.
+        List<String> missing = PlayableRule.missing(caseFile, solutionRepository.existsByCaseFileId(caseId));
+        if (!missing.isEmpty()) {
+            throw new AccusationRefusedException(HttpStatus.CONFLICT,
+                    "This case cannot be played yet: " + String.join("; ", missing));
         }
 
         // 2. Points are earned only once

@@ -6,12 +6,16 @@ import com.case404.api.exception.DuplicateCaseCodeException;
 import com.case404.api.exception.ResourceNotFoundException;
 import com.case404.api.model.AppUser;
 import com.case404.api.model.CaseFile;
+import com.case404.api.model.PlayableRule;
 import com.case404.api.repository.CaseFileRepository;
+import com.case404.api.repository.CaseSolutionRepository;
 import com.case404.api.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Business logic for cases. Controllers call this; it talks to the repositories.
@@ -23,29 +27,32 @@ public class CaseFileService {
 
     private final CaseFileRepository repository;
     private final UserRepository userRepository;
+    private final CaseSolutionRepository solutions;
     private final CaseOwnership ownership;
 
     public CaseFileService(CaseFileRepository repository, UserRepository userRepository,
-                           CaseOwnership ownership) {
+                           CaseSolutionRepository solutions, CaseOwnership ownership) {
         this.repository = repository;
         this.userRepository = userRepository;
+        this.solutions = solutions;
         this.ownership = ownership;
     }
 
     @Transactional(readOnly = true)
     public List<CaseResponse> findAll() {
-        return repository.findAll().stream().map(CaseResponse::from).toList();
+        return toResponses(repository.findAll());
     }
 
     /** Cases written by the given user. readOnly transaction: the lazy author is loaded in CaseResponse.from. */
     @Transactional(readOnly = true)
     public List<CaseResponse> findMine(String username) {
-        return repository.findByAuthorUsername(username).stream().map(CaseResponse::from).toList();
+        return toResponses(repository.findByAuthorUsername(username));
     }
 
     @Transactional(readOnly = true)
     public CaseResponse findById(Long id) {
-        return CaseResponse.from(getOrThrow(id));
+        CaseFile caseFile = getOrThrow(id);
+        return toResponse(caseFile, solutions.existsByCaseFileId(id));
     }
 
     public CaseResponse create(CaseRequest request, String username) {
@@ -56,7 +63,8 @@ public class CaseFileService {
         CaseFile caseFile = new CaseFile();
         apply(caseFile, request);
         caseFile.setAuthor(author);
-        return CaseResponse.from(repository.save(caseFile));
+        // A brand-new case has no solution and no content yet, so it can never be playable
+        return toResponse(repository.save(caseFile), false);
     }
 
     public CaseResponse update(Long id, CaseRequest request, String username) {
@@ -66,13 +74,23 @@ public class CaseFileService {
             throw new DuplicateCaseCodeException(request.code());
         }
         apply(caseFile, request);                         // apply() never touches the author
-        return CaseResponse.from(repository.save(caseFile));
+        return toResponse(repository.save(caseFile), solutions.existsByCaseFileId(id));
     }
 
     public void delete(Long id, String username) {
         CaseFile caseFile = getOrThrow(id);
         ownership.assertCanModify(caseFile, username);
         repository.delete(caseFile);
+    }
+
+    /** One query for the whole list: the ids of the cases that have a solution. Never loads a solution. */
+    private List<CaseResponse> toResponses(List<CaseFile> found) {
+        Set<Long> withSolution = new HashSet<>(solutions.findCaseIdsWithSolution());
+        return found.stream().map(c -> toResponse(c, withSolution.contains(c.getId()))).toList();
+    }
+
+    private CaseResponse toResponse(CaseFile caseFile, boolean hasSolution) {
+        return CaseResponse.from(caseFile, PlayableRule.isPlayable(caseFile, hasSolution));
     }
 
     private CaseFile getOrThrow(Long id) {

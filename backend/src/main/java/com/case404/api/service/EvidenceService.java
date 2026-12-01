@@ -3,9 +3,11 @@ package com.case404.api.service;
 import com.case404.api.dto.EvidenceRequest;
 import com.case404.api.dto.EvidenceResponse;
 import com.case404.api.exception.ResourceNotFoundException;
+import com.case404.api.exception.SolutionPartInUseException;
 import com.case404.api.model.CaseFile;
 import com.case404.api.model.Evidence;
 import com.case404.api.repository.CaseFileRepository;
+import com.case404.api.repository.CaseSolutionRepository;
 import com.case404.api.repository.EvidenceRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,11 +20,14 @@ public class EvidenceService {
 
     private final EvidenceRepository evidence;
     private final CaseFileRepository cases;
+    private final CaseSolutionRepository solutions;
     private final CaseOwnership ownership;
 
-    public EvidenceService(EvidenceRepository evidence, CaseFileRepository cases, CaseOwnership ownership) {
+    public EvidenceService(EvidenceRepository evidence, CaseFileRepository cases,
+                           CaseSolutionRepository solutions, CaseOwnership ownership) {
         this.evidence = evidence;
         this.cases = cases;
+        this.solutions = solutions;
         this.ownership = ownership;
     }
 
@@ -63,6 +68,15 @@ public class EvidenceService {
     public void delete(Long id, String username) {
         Evidence item = getOrThrow(id);                                // 404 first
         ownership.assertCanModify(item.getCaseFile(), username);       // then 403
+        // Then 409: key evidence is stored by id (no foreign key), so deleting it would leave a dangling
+        // id and nobody could ever accuse correctly. Checked after the 403, so strangers learn nothing.
+        boolean isKeyEvidence = solutions.findByCaseFileId(item.getCaseFile().getId())
+                .filter(solution -> solution.getKeyEvidenceIds().contains(item.getId()))
+                .isPresent();
+        if (isKeyEvidence) {
+            throw new SolutionPartInUseException(
+                    "This evidence is part of the solution. Change the solution first");
+        }
         evidence.delete(item);
     }
 

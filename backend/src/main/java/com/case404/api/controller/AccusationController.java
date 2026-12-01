@@ -39,14 +39,16 @@ public class AccusationController {
             description = "Correct only if the suspect is the culprit AND the cited evidence is exactly the key "
                     + "evidence (no more, no less). A wrong answer only says correct=false and the attempts left: "
                     + "it never says which part was wrong. 3 attempts per user per case. "
-                    + "The explanation is returned only with a correct answer.")
+                    + "The explanation is returned only with a correct answer. "
+                    + "A case can be accused only when it is playable: it has a solution, at least 2 suspects "
+                    + "and at least 2 evidence items (see the playable flag of the case).")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Accusation checked (correct or not)"),
             @ApiResponse(responseCode = "400", description = "Validation error, or suspect/evidence not from this case"),
             @ApiResponse(responseCode = "401", description = "Missing, invalid or expired token"),
             @ApiResponse(responseCode = "403", description = "You are the author of this case"),
             @ApiResponse(responseCode = "404", description = "No case with this id"),
-            @ApiResponse(responseCode = "409", description = "Case already solved, no attempts left, or case not playable")
+            @ApiResponse(responseCode = "409", description = "Case not playable yet (the message lists what is missing), already solved, or no attempts left")
     })
     public AccusationResponse accuse(@Parameter(description = "Case id", example = "1") @PathVariable Long caseId,
                                      @Valid @RequestBody AccusationRequest request,

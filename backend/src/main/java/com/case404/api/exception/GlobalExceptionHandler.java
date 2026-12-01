@@ -27,6 +27,13 @@ public class GlobalExceptionHandler {
         return problem;
     }
 
+    @ExceptionHandler(SolutionPartInUseException.class)
+    public ProblemDetail handleSolutionPartInUse(SolutionPartInUseException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        problem.setTitle("Conflict");
+        return problem;
+    }
+
     @ExceptionHandler(DuplicateUserException.class)
     public ProblemDetail handleDuplicateUser(DuplicateUserException ex) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());

@@ -3,6 +3,7 @@ package com.case404.api.dto;
 import com.case404.api.model.CaseFile;
 import com.case404.api.model.CaseStatus;
 import com.case404.api.model.Difficulty;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.LocalDate;
 
@@ -20,15 +21,23 @@ public record CaseResponse(
         String description,
         int suspectCount,
         int evidenceCount,
-        String authorUsername
+        String authorUsername,
+        @Schema(description = "True when players can accuse: the case has a solution, at least 2 suspects "
+                + "and at least 2 evidence items. Says nothing about the solution itself")
+        boolean playable
 ) {
-    public static CaseResponse from(CaseFile c) {
+    /**
+     * @param playable computed by the service with PlayableRule (it needs the hidden solution table,
+     *                 which this DTO must never read)
+     */
+    public static CaseResponse from(CaseFile c, boolean playable) {
         return new CaseResponse(
                 c.getId(), c.getCode(), c.getTitle(), c.getCategory(),
                 c.getDifficulty(), c.getStatus(), c.getLocation(),
                 c.getIncidentDate(), c.getVictimName(), c.getDescription(),
                 c.getSuspects().size(), c.getEvidence().size(),
                 // only the username leaves the API, never the user entity, email or hash
-                c.getAuthor() == null ? null : c.getAuthor().getUsername());
+                c.getAuthor() == null ? null : c.getAuthor().getUsername(),
+                playable);
     }
 }

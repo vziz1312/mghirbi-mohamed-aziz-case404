@@ -95,12 +95,14 @@ public class EvidenceController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Delete an evidence item",
-            description = "Only the author of the item's case or an ADMIN can do it.")
+            description = "Only the author of the item's case or an ADMIN can do it. "
+                    + "Key evidence of the case's solution cannot be deleted: change the solution first.")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Evidence deleted"),
             @ApiResponse(responseCode = "401", description = "Missing, invalid or expired token"),
             @ApiResponse(responseCode = "403", description = "Not the author of this case (and not an ADMIN)"),
-            @ApiResponse(responseCode = "404", description = "No evidence with this id")
+            @ApiResponse(responseCode = "404", description = "No evidence with this id"),
+            @ApiResponse(responseCode = "409", description = "This evidence is part of the solution")
     })
     public void delete(@Parameter(description = "Evidence id", example = "1") @PathVariable Long id,
                        @Parameter(hidden = true) Authentication authentication) {

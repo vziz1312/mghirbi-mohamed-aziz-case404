@@ -59,6 +59,12 @@ public class CaseSolution {
     public Suspect getCulprit() { return culprit; }
     public void setCulprit(Suspect culprit) { this.culprit = culprit; }
     public Set<Long> getKeyEvidenceIds() { return keyEvidenceIds; }
+
+    /** Replaces the content of the set in place (Hibernate tracks this collection instance). */
+    public void replaceKeyEvidence(Set<Long> ids) {
+        keyEvidenceIds.clear();
+        keyEvidenceIds.addAll(ids);
+    }
     public String getExplanation() { return explanation; }
     public void setExplanation(String explanation) { this.explanation = explanation; }
 }

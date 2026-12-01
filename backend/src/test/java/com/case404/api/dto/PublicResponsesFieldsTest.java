@@ -26,7 +26,7 @@ class PublicResponsesFieldsTest {
     void caseResponse_hasExactlyTheseFields() {
         assertEquals(Set.of("id", "code", "title", "category", "difficulty", "status", "location",
                 "incidentDate", "victimName", "description", "suspectCount", "evidenceCount",
-                "authorUsername"), fields(CaseResponse.class));
+                "authorUsername", "playable"), fields(CaseResponse.class));
     }
 
     @Test
