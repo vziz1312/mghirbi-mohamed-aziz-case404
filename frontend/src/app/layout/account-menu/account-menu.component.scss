@@ -50,6 +50,7 @@
   letter-spacing: 0.1em;
   text-transform: uppercase;
   text-decoration: none;
+  white-space: nowrap;   /* the menu grows to the longest line instead of wrapping "Edit profile soon" */
   color: var(--paper-dim);
   cursor: pointer;
 

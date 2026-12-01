@@ -50,7 +50,7 @@ Stop with `Ctrl+C`. To also wipe the database: `docker compose down -v`.
 │       ├── core/        models, services (HttpClient + Signals state), utils
 │       ├── shared/      reusable components, custom pipes, custom validators
 │       ├── features/    dashboard, cases, suspects, evidence pages
-│       └── layout/      header
+│       └── layout/      header and its account menu
 ├── backend/             Spring Boot API + Dockerfile
 │   └── src/main/java/com/case404/api/
 │       ├── controller/  REST endpoints + OpenAPI annotations
@@ -80,7 +80,7 @@ Errors come back as JSON: `400` with a per-field `errors` map, `401` for a wrong
 
 ### Authentication
 
-The frontend has `/login` and `/register` pages. `AuthService` keeps the token and the user in Signals and saves the token in `localStorage`. The header shows the username and a Log out button when signed in. An HTTP interceptor (`core/interceptors/auth.interceptor.ts`) adds `Authorization: Bearer <token>` to every `/api` request when logged in; a 401 on such a request logs the user out and sends them to `/login`. Reading pages (dashboard, case list, case detail) are public. The investigation room, the manager page and the create and edit pages are protected by `authGuard`: a logged-out user is sent to `/login?returnUrl=...` and brought back after signing in. `guestGuard` sends a signed-in user away from `/login` and `/register`.
+The frontend has `/login` and `/register` pages. `AuthService` keeps the token and the user in Signals and saves the token in `localStorage`. When signed in, the header shows a round avatar button (the first letter of the username) that opens a menu with Profile, Edit profile (not available yet) and Log out; when signed out it shows only a Sign in link. An HTTP interceptor (`core/interceptors/auth.interceptor.ts`) adds `Authorization: Bearer <token>` to every `/api` request when logged in; a 401 on such a request logs the user out and sends them to `/login`. Reading pages (dashboard, case list, case detail) are public. The investigation room, the manager page and the create and edit pages are protected by `authGuard`: a logged-out user is sent to `/login?returnUrl=...` and brought back after signing in. `guestGuard` sends a signed-in user away from `/login` and `/register`.
 
 | Endpoint | What it does |
 |---|---|
@@ -135,7 +135,7 @@ The cases, suspects and evidence endpoints are still open. Set `JWT_SECRET` (32+
 
 | Principle | Where |
 |---|---|
-| Reusable components, `@Input` / `@Output` | `shared/components`: status badge, confirm-delete button, form field. `features/investigation`: statements panel, evidence viewer, case notes, accusation form, verdict panel |
+| Reusable components, `@Input` / `@Output` | `shared/components`: status badge, confirm-delete button, form field. `features/investigation`: statements panel, evidence viewer, case notes, accusation form, verdict panel. `layout/account-menu`: the header avatar menu (`input()` username, `output()` loggedOut) |
 | Control flow `@if` / `@for` | all page templates |
 | Custom pipes | `caseRef` (001 → CASE/001), `statusLabel` |
 | Services and dependency injection | `core/services` |
