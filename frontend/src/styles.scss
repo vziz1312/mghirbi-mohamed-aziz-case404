@@ -1,6 +1,6 @@
 /* ==========================================================================
    CASE/404 — global styles
-   Direction: a detective's archive. Dark paper, typewritten labels,
+   Direction: a detective's archive. Dark paper, small labels in capitals,
    thin ruled lines, one stamp-red accent used sparingly.
    ========================================================================== */
 
@@ -33,10 +33,8 @@
   --heat-3: var(--stamp);
   --heat-4: var(--stamp-text);
 
-  /* type */
-  --font-serif: 'Newsreader Variable', Georgia, 'Times New Roman', serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
-  /* landing page only, for now: display headings (Anton) and body text (Inter) */
+  /* type: two families, both self-hosted with @fontsource (angular.json). Anton for page and section titles and for
+     the wordmark; Inter (400, 600 and 400 italic) for everything else, with tabular figures for numbers and codes. */
   --font-display: 'Anton', Impact, sans-serif;
   --font-sans: 'Inter', system-ui, sans-serif;
 
@@ -143,7 +141,7 @@ a:hover { text-decoration-color: var(--brass); }
   outline-offset: 2px;
 }
 
-/* ---------- small label: Inter in capitals (it used to be IBM Plex Mono) ---------- */
+/* ---------- small label: Inter in capitals ---------- */
 .label {
   font-family: var(--font-sans);
   font-size: 0.7rem;

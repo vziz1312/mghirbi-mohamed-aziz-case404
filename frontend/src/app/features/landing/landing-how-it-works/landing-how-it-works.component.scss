@@ -1,9 +1,9 @@
 :host {
   display: block;
-  border-top: 1px solid var(--l-line);
+  border-top: 1px solid var(--line);
 }
 
-.how { padding: 72px var(--l-gutter); }
+.how { padding: 72px var(--gutter); }
 
 h2 {
   margin: 0 0 40px;
@@ -27,14 +27,14 @@ h2 {
   flex: 1 1 220px;
   min-width: 0;
   padding-top: 20px;
-  border-top: 2px solid var(--l-gold);
+  border-top: 2px solid var(--brass);
 }
 
 .number {
   font-family: var(--font-display);
   font-size: 44px;
   line-height: 1;
-  color: var(--l-gold);
+  color: var(--brass);
 }
 
 h3 {
@@ -44,14 +44,14 @@ h3 {
   font-size: 20px;
   line-height: normal;
   letter-spacing: normal;
-  color: var(--l-text);
+  color: var(--paper);
 }
 
 p {
   margin: 0;
   font-size: 16px;
   line-height: 1.6;
-  color: var(--l-muted);
+  color: var(--paper-dim);
 }
 
 @media (max-width: 768px) {

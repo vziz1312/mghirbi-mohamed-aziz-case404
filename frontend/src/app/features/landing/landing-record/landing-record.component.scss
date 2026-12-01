@@ -1,9 +1,9 @@
 :host {
   display: block;
-  border-top: 1px solid var(--l-line);
+  border-top: 1px solid var(--line);
 }
 
-.record { padding: 72px var(--l-gutter); }
+.record { padding: 72px var(--gutter); }
 
 h2 {
   margin: 0 0 12px;
@@ -19,7 +19,7 @@ h2 {
   max-width: 560px;
   font-size: 18px;
   line-height: 1.6;
-  color: var(--l-muted);
+  color: var(--paper-dim);
 }
 
 /*
@@ -45,12 +45,12 @@ h2 {
 .cell {
   width: var(--cell);
   height: var(--cell);
-  background: var(--l-empty);
+  background: var(--ink-3);
 
   &[data-level='1'] { background: var(--l-red-30); }
   &[data-level='2'] { background: var(--l-red-55); }
   &[data-level='3'] { background: var(--l-red-80); }
-  &[data-level='4'] { background: var(--l-red); }
+  &[data-level='4'] { background: var(--stamp); }
 }
 
 @media (max-width: 768px) {

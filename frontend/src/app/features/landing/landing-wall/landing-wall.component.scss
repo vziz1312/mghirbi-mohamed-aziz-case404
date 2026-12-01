@@ -9,43 +9,43 @@ svg {
 }
 
 .panel {
-  fill: var(--l-wall);
-  stroke: var(--l-line);
+  fill: var(--ink-2);
+  stroke: var(--line);
   stroke-width: 2;
 }
 
 .string {
   fill: none;
-  stroke: var(--l-red);
+  stroke: var(--stamp);
   stroke-width: 3;
 }
 
 /* paper statement note: dark text on light paper */
-.card { fill: var(--l-text); }
+.card { fill: var(--paper); }
 .label {
-  fill: var(--l-bg);
+  fill: var(--ink);
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 1.5px;
 }
-.text { fill: var(--l-bg); }
+.text { fill: var(--ink); }
 .detail { fill: var(--l-note-sub); font-size: 11px; }
 
 /* evidence card: dark, with a dashed gold outline */
 .evidence {
   .card {
-    fill: var(--l-bg);
-    stroke: var(--l-gold);
+    fill: var(--ink);
+    stroke: var(--brass);
     stroke-width: 2;
     stroke-dasharray: 6 4;
   }
-  .label { fill: var(--l-gold); }
-  .text { fill: var(--l-text); }
-  .detail { fill: var(--l-muted); }
+  .label { fill: var(--brass); }
+  .text { fill: var(--paper); }
+  .detail { fill: var(--paper-dim); }
 }
 
 .pin {
-  fill: var(--l-gold);
-  stroke: var(--l-bg);
+  fill: var(--brass);
+  stroke: var(--ink);
   stroke-width: 2;
 }

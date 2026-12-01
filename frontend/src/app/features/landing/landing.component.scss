@@ -1,31 +1,22 @@
 /*
-  The landing palette is now the palette of the whole app (the tokens on :root in styles.scss), so the
-  --l-* names below are only aliases of those tokens: the sections of this page keep working untouched.
-  The aliases will be removed when the sections use the :root tokens directly.
-  Only --l-note-sub has no :root token: it is the grey of the small text on the paper notes of the wall.
+  The palette of the landing page is the palette of the whole app: the sections use the tokens of :root
+  (styles.scss) directly. Only two kinds of names stay here, because the landing alone needs them:
+  - --l-note-sub is a literal, as no :root token matches it: it is the grey of the small text on the paper notes
+    of the wall drawing (7.4:1 on --paper). It is the only colour value in the landing stylesheets.
+  - --l-red-30/55/80 are the three faint tints of --stamp used by the sample heatmap of "Your record", on top of
+    the empty square. They are not the profile's heat scale (--heat-1 to --heat-4 in styles.scss), which is lighter
+    at the top on purpose: the landing sample keeps the colours of the approved design.
 */
 :host {
-  --l-bg: var(--ink);
-  --l-text: var(--paper);
-  --l-muted: var(--paper-dim);
-  --l-gold: var(--brass);
-  --l-red: var(--stamp);
-  --l-line: var(--line);
-  --l-wall: var(--ink-2);
-  --l-empty: var(--ink-3);
   --l-note-sub: #4a4338;
-  /* the red of the heatmap, from faint to strong (the 4th step is --l-red itself) */
-  --l-red-30: color-mix(in srgb, var(--l-red) 30%, transparent);
-  --l-red-55: color-mix(in srgb, var(--l-red) 55%, transparent);
-  --l-red-80: color-mix(in srgb, var(--l-red) 80%, transparent);
-
-  /* left and right padding shared by every section: the --gutter of :root, so it lines up with the header */
-  --l-gutter: var(--gutter);
+  --l-red-30: color-mix(in srgb, var(--stamp) 30%, transparent);
+  --l-red-55: color-mix(in srgb, var(--stamp) 55%, transparent);
+  --l-red-80: color-mix(in srgb, var(--stamp) 80%, transparent);
 
   display: block;
   min-height: 100vh;
-  background: var(--l-bg);
-  color: var(--l-text);
+  background: var(--ink);
+  color: var(--paper);
   font-family: var(--font-sans);
   /* the app sets 17px and 1.6 on <html>; the design was drawn with the browser defaults */
   font-size: 16px;

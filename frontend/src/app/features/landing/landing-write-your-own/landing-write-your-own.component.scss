@@ -1,13 +1,13 @@
 :host {
   display: block;
-  border-top: 1px solid var(--l-line);
+  border-top: 1px solid var(--line);
 }
 
 .write {
   display: flex;
   flex-wrap: wrap;
   gap: 56px;
-  padding: 72px var(--l-gutter);
+  padding: 72px var(--gutter);
 }
 
 .intro,
@@ -27,7 +27,7 @@ h2 {
   max-width: 480px;
   font-size: 18px;
   line-height: 1.6;
-  color: var(--l-muted);
+  color: var(--paper-dim);
 }
 
 /* small gold label above the checklist */
@@ -38,7 +38,7 @@ h3 {
   font-weight: 600;
   line-height: normal;
   letter-spacing: 3px;
-  color: var(--l-gold);
+  color: var(--brass);
 }
 
 ul {
@@ -52,11 +52,11 @@ li {
   align-items: center;
   gap: 14px;
   padding: 14px 0;
-  border-bottom: 1px solid var(--l-line);
+  border-bottom: 1px solid var(--line);
   font-size: 17px;
-  color: var(--l-text);
+  color: var(--paper);
 
-  svg { flex: none; color: var(--l-gold); }
+  svg { flex: none; color: var(--brass); }
 }
 
 @media (max-width: 768px) {

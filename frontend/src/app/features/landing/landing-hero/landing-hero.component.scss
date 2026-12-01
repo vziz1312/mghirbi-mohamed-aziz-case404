@@ -7,7 +7,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 56px;
-  padding: 96px var(--l-gutter);
+  padding: 96px var(--gutter);
 }
 
 .copy { flex: 1 1 460px; min-width: 0; }
@@ -18,7 +18,7 @@
   font-size: 14px;
   letter-spacing: 4px;
   font-weight: 600;
-  color: var(--l-gold);
+  color: var(--brass);
 }
 
 /*
@@ -39,7 +39,7 @@ h1 {
   max-width: 520px;
   font-size: 19px;
   line-height: 1.6;
-  color: var(--l-muted);
+  color: var(--paper-dim);
 }
 
 .actions {
@@ -57,16 +57,16 @@ h1 {
 
 .primary {
   padding: 16px 28px;
-  background: var(--l-text);
-  color: var(--l-bg);
+  background: var(--paper);
+  color: var(--ink);
 }
 
 .secondary {
   padding: 14px 28px;
-  border: 2px solid var(--l-text);
-  color: var(--l-text);
+  border: 2px solid var(--paper);
+  color: var(--paper);
 
-  &:hover { color: var(--l-gold); }
+  &:hover { color: var(--brass); }
 }
 
 /* up to 1024px: the copy and the wall each take a full row (the wall is capped so it does not grow huge) */
