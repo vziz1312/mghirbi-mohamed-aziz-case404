@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { CaseFile } from '../../../core/models/case-file.model';
 import { LoadState } from '../../../core/utils/load-state';
 import { DifficultyTagComponent } from '../../../shared/components/difficulty-tag/difficulty-tag.component';
+import { DraftTagComponent } from '../../../shared/components/draft-tag/draft-tag.component';
 import { CaseRefPipe } from '../../../shared/pipes/case-ref.pipe';
 
 /**
@@ -12,7 +13,7 @@ import { CaseRefPipe } from '../../../shared/pipes/case-ref.pipe';
  */
 @Component({
   selector: 'app-created-list',
-  imports: [RouterLink, CaseRefPipe, DifficultyTagComponent],
+  imports: [RouterLink, CaseRefPipe, DifficultyTagComponent, DraftTagComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './created-list.component.html',
   styleUrl: './created-list.component.scss',

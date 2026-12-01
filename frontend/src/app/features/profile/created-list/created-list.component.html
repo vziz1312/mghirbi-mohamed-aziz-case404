@@ -22,6 +22,9 @@
       <li class="row">
         <div class="main">
           <a class="name" [routerLink]="['/cases', c.id, 'manage']">{{ c.title }}</a>
+          @if (!c.playable) {
+            <app-draft-tag />
+          }
           <p class="ref mono">{{ c.code | caseRef }} · {{ c.category }}</p>
         </div>
         <app-difficulty-tag [difficulty]="c.difficulty" />

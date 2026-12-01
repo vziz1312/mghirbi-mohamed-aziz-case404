@@ -61,6 +61,9 @@
               <td class="mono ref">{{ c.code | caseRef }}</td>
               <td>
                 <a [routerLink]="['/cases', c.id]" class="title">{{ c.title }}</a>
+                @if (!c.playable) {
+                  <app-draft-tag />
+                }
                 <span class="sub">{{ c.victimName }} · {{ c.location }}</span>
               </td>
               <td>{{ c.category }}</td>

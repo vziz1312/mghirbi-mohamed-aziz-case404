@@ -49,6 +49,9 @@
   &:hover { text-decoration: underline; text-decoration-color: var(--brass); }
 }
 
+// The tag sits on its own line under the title, as wide as its text only
+app-draft-tag { display: block; width: fit-content; margin: 0.25rem 0; }
+
 .ref {
   margin-top: 0.15rem;
   font-size: 0.75rem;

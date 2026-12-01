@@ -25,6 +25,9 @@
         <div class="tags">
           <app-difficulty-tag [difficulty]="c.difficulty" />
           <app-status-badge [status]="c.status" />
+          @if (!c.playable) {
+            <app-draft-tag />
+          }
         </div>
         <h1>{{ c.title }}</h1>
       </header>
@@ -47,11 +50,17 @@
         />
 
         <div class="start">
-          @if (hasMaterial()) {
+          @if (c.playable) {
             <a class="btn primary" [routerLink]="['/cases', c.id, 'investigate']">Start investigation</a>
           } @else {
-            <button type="button" class="btn primary" disabled>Start investigation</button>
-            <p class="hint">Nothing to investigate until suspects and evidence are on file.</p>
+            <button type="button" class="btn primary" disabled aria-describedby="draft-hint">Start investigation</button>
+            <p class="hint" id="draft-hint">
+              {{
+                canManage()
+                  ? 'Draft: finish the solution in Manage this case'
+                  : 'Draft: the author has not finished this case yet'
+              }}
+            </p>
           }
           <p class="hint">The culprit is never sent to your browser. The server checks your accusation.</p>
           @if (canManage()) {
