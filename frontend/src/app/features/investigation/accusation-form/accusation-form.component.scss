@@ -78,8 +78,9 @@ button { align-self: flex-start; }
   &.wrong {
     border-color: var(--stamp-text);
     color: var(--stamp-text);
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
     font-size: 0.85rem;
+    font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
   }

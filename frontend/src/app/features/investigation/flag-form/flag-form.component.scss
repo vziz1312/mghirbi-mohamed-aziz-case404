@@ -33,9 +33,8 @@ form {
 /* A wrong flag is information, not a failure: plain paper text. Red is kept for real errors. */
 .outcome {
   margin: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 0.85rem;
-  letter-spacing: 0.04em;
   color: var(--paper-dim);
 
   &.error { color: var(--stamp-text); }

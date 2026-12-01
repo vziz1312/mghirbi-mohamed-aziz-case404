@@ -5,7 +5,8 @@
 table {
   width: 100%;
   border-collapse: collapse;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;   /* codes, dates and numbers line up from row to row */
   font-size: 0.88rem;
 }
 
@@ -19,8 +20,8 @@ td {
 
 th {
   font-size: 0.7rem;
-  font-weight: 500;
-  letter-spacing: 0.1em;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--paper-faint);
   border-bottom-color: var(--line-strong);

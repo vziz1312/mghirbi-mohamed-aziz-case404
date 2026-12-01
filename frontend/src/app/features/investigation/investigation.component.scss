@@ -41,7 +41,8 @@
 
 .count {
   margin-left: 0.4rem;
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;   /* it is a count: the digits keep one width */
   font-size: 0.8rem;
   color: var(--paper-faint);
   vertical-align: middle;
@@ -138,7 +139,16 @@
   padding: 1rem 0 0 4.2rem;
 }
 
-.mark { font-family: var(--font-mono); }
+/*
+  The [ ] / [X] pin mark inside the Pin button. In a proportional font the two forms are not equally wide
+  (6px apart, measured), so the button would change size each time it is toggled: the mark always takes the
+  width of the wider form (1.65em).
+*/
+.mark {
+  display: inline-block;
+  min-width: 1.7em;
+  text-align: center;
+}
 
 @media (max-width: 600px) {
   .exhibit:not([hidden]) { padding-left: 0; }

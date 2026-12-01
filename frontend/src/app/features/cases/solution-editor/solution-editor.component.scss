@@ -32,7 +32,8 @@
 
   li {
     padding: 0.2rem 0;
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;   /* the lines often hold counts, like "(1 on file)" */
     font-size: 0.88rem;
 
     &::before {

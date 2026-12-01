@@ -42,8 +42,13 @@
   .found-tag,
   .btn { font-style: normal; }
 
-  /* The [ ] / [x] mark is typed like a checklist on a case file. */
-  .mark { font-family: var(--font-mono); }
+  /* The [ ] / [X] mark: the two forms are 6px apart in a proportional font, so it takes the width of the wider
+     one (1.65em) and the Pin button never changes size when toggled. */
+  .mark {
+    display: inline-block;
+    min-width: 1.7em;
+    text-align: center;
+  }
 
   /* A proven contradiction is marked in brass: a thin rule and a tag, no card, no shadow. */
   &.found {
