@@ -1,8 +1,19 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { AuthService } from '../core/services/auth.service';
 import { LogoComponent } from '../shared/components/logo/logo.component';
 import { AccountMenuComponent } from './account-menu/account-menu.component';
+
+/**
+ * Is this page part of the "Cases" section? /cases and every page of one case (/cases/7, /cases/7/manage...),
+ * but not /cases/new: that one is the "Create" page. Query and fragment are ignored.
+ */
+export function isCasesSection(url: string): boolean {
+  const path = url.split(/[?#]/)[0];
+  return path === '/cases' || (path.startsWith('/cases/') && path !== '/cases/new');
+}
 
 /**
  * The header of every page, the landing page included (AppComponent shows it above the routed page).
@@ -26,6 +37,19 @@ export class HeaderComponent {
    * and two links would say aria-current="page" at once.
    */
   protected readonly exact = { exact: true };
+
+  /**
+   * Is the "Cases" link in its section? It only draws the underline (class "section"). It is NOT aria-current:
+   * on /cases/7 the current page is the case, not the list, so aria-current stays exact-match.
+   * The start value is the router url, because the first navigation has not ended when the header is created.
+   */
+  protected readonly inCases = toSignal(
+    this.router.events.pipe(
+      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+      map((event) => isCasesSection(event.urlAfterRedirects)),
+    ),
+    { initialValue: isCasesSection(this.router.url) },
+  );
 
   protected logout(): void {
     this.auth.logout();

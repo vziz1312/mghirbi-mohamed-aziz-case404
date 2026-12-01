@@ -55,8 +55,10 @@ nav {
 
   &:hover { color: var(--brass); }
 
-  /* the page we are on: a brass underline. text-decoration takes no space, so nothing moves when it appears */
-  &[aria-current='page'] {
+  /* the page we are on (aria-current), or the section we are in (Cases on a case page): a brass underline.
+     text-decoration takes no space, so nothing moves when it appears */
+  &[aria-current='page'],
+  &.section {
     text-decoration: underline;
     text-decoration-color: var(--brass);
     text-decoration-thickness: 2px;

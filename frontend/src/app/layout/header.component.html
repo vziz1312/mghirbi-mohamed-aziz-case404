@@ -5,10 +5,11 @@
     <span class="wordmark" aria-hidden="true">CASE<span class="slash">/</span>404</span>
   </a>
 
-  <!-- routerLinkActive puts aria-current="page" on the link of the page we are on (see the scss for the underline) -->
+  <!-- routerLinkActive puts aria-current="page" on the link of the page we are on, exactly. The brass underline
+       follows aria-current, plus the class "section" on Cases (which is also lit on a case page, /cases/7) -->
   <nav aria-label="Main">
     <a class="link" routerLink="/dashboard" routerLinkActive ariaCurrentWhenActive="page" [routerLinkActiveOptions]="exact">Overview</a>
-    <a class="link" routerLink="/cases" routerLinkActive ariaCurrentWhenActive="page" [routerLinkActiveOptions]="exact">Cases</a>
+    <a class="link" [class.section]="inCases()" routerLink="/cases" routerLinkActive ariaCurrentWhenActive="page" [routerLinkActiveOptions]="exact">Cases</a>
     <a class="link" routerLink="/cases/new" routerLinkActive ariaCurrentWhenActive="page" [routerLinkActiveOptions]="exact">Create</a>
 
     @if (auth.currentUser(); as user) {

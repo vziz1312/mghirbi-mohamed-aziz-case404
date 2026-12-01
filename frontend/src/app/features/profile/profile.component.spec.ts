@@ -110,6 +110,7 @@ describe('ProfileComponent', () => {
     answerMine(harness);
 
     expect(el.querySelector('h1')?.textContent).toContain('inspector_nova');
+    expect(el.querySelector('h1')?.classList.contains('user-title')).toBe(true);   // a long name wraps, never widens the page
     // Each figure is a label (dt) and a number (dd); the number is grouped like 4,820
     const stats = Array.from(el.querySelectorAll('.stats > div')).map(
       (d) => `${d.querySelector('dt')?.textContent?.trim()}: ${d.querySelector('dd')?.textContent?.trim()}`,

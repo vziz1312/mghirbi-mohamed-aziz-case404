@@ -188,6 +188,7 @@ describe('CaseDetailComponent', () => {
     answerAll(harness);
 
     expect(el.querySelector('h1')?.textContent).toContain('The Last Photograph');
+    expect(el.querySelector('h1')?.classList.contains('user-title')).toBe(true);   // a long title wraps, never widens the page
     expect(el.querySelector('app-difficulty-tag')?.textContent).toContain('Medium');
     expect(el.querySelector('app-status-badge')?.textContent).toContain('Open');
     expect(text()).toContain('A photographer is found dead in his darkroom.');

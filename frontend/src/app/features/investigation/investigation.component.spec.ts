@@ -109,6 +109,7 @@ describe('InvestigationComponent (page and load states)', () => {
     answerAll(harness);
 
     expect(el.querySelector('h1')?.textContent).toContain('The Last Photograph');
+    expect(el.querySelector('h1')?.classList.contains('user-title')).toBe(true);   // a long title wraps, never widens the page
     expect(text()).toContain('Investigation in progress');
     expect(el.querySelector('.attempts')?.textContent).toContain('2 of 3');
     expect(el.querySelector('.crumbs [aria-current="page"]')?.textContent).toContain('Investigation');

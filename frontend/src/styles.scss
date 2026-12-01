@@ -87,9 +87,34 @@ h3 {
   letter-spacing: -0.01em;
 }
 
-h1 { font-size: clamp(2rem, 4vw, 2.9rem); }
-h2 { font-size: 1.55rem; }
 h3 { font-size: 1.2rem; }
+
+/*
+  Titles of pages and sections (h1, h2, and so the page heads and the section heads): Anton, in capitals.
+  Anton has a single weight (400), so no bold. text-transform changes only how the text looks, not the text:
+  screen readers and the tests still get it as written. The h3 and the body text keep their font for now.
+*/
+h1,
+h2 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+h1 { font-size: clamp(1.9rem, 3.2vw, 2.5rem); }
+h2 { font-size: 1.4rem; }
+
+/*
+  A title that a user typed (a case title, a profile name). A very long word must wrap instead of widening the
+  page (overflow-wrap: anywhere also lets a flex item shrink below that word), and a title that wraps to two
+  lines is balanced so the second line is not a single word. Browsers without text-wrap: balance ignore it.
+*/
+.user-title {
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
 
 p { margin: 0; }
 

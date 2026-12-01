@@ -9,7 +9,7 @@
           <app-avatar [glyph]="p.data.avatar" [initial]="initial(p.data)" />
         </span>
         <div class="names">
-          <h1>{{ shownName(p.data) }}</h1>
+          <h1 class="user-title">{{ shownName(p.data) }}</h1>
           @if (p.data.displayName) {
             <p class="handle mono">&#64;{{ p.data.username }}</p>
           }

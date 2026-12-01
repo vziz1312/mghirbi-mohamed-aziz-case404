@@ -3,7 +3,21 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { User } from '../core/models/auth.model';
 import { AuthService } from '../core/services/auth.service';
-import { HeaderComponent } from './header.component';
+import { HeaderComponent, isCasesSection } from './header.component';
+
+describe('isCasesSection', () => {
+  it('is true for the list and for every page of a case', () => {
+    for (const url of ['/cases', '/cases?status=OPEN', '/cases/7', '/cases/7/manage', '/cases/7/investigate', '/cases/7/edit']) {
+      expect(isCasesSection(url)).toBe(true);
+    }
+  });
+
+  it('is false for /cases/new (the Create page) and for every other page', () => {
+    for (const url of ['/cases/new', '/cases/new?x=1', '/', '/dashboard', '/profile', '/login', '/casesx', '/suspects/3/edit']) {
+      expect(isCasesSection(url)).toBe(false);
+    }
+  });
+});
 
 const user: User = { id: 5, username: 'inspector_nova', email: 'nova@example.com', role: 'USER', createdAt: '2026-01-01T00:00:00Z' };
 
@@ -32,6 +46,8 @@ describe('HeaderComponent', () => {
           { path: 'dashboard', children: [] },
           { path: 'cases', children: [] },
           { path: 'cases/new', children: [] },
+          { path: 'cases/:id', children: [] },
+          { path: 'cases/:id/manage', children: [] },
           { path: 'profile', children: [] },
           { path: 'login', children: [] },
         ]),
@@ -188,6 +204,34 @@ describe('HeaderComponent', () => {
       expect(navLinks().map((a) => a.getAttribute('aria-current'))).toEqual([null, null, 'page']);
     });
 
+    it('Cases is underlined (class "section") on the list and on a case page, but aria-current only on the list', async () => {
+      show(false);
+      const cases = () => navLinks()[1];
+
+      await goTo('/cases');
+      expect(cases().classList.contains('section')).toBe(true);
+      expect(cases().getAttribute('aria-current')).toBe('page');
+
+      await goTo('/cases/7');
+      expect(cases().classList.contains('section')).toBe(true);
+      expect(cases().hasAttribute('aria-current')).toBe(false);   // the current page is the case, not the list
+
+      await goTo('/cases/7/manage');
+      expect(cases().classList.contains('section')).toBe(true);
+      expect(cases().hasAttribute('aria-current')).toBe(false);
+    });
+
+    it('Cases is not underlined on /cases/new (that is Create), nor on the other pages', async () => {
+      show(false);
+
+      for (const url of ['/cases/new', '/dashboard', '/', '/login']) {
+        await goTo(url);
+        expect(navLinks()[1].classList.contains('section')).toBe(false);
+      }
+      await goTo('/cases/new');
+      expect(navLinks().map((a) => a.getAttribute('aria-current'))).toEqual([null, null, 'page']);
+    });
+
     it('on the landing page no link is current', async () => {
       show(false);
 
@@ -233,6 +277,7 @@ describe('HeaderComponent', () => {
       const own = css();
 
       expect(own).toMatch(/aria-current[^{]*\{[^}]*text-decoration-color\s*:\s*var\(--brass\)/);
+      expect(own).toMatch(/\.section[^{]*\{[^}]*text-decoration-color\s*:\s*var\(--brass\)/);   // the Cases section: same underline
     });
   });
 });

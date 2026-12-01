@@ -1,0 +1,8 @@
+<div class="app">
+  <!-- First thing the Tab key reaches: a keyboard user can jump over the header -->
+  <a class="skip" href="#main" (click)="skipToContent($event, main)">Skip to content</a>
+  <app-header />
+  <main id="main" tabindex="-1" #main>
+    <router-outlet />
+  </main>
+</div>
