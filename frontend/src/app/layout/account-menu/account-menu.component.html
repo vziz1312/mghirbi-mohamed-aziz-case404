@@ -3,17 +3,16 @@
   type="button"
   class="avatar mono"
   [attr.aria-expanded]="open()"
-  [attr.aria-label]="'Account menu, ' + username()"
+  [attr.aria-label]="'Account menu, ' + shownName()"
   (click)="toggle()"
 >
-  <span aria-hidden="true">{{ initial() }}</span>
+  <app-avatar [glyph]="avatar()" [initial]="initial()" />
 </button>
 
 @if (open()) {
   <ul class="menu">
     <li><a class="item" routerLink="/profile" (click)="close()">Profile</a></li>
-    <!-- Not a link yet: the page does not exist. Plain text, so it is not in the Tab order. -->
-    <li><span class="item soon-item" aria-disabled="true">Edit profile <span class="soon">soon</span></span></li>
+    <li><a class="item" routerLink="/profile/edit" (click)="close()">Edit profile</a></li>
     <li class="sep"><button type="button" class="item" (click)="logOut()">Log out</button></li>
   </ul>
 }

@@ -1,12 +1,14 @@
 import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { initialOf } from '../../core/models/avatar';
 import { CaseFile } from '../../core/models/case-file.model';
 import { Profile } from '../../core/models/profile.model';
 import { CaseService } from '../../core/services/case.service';
 import { ProfileService } from '../../core/services/profile.service';
 import { toLoadFailure } from '../../core/utils/api-error';
 import { LOADING, LoadState, failed, ready } from '../../core/utils/load-state';
+import { AvatarComponent } from '../../shared/components/avatar/avatar.component';
 import { ActivityHeatmapComponent } from './activity-heatmap/activity-heatmap.component';
 import { CreatedListComponent } from './created-list/created-list.component';
 import { SolvedListComponent } from './solved-list/solved-list.component';
@@ -21,7 +23,7 @@ import { SolvedListComponent } from './solved-list/solved-list.component';
  */
 @Component({
   selector: 'app-profile',
-  imports: [DecimalPipe, ActivityHeatmapComponent, CreatedListComponent, SolvedListComponent],
+  imports: [DecimalPipe, AvatarComponent, ActivityHeatmapComponent, CreatedListComponent, SolvedListComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.scss',
@@ -30,6 +32,16 @@ export class ProfileComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly profileService = inject(ProfileService);
   private readonly caseService = inject(CaseService);
+
+  /** The name that stands for the user: the display name if there is one, else the username. */
+  protected shownName(profile: Profile): string {
+    return profile.displayName?.trim() || profile.username;
+  }
+
+  /** First letter of that name, for the badge when no glyph is chosen. */
+  protected initial(profile: Profile): string {
+    return initialOf(this.shownName(profile));
+  }
 
   protected readonly profileState = signal<LoadState<Profile>>(LOADING);
   protected readonly createdState = signal<LoadState<CaseFile[]>>(LOADING);

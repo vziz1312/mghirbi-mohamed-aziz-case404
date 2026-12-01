@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Observable, switchMap, tap } from 'rxjs';
-import { AuthResponse, LoginInput, RegisterInput, User } from '../models/auth.model';
+import { AuthResponse, LoginInput, RegisterInput, UpdateProfileInput, User } from '../models/auth.model';
 import { CaseFile } from '../models/case-file.model';
 
 const TOKEN_KEY = 'case404.token';
@@ -14,6 +14,7 @@ const TOKEN_KEY = 'case404.token';
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly url = '/api/auth';
+  private readonly profileUrl = '/api/users/me/profile';
 
   private readonly _token = signal<string | null>(this.readToken());
   private readonly _user = signal<User | null>(null);
@@ -53,6 +54,24 @@ export class AuthService {
     return this.http
       .post<User>(`${this.url}/register`, input)
       .pipe(switchMap(() => this.login({ username: input.username, password: input.password })));
+  }
+
+  /**
+   * Saves the display name and the avatar of the logged-in user (PUT /api/users/me/profile: no id in the
+   * URL, the server reads the user from the token) and refreshes the user signal, so the header changes
+   * at once. The answer is only applied if the same token is still the current one: if the user logged
+   * out (or in as someone else) while the request was in flight, the late answer must not bring the old
+   * user back. Same idea as restoreUser().
+   */
+  updateProfile(input: UpdateProfileInput): Observable<User> {
+    const sentToken = this._token();
+    return this.http.put<User>(this.profileUrl, input).pipe(
+      tap((user) => {
+        if (sentToken !== null && this._token() === sentToken) {
+          this._user.set(user);
+        }
+      }),
+    );
   }
 
   /**

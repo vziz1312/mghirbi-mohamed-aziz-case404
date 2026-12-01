@@ -80,7 +80,7 @@ Errors come back as JSON: `400` with a per-field `errors` map, `401` for a wrong
 
 ### Authentication
 
-The frontend has `/login` and `/register` pages. `AuthService` keeps the token and the user in Signals and saves the token in `localStorage`. When signed in, the header shows a round avatar button (the first letter of the username) that opens a menu with Profile, Edit profile (not available yet) and Log out; when signed out it shows only a Sign in link. An HTTP interceptor (`core/interceptors/auth.interceptor.ts`) adds `Authorization: Bearer <token>` to every `/api` request when logged in; a 401 on such a request logs the user out and sends them to `/login`. Reading pages (dashboard, case list, case detail) are public. The investigation room, the manager page and the create and edit pages are protected by `authGuard`: a logged-out user is sent to `/login?returnUrl=...` and brought back after signing in. `guestGuard` sends a signed-in user away from `/login` and `/register`.
+The frontend has `/login` and `/register` pages. `AuthService` keeps the token and the user in Signals and saves the token in `localStorage`. When signed in, the header shows a round avatar button (the chosen glyph, else the first letter of the display name or username) that opens a menu with Profile, Edit profile (`/profile/edit`) and Log out; when signed out it shows only a Sign in link. An HTTP interceptor (`core/interceptors/auth.interceptor.ts`) adds `Authorization: Bearer <token>` to every `/api` request when logged in; a 401 on such a request logs the user out and sends them to `/login`. Reading pages (dashboard, case list, case detail) are public. The investigation room, the manager page and the create and edit pages are protected by `authGuard`: a logged-out user is sent to `/login?returnUrl=...` and brought back after signing in. `guestGuard` sends a signed-in user away from `/login` and `/register`.
 
 | Endpoint | What it does |
 |---|---|
@@ -121,7 +121,8 @@ The account page of the logged-in user. There are no public profiles: the path h
 
 | Endpoint | What it does |
 |---|---|
-| `GET /api/users/me/profile` | `{username, totalPoints, solvedCount, createdCount, solved: [{caseId, title, difficulty, pointsEarned, solvedAt}], activity: [{date, count}]}`. Needs a token (`401` without one). |
+| `GET /api/users/me/profile` | `{username, displayName?, avatar?, totalPoints, solvedCount, createdCount, solved: [{caseId, title, difficulty, pointsEarned, solvedAt}], activity: [{date, count}]}`. `displayName` and `avatar` are left out when not set. Needs a token (`401` without one). |
+| `PUT /api/users/me/profile` | Body `{displayName, avatar}`, returns the updated user (`{id, username, displayName, avatar, email, role, createdAt}`). Needs a token (`401` without one); `400` for an invalid value. |
 
 - The data comes from the `attempts` table (correct attempts only). `solved` is most recent first. `createdCount` is the number of cases the user wrote.
 - **Days are UTC days.** `solvedAt` is a UTC instant and each solve is counted on the UTC day it happened. A player far from UTC (for example late in the evening in America, or early in the morning in Asia) can see a solve on the day before or after their local date. The frontend shows the UTC date as is and does not convert it.
@@ -129,21 +130,28 @@ The account page of the logged-in user. There are no public profiles: the path h
 - A case can only be solved once per user (the accusation endpoint refuses a second correct attempt). The database has no unique constraint for it, so if several correct attempts ever existed for one case, only the earliest counts: one solve, its points, its day.
 - The response holds no email, no explanation, no key evidence and nothing about other users. `ProfileResponseLeakTest` checks the JSON keys.
 
+**Editing the profile** (`PUT /api/users/me/profile`, page `/profile/edit`):
+
+- Two optional fields on the `users` table, added by `ddl-auto=update` as nullable columns (no data lost): `display_name` (max 40) and `avatar` (a preset key, null = show the initial).
+- `displayName`: at most 40 characters (counted as sent, before trimming), no control or invisible characters (zero-width, right-to-left override, line separators). It is trimmed; empty or only spaces removes it. `avatar`: one of `magnifier`, `fedora`, `key`, `lantern`, `keyhole`, `pocket-watch`, `quill`, `stamp`, or null. There is no file upload and no URL, so nothing else can be stored. The list is checked on the server (`AvatarPresets`) and the same 8 keys are drawn by the frontend (`core/models/avatar.ts`); a test on each side pins them. An unknown key answers `400` with `errors.avatar`.
+- There is no id in the path or the body: the user always comes from the token, so nobody can edit another account. The request has exactly two fields; `username`, `email`, `role` and the password hash can not be changed here (extra JSON fields are ignored, and tests check it). The display name and avatar are only returned to their owner (`/api/auth/me`, login, this profile); the public case, suspect and evidence responses are unchanged and still show only the author's username.
+- The glyphs are small original SVG drawings (outlines, one color), drawn for this project: no icon library and no image files.
+
 The cases, suspects and evidence endpoints are still open. Set `JWT_SECRET` (32+ characters) and `JWT_EXPIRATION_MINUTES` in `.env`; the defaults are for development only.
 
 ## Angular principles used
 
 | Principle | Where |
 |---|---|
-| Reusable components, `@Input` / `@Output` | `shared/components`: status badge, confirm-delete button, form field. `features/investigation`: statements panel, evidence viewer, case notes, accusation form, verdict panel. `layout/account-menu`: the header avatar menu (`input()` username, `output()` loggedOut) |
+| Reusable components, `@Input` / `@Output` | `shared/components`: status badge, confirm-delete button, form field. `features/investigation`: statements panel, evidence viewer, case notes, accusation form, verdict panel. `layout/account-menu`: the header avatar menu (`input()` username, displayName, avatar, `output()` loggedOut). `shared/components`: avatar (glyph or initial) and avatar picker (`input()` selected, `output()` selectedChange) |
 | Control flow `@if` / `@for` | all page templates |
 | Custom pipes | `caseRef` (001 → CASE/001), `statusLabel` |
 | Services and dependency injection | `core/services` |
 | Routing and route parameters | `app.routes.ts`, `/cases/:id`, lazy-loaded pages |
 | Route guards and HTTP interceptor | `core/guards` (`authGuard`, `guestGuard`), `core/interceptors/auth.interceptor.ts` |
-| Reactive forms and custom validators | `features/*/*-form`, `features/auth`, `shared/validators` (`notFutureDate`, `evidenceCode`, `caseCode`, `notBlank`, `usernameChars`, `atLeastOne` for the accusation form) |
+| Reactive forms and custom validators | `features/*/*-form`, `features/auth`, `shared/validators` (`notFutureDate`, `evidenceCode`, `caseCode`, `notBlank`, `usernameChars`, `displayNameChars` for the profile form, `atLeastOne` for the accusation form) |
 | HttpClient, full CRUD | `core/services` |
-| State with services and Signals | `CaseService` (signals + `computed` for dashboard figures), `AuthService` (token, user, `isLoggedIn`), the investigation page (`LoadState` signals + `computed` `mode`) |
+| State with services and Signals | `CaseService` (signals + `computed` for dashboard figures), `AuthService` (token, user, `isLoggedIn`; `updateProfile` refreshes the user signal so the header changes at once, and ignores a late answer after a logout), the investigation page (`LoadState` signals + `computed` `mode`) |
 | Unit tests | `*.spec.ts` (services, components, pipes, validators, interceptor, guard) |
 
 ## Development without Docker

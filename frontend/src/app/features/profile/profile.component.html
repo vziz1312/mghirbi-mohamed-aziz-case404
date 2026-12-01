@@ -4,7 +4,17 @@
   <header class="intro">
     <p class="label">Detective profile</p>
     @if (p.status === 'ready') {
-      <h1>{{ p.data.username }}</h1>
+      <div class="who">
+        <span class="badge" aria-hidden="true">
+          <app-avatar [glyph]="p.data.avatar" [initial]="initial(p.data)" />
+        </span>
+        <div class="names">
+          <h1>{{ shownName(p.data) }}</h1>
+          @if (p.data.displayName) {
+            <p class="handle mono">&#64;{{ p.data.username }}</p>
+          }
+        </div>
+      </div>
     } @else {
       <h1>Your account</h1>
     }

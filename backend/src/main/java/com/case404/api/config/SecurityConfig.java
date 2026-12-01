@@ -21,7 +21,7 @@ import com.case404.api.security.JwtService;
  * Needs a token: GET /api/auth/me, GET /api/cases/mine, GET /api/cases/{id}/my-status,
  * GET /api/cases/{id}/my-solution, GET /api/cases/{id}/my-flags, GET /api/cases/{id}/solution
  * (the author's draft; PUT on the same path is covered by PUT /api/cases/**), everything under /api/users/me
- * (GET /api/users/me/profile) and POST/PUT/DELETE on /api/cases
+ * (GET and PUT /api/users/me/profile) and POST/PUT/DELETE on /api/cases
  * (which includes POST /api/cases/{id}/accuse and POST /api/cases/{id}/flag),
  * and POST/PUT/DELETE on /api/suspects and /api/evidence.
  * Everything else stays open: GET cases, suspects, evidence, Swagger and register/login.

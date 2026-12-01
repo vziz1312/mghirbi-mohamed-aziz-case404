@@ -62,6 +62,15 @@ public class GlobalExceptionHandler {
         return problem;
     }
 
+    /** Same 400 shape as Bean Validation (an `errors` map field -> message), so the frontend shows it the same way. */
+    @ExceptionHandler(InvalidProfileException.class)
+    public ProblemDetail handleInvalidProfile(InvalidProfileException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Validation failed");
+        problem.setTitle("Bad request");
+        problem.setProperty("errors", Map.of(ex.getField(), ex.getMessage()));
+        return problem;
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ProblemDetail handleValidation(MethodArgumentNotValidException ex) {
         Map<String, String> errors = new LinkedHashMap<>();

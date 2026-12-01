@@ -57,6 +57,29 @@ describe('HeaderComponent', () => {
     expect(signIn()).toBeNull();
   });
 
+  it('shows the chosen glyph and names the button after the display name', () => {
+    show(true, { ...user, displayName: 'Nova Reyes', avatar: 'lantern' });
+
+    expect(avatar()?.querySelector('svg')).not.toBeNull();
+    expect(avatar()?.getAttribute('aria-label')).toBe('Account menu, Nova Reyes');
+  });
+
+  it('updates at once when the user signal changes, as after saving on /profile/edit', () => {
+    show(true);
+    expect(avatar()?.textContent?.trim()).toBe('I');
+
+    currentUser.set({ ...user, displayName: 'Zed', avatar: 'stamp' });   // what AuthService.updateProfile does
+    fixture.detectChanges();
+
+    expect(avatar()?.querySelector('svg')).not.toBeNull();
+    expect(avatar()?.getAttribute('aria-label')).toBe('Account menu, Zed');
+
+    currentUser.set({ ...user, displayName: null, avatar: null });   // cleared again
+    fixture.detectChanges();
+    expect(avatar()?.textContent?.trim()).toBe('I');
+    expect(avatar()?.getAttribute('aria-label')).toBe('Account menu, inspector_nova');
+  });
+
   it('shows neither Sign in nor the avatar while the user is still loading after a reload', () => {
     show(true, null);
 

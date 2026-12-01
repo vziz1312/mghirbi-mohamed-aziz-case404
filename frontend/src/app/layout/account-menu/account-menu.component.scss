@@ -50,21 +50,12 @@
   letter-spacing: 0.1em;
   text-transform: uppercase;
   text-decoration: none;
-  white-space: nowrap;   /* the menu grows to the longest line instead of wrapping "Edit profile soon" */
+  white-space: nowrap;   /* the menu grows to the longest line instead of wrapping it */
   color: var(--paper-dim);
   cursor: pointer;
 
   &:hover { color: var(--paper); background: var(--ink-3); }
 }
-
-.soon-item {
-  color: var(--paper-faint);
-  cursor: default;
-
-  &:hover { color: var(--paper-faint); background: none; }
-}
-
-.soon { margin-left: 0.5rem; letter-spacing: 0.05em; text-transform: none; }
 
 @media (max-width: 560px) {
   .menu { min-width: 10.5rem; }

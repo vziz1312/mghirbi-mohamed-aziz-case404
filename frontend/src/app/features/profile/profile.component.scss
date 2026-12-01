@@ -6,6 +6,40 @@
   h1 { overflow-wrap: anywhere; }   /* a long username must not widen the page */
 }
 
+/* The avatar sits left of the name, like a photo clipped to a file. Hairline round border, no fill. */
+.who {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+}
+
+.badge {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  font-size: 1.6rem;
+  color: var(--paper);
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+}
+
+.names {
+  min-width: 0;   /* lets a long name wrap instead of pushing the page wider */
+
+  h1 { margin: 0; }
+}
+
+.handle {
+  margin: 0.35rem 0 0;
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  color: var(--paper-dim);
+  overflow-wrap: anywhere;
+}
+
 .load-error {
   display: flex;
   flex-wrap: wrap;

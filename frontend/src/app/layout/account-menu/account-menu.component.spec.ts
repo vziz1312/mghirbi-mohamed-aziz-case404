@@ -12,7 +12,7 @@ describe('AccountMenuComponent', () => {
   const items = () => Array.from(el().querySelectorAll('.menu .item')) as HTMLElement[];
   const logOutButton = () => el().querySelector('.menu button.item') as HTMLButtonElement;
 
-  function show(username = 'nora') {
+  function show(username = 'nora', extra: { displayName?: string | null; avatar?: string | null } = {}) {
     loggedOut = 0;
     TestBed.configureTestingModule({
       providers: [provideRouter([{ path: 'profile', children: [] }, { path: 'other', children: [] }])],
@@ -20,6 +20,9 @@ describe('AccountMenuComponent', () => {
     router = TestBed.inject(Router);
     fixture = TestBed.createComponent(AccountMenuComponent);
     fixture.componentRef.setInput('username', username);
+    for (const [name, value] of Object.entries(extra)) {
+      fixture.componentRef.setInput(name, value);
+    }
     fixture.componentInstance.loggedOut.subscribe(() => loggedOut++);
     fixture.detectChanges();
   }
@@ -35,6 +38,41 @@ describe('AccountMenuComponent', () => {
       show('nora');
 
       expect(trigger().textContent?.trim()).toBe('N');
+    });
+
+    it('shows the chosen glyph instead of the initial', () => {
+      show('nora', { avatar: 'magnifier' });
+
+      expect(trigger().querySelector('svg')).not.toBeNull();
+      expect(trigger().querySelector('.initial')).toBeNull();
+    });
+
+    it('falls back to the initial for no avatar and for an unknown key', () => {
+      show('nora', { avatar: 'not-a-glyph' });
+
+      expect(trigger().querySelector('svg')).toBeNull();
+      expect(trigger().textContent?.trim()).toBe('N');
+    });
+
+    it('takes the initial from the display name when there is one', () => {
+      show('nora', { displayName: 'Zoe Vale' });
+
+      expect(trigger().textContent?.trim()).toBe('Z');
+    });
+
+    it('uses the display name in the accessible name, and the username when the name is empty', () => {
+      show('nora', { displayName: 'Zoe Vale', avatar: 'key' });
+      expect(trigger().getAttribute('aria-label')).toBe('Account menu, Zoe Vale');
+
+      TestBed.resetTestingModule();
+      show('nora', { displayName: '   ' });
+      expect(trigger().getAttribute('aria-label')).toBe('Account menu, nora');
+    });
+
+    it('hides the glyph from screen readers: only the button name is announced', () => {
+      show('nora', { avatar: 'key' });
+
+      expect(trigger().querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
     });
 
     it('has an accessible name with the username, and no aria-haspopup or aria-controls', () => {
@@ -61,7 +99,7 @@ describe('AccountMenuComponent', () => {
       expect(trigger().getAttribute('aria-expanded')).toBe('true');
       expect(items().map((item) => item.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
         'Profile',
-        'Edit profile soon',
+        'Edit profile',
         'Log out',
       ]);
       expect(el().querySelector('a.item')?.getAttribute('href')).toBe('/profile');
@@ -176,17 +214,21 @@ describe('AccountMenuComponent', () => {
       expect(menu()).toBeNull();
     });
 
-    it('Edit profile is plain text: no link, not focusable, marked disabled, with a visible "soon"', () => {
+    it('Edit profile is a real link to /profile/edit, in the Tab order, and closes the menu', () => {
       show();
       openMenu();
 
-      const edit = items()[1];
-      expect(edit.tagName).toBe('SPAN');
-      expect(edit.hasAttribute('href')).toBe(false);
-      expect(edit.hasAttribute('tabindex')).toBe(false);
-      expect(edit.getAttribute('aria-disabled')).toBe('true');
-      expect(edit.textContent).toContain('Edit profile');
-      expect(edit.querySelector('.soon')?.textContent).toContain('soon');
+      const edit = items()[1] as HTMLAnchorElement;
+      expect(edit.tagName).toBe('A');
+      expect(edit.getAttribute('href')).toBe('/profile/edit');
+      expect(edit.textContent?.trim()).toBe('Edit profile');
+      expect(edit.hasAttribute('aria-disabled')).toBe(false);
+      expect(edit.tabIndex).not.toBe(-1);
+      expect(el().querySelector('.soon')).toBeNull();
+
+      edit.click();
+      fixture.detectChanges();
+      expect(menu()).toBeNull();
     });
   });
 

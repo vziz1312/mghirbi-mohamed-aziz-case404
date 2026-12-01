@@ -14,16 +14,20 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs';
+import { initialOf } from '../../core/models/avatar';
+import { AvatarComponent } from '../../shared/components/avatar/avatar.component';
 
 /**
  * The avatar button of the header and the menu it opens (a "disclosure": a button that shows or hides a list).
- * It does not know about AuthService: the parent gives the username and listens to (loggedOut).
+ * It does not know about AuthService: the parent gives the username (and the optional display name and avatar)
+ * and listens to (loggedOut). The button shows the chosen glyph, else the initial; its accessible name uses the
+ * display name when there is one.
  * The menu closes on: Escape (focus goes back to the button), a click outside, a click on an item,
  * a route change, and when the keyboard focus leaves the component.
  */
 @Component({
   selector: 'app-account-menu',
-  imports: [RouterLink],
+  imports: [RouterLink, AvatarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './account-menu.component.html',
   styleUrl: './account-menu.component.scss',
@@ -39,13 +43,20 @@ export class AccountMenuComponent {
   private readonly trigger = viewChild.required<ElementRef<HTMLButtonElement>>('trigger');
 
   readonly username = input.required<string>();
+  /** Optional name chosen on /profile/edit. When set, it is the name shown and spoken instead of the username. */
+  readonly displayName = input<string | null | undefined>(null);
+  /** Key of a preset glyph (see core/models/avatar.ts). Null or unknown = the initial is shown. */
+  readonly avatar = input<string | null | undefined>(null);
   /** Fired when the user chooses "Log out". The parent does the real logout. */
   readonly loggedOut = output<void>();
 
   protected readonly open = signal(false);
 
-  /** First letter of the username, in capitals. Array.from keeps a letter made of two code units whole. */
-  protected readonly initial = computed(() => (Array.from(this.username().trim())[0] ?? '').toUpperCase());
+  /** The name that stands for the user: the display name if there is one, else the username. */
+  protected readonly shownName = computed(() => this.displayName()?.trim() || this.username());
+
+  /** First letter of that name, in capitals. */
+  protected readonly initial = computed(() => initialOf(this.shownName()));
 
   constructor() {
     // The click listener on the document only exists while the menu is open.

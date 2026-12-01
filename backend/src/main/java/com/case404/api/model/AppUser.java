@@ -40,6 +40,14 @@ public class AppUser {
     @Column(nullable = false, updatable = false)
     private Instant createdAt = Instant.now();
 
+    /** Optional name shown instead of the username (max 40). Null = show the username. */
+    @Column(length = 40)
+    private String displayName;
+
+    /** Key of a preset glyph (see AvatarPresets). Null = show the initial. Never a file or a URL. */
+    @Column(length = 20)
+    private String avatar;
+
     public Long getId() { return id; }
     public String getUsername() { return username; }
     public void setUsername(String username) { this.username = username; }
@@ -50,4 +58,8 @@ public class AppUser {
     public Role getRole() { return role; }
     public void setRole(Role role) { this.role = role; }
     public Instant getCreatedAt() { return createdAt; }
+    public String getDisplayName() { return displayName; }
+    public void setDisplayName(String displayName) { this.displayName = displayName; }
+    public String getAvatar() { return avatar; }
+    public void setAvatar(String avatar) { this.avatar = avatar; }
 }
