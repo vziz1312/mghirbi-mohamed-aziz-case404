@@ -39,7 +39,7 @@ class ProfileResponseLeakTest {
     private final ObjectMapper mapper = JsonMapper.builder().findAndAddModules()
             .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS).build();
 
-    private final ProfileResponse sample = new ProfileResponse("nora", 30, 1, 2,
+    private final ProfileResponse sample = new ProfileResponse("nora", null, null, 30, 1, 2,
             List.of(new ProfileResponse.SolvedCase(1L, "The Last Photograph", Difficulty.HARD, 30,
                     Instant.parse("2026-11-12T20:00:00Z"))),
             List.of(new ProfileResponse.ActivityDay(LocalDate.of(2026, 11, 12), 1)));
@@ -58,6 +58,14 @@ class ProfileResponseLeakTest {
     void profile_json_hasExactlyTheDocumentedKeys() throws Exception {
         assertEquals(Set.of("activity", "createdCount", "solved", "solvedCount", "totalPoints", "username"),
                 keysOf(json(sample)));
+    }
+
+    @Test
+    void profile_json_showsDisplayNameAndAvatarOnlyWhenSet() throws Exception {
+        ProfileResponse withBoth = new ProfileResponse("nora", "Nora Vale", "key", 0, 0, 0, List.of(), List.of());
+
+        assertEquals(Set.of("activity", "avatar", "createdCount", "displayName", "solved", "solvedCount",
+                "totalPoints", "username"), keysOf(json(withBoth)));
     }
 
     @Test

@@ -16,6 +16,10 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record ProfileResponse(
         String username,
+        @Schema(description = "Optional name shown instead of the username (left out when none)")
+        String displayName,
+        @Schema(description = "Key of the chosen preset glyph (left out when none: show the initial)")
+        String avatar,
         @Schema(description = "Sum of the points of every solved case (all time)")
         int totalPoints,
         @Schema(description = "Cases solved by this user (all time)")

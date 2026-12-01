@@ -14,9 +14,13 @@ import org.springframework.transaction.annotation.Transactional;
 import com.case404.api.dto.ProfileResponse;
 import com.case404.api.dto.ProfileResponse.ActivityDay;
 import com.case404.api.dto.ProfileResponse.SolvedCase;
+import com.case404.api.dto.UpdateProfileRequest;
+import com.case404.api.dto.UserResponse;
+import com.case404.api.exception.InvalidProfileException;
 import com.case404.api.exception.ResourceNotFoundException;
 import com.case404.api.model.AppUser;
 import com.case404.api.model.Attempt;
+import com.case404.api.model.AvatarPresets;
 import com.case404.api.repository.AttemptRepository;
 import com.case404.api.repository.CaseFileRepository;
 import com.case404.api.repository.UserRepository;
@@ -91,6 +95,30 @@ public class ProfileService {
                 .toList();
 
         int created = (int) caseRepository.countByAuthorUsername(username);
-        return new ProfileResponse(user.getUsername(), totalPoints, solved.size(), created, solved, activity);
+        return new ProfileResponse(user.getUsername(), user.getDisplayName(), user.getAvatar(),
+                totalPoints, solved.size(), created, solved, activity);
+    }
+
+    /**
+     * Sets the display name and the avatar of the logged-in user, and nothing else.
+     * `username` comes from the JWT (never from the body or the path). The method has its own
+     * @Transactional because the class is readOnly. Only these two setters are called: the role,
+     * username, email and password hash can not change here.
+     *  - displayName: trimmed; empty or blank clears it (null). Length and characters are checked by the
+     *    request's Bean Validation, so what is stored is always at most 40 characters.
+     *  - avatar: must be a key of AvatarPresets, or null (= use the initial).
+     */
+    @Transactional
+    public UserResponse updateProfile(String username, UpdateProfileRequest request) {
+        if (request.avatar() != null && !AvatarPresets.isValid(request.avatar())) {
+            throw new InvalidProfileException("avatar", "Unknown avatar");
+        }
+        AppUser user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResourceNotFoundException("User " + username + " not found"));
+
+        String name = request.displayName() == null ? "" : request.displayName().strip();
+        user.setDisplayName(name.isEmpty() ? null : name);
+        user.setAvatar(request.avatar());
+        return UserResponse.from(userRepository.save(user));
     }
 }
