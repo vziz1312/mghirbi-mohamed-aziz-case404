@@ -11,19 +11,26 @@ describe('HeaderComponent', () => {
   let fixture: ComponentFixture<HeaderComponent>;
   let router: Router;
   let logouts: number;
+  const loggedIn = signal(false);
+  const currentUser = signal<User | null>(null);
   const el = () => fixture.nativeElement as HTMLElement;
-  const account = () => el().querySelector('a.user') as HTMLAnchorElement | null;
+  const menu = () => el().querySelector('app-account-menu');
+  const avatar = () => el().querySelector('app-account-menu button.avatar') as HTMLButtonElement | null;
+  const signIn = () => el().querySelector('a.signin');
 
-  function show(loggedIn: boolean) {
+  /** token = is there a stored token; user = the user the /me call returned (null while it is pending). */
+  function show(token: boolean, loadedUser: User | null = token ? user : null) {
     logouts = 0;
+    loggedIn.set(token);
+    currentUser.set(loadedUser);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: 'profile', children: [] }, { path: 'login', children: [] }]),
         {
           provide: AuthService,
           useValue: {
-            isLoggedIn: signal(loggedIn),
-            currentUser: signal<User | null>(loggedIn ? user : null),
+            isLoggedIn: loggedIn,
+            currentUser,
             logout: () => logouts++,
           },
         },
@@ -34,37 +41,48 @@ describe('HeaderComponent', () => {
     fixture.detectChanges();
   }
 
-  it('shows a Sign in link and no account link when logged out', () => {
+  it('shows only a Sign in link when logged out', () => {
     show(false);
 
-    expect(el().querySelector('a.signin')).not.toBeNull();
-    expect(account()).toBeNull();
+    expect(signIn()).not.toBeNull();
+    expect(menu()).toBeNull();
+    expect(el().querySelector('.end button')).toBeNull();
   });
 
-  it('shows the username as a link to /profile when logged in', () => {
+  it('shows the avatar with the first letter of the username when logged in, and no Sign in link', () => {
     show(true);
 
-    expect(account()?.getAttribute('href')).toBe('/profile');
-    expect(account()?.textContent).toContain('inspector_nova');
-    expect(el().querySelector('a.signin')).toBeNull();
+    expect(avatar()?.textContent?.trim()).toBe('I');
+    expect(avatar()?.getAttribute('aria-label')).toBe('Account menu, inspector_nova');
+    expect(signIn()).toBeNull();
   });
 
-  it('tells screen readers that the link leads to the account', () => {
-    show(true);
+  it('shows neither Sign in nor the avatar while the user is still loading after a reload', () => {
+    show(true, null);
 
-    expect(account()?.querySelector('.visually-hidden')?.textContent).toContain('your account');
+    expect(signIn()).toBeNull();
+    expect(menu()).toBeNull();
   });
 
-  it('marks the link as the current page on /profile, and not elsewhere', async () => {
-    show(true);
-    expect(account()?.getAttribute('aria-current')).toBeNull();
+  it('shows the avatar as soon as the user arrives, without ever showing Sign in', () => {
+    show(true, null);
 
-    await router.navigateByUrl('/profile');
-    await fixture.whenStable();
+    currentUser.set(user);
     fixture.detectChanges();
 
-    expect(account()?.getAttribute('aria-current')).toBe('page');
-    expect(account()?.classList.contains('active')).toBe(true);
+    expect(avatar()?.textContent?.trim()).toBe('I');
+    expect(signIn()).toBeNull();
+  });
+
+  it('goes back to Sign in after the logout empties the token and the user', () => {
+    show(true);
+
+    loggedIn.set(false);
+    currentUser.set(null);
+    fixture.detectChanges();
+
+    expect(signIn()).not.toBeNull();
+    expect(menu()).toBeNull();
   });
 
   it('still has the main menu links', () => {
@@ -74,10 +92,12 @@ describe('HeaderComponent', () => {
     expect(links).toEqual(['/dashboard', '/cases']);
   });
 
-  it('logs out and goes to /login with the Log out button', async () => {
+  it('logs out and goes to /login with the Log out item of the menu', async () => {
     show(true);
 
-    (el().querySelector('.account button') as HTMLButtonElement).click();
+    (avatar() as HTMLButtonElement).click();
+    fixture.detectChanges();
+    (el().querySelector('app-account-menu ul.menu button') as HTMLButtonElement).click();
     await fixture.whenStable();
 
     expect(logouts).toBe(1);

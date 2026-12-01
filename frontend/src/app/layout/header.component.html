@@ -10,14 +10,11 @@
     <div class="end">
       <span class="date label">{{ today | date: 'dd MMM yyyy' }}</span>
 
-      @if (auth.isLoggedIn()) {
-        <div class="account">
-          <a class="user" routerLink="/profile" routerLinkActive="active" ariaCurrentWhenActive="page">
-            {{ auth.currentUser()?.username }}<span class="visually-hidden"> (your account)</span>
-          </a>
-          <button type="button" class="btn small" (click)="logout()">Log out</button>
-        </div>
-      } @else {
+      <!-- Three cases: user known = avatar menu; no token = Sign in; token but user not loaded yet
+           (the /me call is pending after a reload) = nothing, so "Sign in" does not flash. -->
+      @if (auth.currentUser(); as user) {
+        <app-account-menu [username]="user.username" (loggedOut)="logout()" />
+      } @else if (!auth.isLoggedIn()) {
         <a class="signin" routerLink="/login" routerLinkActive="active">Sign in</a>
       }
     </div>
