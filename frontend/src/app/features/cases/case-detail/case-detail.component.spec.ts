@@ -156,14 +156,12 @@ describe('CaseDetailComponent', () => {
     http.expectNone(() => true);
   });
 
-  it('shows the empty messages and disables Start when there are no suspects and no evidence', async () => {
-    const { harness, el, text } = await open();
-    answerAll(harness, { suspects: [], evidence: [] });
+  it('shows the empty messages when there are no suspects and no evidence', async () => {
+    const { harness, text } = await open();
+    answerAll(harness, { case: { ...caseFile, playable: false }, suspects: [], evidence: [] });
 
     expect(text()).toContain('No suspect on file yet.');
     expect(text()).toContain('No evidence logged yet.');
-    expect((el.querySelector('button.primary') as HTMLButtonElement).disabled).toBe(true);
-    expect(el.querySelector('a[href$="/investigate"]')).toBeNull();
   });
 
   it('a failing suspects list only breaks its own section, with its own retry', async () => {
@@ -243,6 +241,59 @@ describe('CaseDetailComponent', () => {
     const start = el.querySelector('a.btn.primary') as HTMLAnchorElement;
     expect(start.textContent).toContain('Start investigation');
     expect(start.getAttribute('href')).toBe('/cases/1/investigate');
+  });
+
+  // ---------- draft (a case that is not playable yet) ----------
+
+  const draft: CaseFile = { ...caseFile, playable: false, authorUsername: 'holmes' };
+
+  it('a playable case has no Draft tag and an enabled Start link', async () => {
+    const { harness, el } = await open();
+    answerAll(harness);
+
+    expect(el.querySelector('app-draft-tag')).toBeNull();
+    expect(el.querySelector('button.primary')).toBeNull();
+    expect(el.querySelector('a[href$="/investigate"]')).not.toBeNull();
+    expect(el.querySelector('.hint#draft-hint')).toBeNull();
+  });
+
+  it('a draft shows the Draft tag in the header tags', async () => {
+    const { harness, el } = await open({ user: user('watson') });
+    answerAll(harness, { case: draft, status });
+
+    expect(el.querySelector('.head .tags app-draft-tag')?.textContent).toContain('Draft');
+  });
+
+  it('a draft disables Start, with no link to /investigate', async () => {
+    const { harness, el } = await open({ user: user('watson') });
+    answerAll(harness, { case: draft, status });
+
+    const button = el.querySelector('button.primary') as HTMLButtonElement;
+    expect(button.textContent).toContain('Start investigation');
+    expect(button.disabled).toBe(true);
+    expect(button.getAttribute('aria-describedby')).toBe('draft-hint');
+    expect(el.querySelector('a[href$="/investigate"]')).toBeNull();
+  });
+
+  it('a draft tells the author to finish the solution in Manage this case', async () => {
+    const { harness, el } = await open({ user: user('holmes') });
+    answerAll(harness, { case: draft, status });
+
+    expect(el.querySelector('#draft-hint')?.textContent?.trim()).toBe('Draft: finish the solution in Manage this case');
+  });
+
+  it('a draft tells an ADMIN the same as the author (canManage)', async () => {
+    const { harness, el } = await open({ user: user('root', 'ADMIN') });
+    answerAll(harness, { case: draft, status });
+
+    expect(el.querySelector('#draft-hint')?.textContent?.trim()).toBe('Draft: finish the solution in Manage this case');
+  });
+
+  it('a draft tells other users that the author has not finished it', async () => {
+    const { harness, el } = await open({ user: user('watson') });
+    answerAll(harness, { case: draft, status });
+
+    expect(el.querySelector('#draft-hint')?.textContent?.trim()).toBe('Draft: the author has not finished this case yet');
   });
 
   it('states that the culprit is never sent to the browser', async () => {

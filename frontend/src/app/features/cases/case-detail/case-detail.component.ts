@@ -14,6 +14,7 @@ import { SuspectService } from '../../../core/services/suspect.service';
 import { toLoadFailure } from '../../../core/utils/api-error';
 import { LOADING, LoadState, failed, ready } from '../../../core/utils/load-state';
 import { DifficultyTagComponent } from '../../../shared/components/difficulty-tag/difficulty-tag.component';
+import { DraftTagComponent } from '../../../shared/components/draft-tag/draft-tag.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { CaseRefPipe } from '../../../shared/pipes/case-ref.pipe';
 import { ProgressPanelComponent } from '../progress-panel/progress-panel.component';
@@ -32,6 +33,7 @@ import { ProgressPanelComponent } from '../progress-panel/progress-panel.compone
     CaseRefPipe,
     StatusBadgeComponent,
     DifficultyTagComponent,
+    DraftTagComponent,
     ProgressPanelComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -72,15 +74,6 @@ export class CaseDetailComponent {
   protected readonly canManage = computed(() => {
     const state = this.caseState();
     return state.status === 'ready' && this.auth.canModify(state.data);
-  });
-
-  /** False only once we know the case has no suspect or no evidence to look at. */
-  protected readonly hasMaterial = computed(() => {
-    const suspects = this.suspectsState();
-    const evidence = this.evidenceState();
-    const noSuspects = suspects.status === 'ready' && suspects.data.length === 0;
-    const noEvidence = evidence.status === 'ready' && evidence.data.length === 0;
-    return !noSuspects && !noEvidence;
   });
 
   constructor() {

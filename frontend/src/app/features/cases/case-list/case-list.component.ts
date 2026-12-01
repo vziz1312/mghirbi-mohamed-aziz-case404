@@ -4,13 +4,14 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { CASE_STATUSES, CaseStatus } from '../../../core/models/case-file.model';
 import { CaseService } from '../../../core/services/case.service';
+import { DraftTagComponent } from '../../../shared/components/draft-tag/draft-tag.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { CaseRefPipe } from '../../../shared/pipes/case-ref.pipe';
 import { StatusLabelPipe } from '../../../shared/pipes/status-label.pipe';
 
 @Component({
   selector: 'app-case-list',
-  imports: [RouterLink, FormsModule, DatePipe, TitleCasePipe, CaseRefPipe, StatusLabelPipe, StatusBadgeComponent],
+  imports: [RouterLink, FormsModule, DatePipe, TitleCasePipe, CaseRefPipe, StatusLabelPipe, StatusBadgeComponent, DraftTagComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './case-list.component.html',
   styleUrl: './case-list.component.scss',

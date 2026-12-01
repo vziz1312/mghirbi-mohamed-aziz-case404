@@ -86,6 +86,18 @@ describe('CreatedListComponent', () => {
     expect(rows()[0].querySelector('.meta')?.textContent).not.toContain('1 suspects');
   });
 
+  it('shows a Draft tag on a case that is not playable', () => {
+    show(ready([made({ playable: false })]));
+
+    expect(rows()[0].querySelector('app-draft-tag')?.textContent).toContain('Draft');
+  });
+
+  it('shows no Draft tag on a playable case', () => {
+    show(ready([made({ playable: true })]));
+
+    expect(el().querySelector('app-draft-tag')).toBeNull();
+  });
+
   it('keeps the order it was given', () => {
     show(ready([made({ id: 9, title: 'Second' }), made({ id: 2, title: 'First' })]));
 
