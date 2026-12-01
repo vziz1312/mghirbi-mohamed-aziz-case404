@@ -1,5 +1,7 @@
 import { authGuard } from './core/guards/auth.guard';
 import { routes } from './app.routes';
+import { DashboardComponent } from './features/dashboard/dashboard.component';
+import { LandingComponent } from './features/landing/landing.component';
 
 describe('routes', () => {
   it("'' is the landing page (lazy, public, not a redirect) and it comes before the '**' wildcard", () => {
@@ -11,6 +13,13 @@ describe('routes', () => {
     expect(landing?.canActivate).toBeUndefined();
     expect(landing?.loadComponent).toBeTypeOf('function');
     expect(routes.indexOf(landing!)).toBeLessThan(routes.findIndex((r) => r.path === '**'));
+  });
+
+  it("'' really loads LandingComponent, and /dashboard still loads DashboardComponent", async () => {
+    const component = (path: string) => routes.find((r) => r.path === path)?.loadComponent?.();
+
+    expect(await component('')).toBe(LandingComponent);
+    expect(await component('dashboard')).toBe(DashboardComponent);
   });
 
   it('/dashboard is still its own public, lazy page', () => {
