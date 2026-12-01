@@ -1,0 +1,118 @@
+:host { display: block; margin-top: 3rem; }
+
+.lede {
+  max-width: 64ch;
+  margin: 0 0 1.5rem;
+  color: var(--paper-dim);
+}
+
+/* The rubber stamp: it only appears when nothing is missing any more. */
+.stamp {
+  display: inline-block;
+  padding: 0.2rem 0.7rem;
+  border: 2px solid var(--moss);
+  border-radius: var(--radius);
+  color: var(--moss);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  transform: rotate(-3deg);
+}
+
+/* What is missing, typed like a checklist on a case file. */
+.todo {
+  max-width: 52rem;
+  margin: 0 0 2rem;
+  padding: 1rem 1.25rem;
+  border: 1px dashed var(--line-strong);
+  background: var(--ink-2);
+
+  ul { margin: 0.6rem 0 0; padding: 0; list-style: none; }
+
+  li {
+    padding: 0.2rem 0;
+    font-family: var(--font-mono);
+    font-size: 0.88rem;
+
+    &::before {
+      content: '[ ] ';
+      white-space: pre;
+      color: var(--brass);
+    }
+  }
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+  max-width: 52rem;
+}
+
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  width: 100%;
+  margin-bottom: 0.5rem;
+  padding: 0 0 0.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.req { color: var(--stamp); }
+
+.hint {
+  margin: 0 0 0.5rem;
+  font-size: 0.82rem;
+  color: var(--paper-faint);
+}
+
+.error {
+  margin: 0.5rem 0 0;
+  font-size: 0.82rem;
+  color: var(--stamp);
+}
+
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+
+  &:hover { color: var(--brass); }
+}
+
+/* The global input style stretches every input to full width and 3rem high: undo it for these. */
+input[type='checkbox'] {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0.2rem 0 0;
+  padding: 0;
+  accent-color: var(--brass);
+  cursor: inherit;
+}
+
+.choice-text .code {
+  margin-right: 0.4rem;
+  color: var(--brass);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.saved {
+  font-size: 0.85rem;
+  letter-spacing: 0.06em;
+  color: var(--moss);
+}

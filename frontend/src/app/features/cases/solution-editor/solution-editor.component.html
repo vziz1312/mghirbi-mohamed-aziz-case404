@@ -1,0 +1,78 @@
+<section class="solution" aria-labelledby="solution-title">
+  <div class="section-head">
+    <h2 id="solution-title">Solution</h2>
+    @if (playable()) {
+      <span class="stamp mono" role="status">Playable</span>
+    }
+  </div>
+  <p class="lede">
+    Only you and the admins can read this. A player sees the explanation only after a correct accusation.
+  </p>
+
+  @if (loading()) {
+    <p class="muted" role="status">Opening the solution file…</p>
+  } @else {
+    @if (error(); as message) {
+      <p class="notice error" role="alert">{{ message }}</p>
+    }
+
+    @if (draft()) {
+      @if (!playable()) {
+        <div class="todo">
+          <p class="label">Before players can accuse</p>
+          <ul>
+            @for (item of missing(); track item) {
+              <li>{{ item }}</li>
+            }
+          </ul>
+        </div>
+      }
+
+      @if (!hasMaterial()) {
+        <p class="muted">Add at least one suspect and one evidence item, then come back to write the solution.</p>
+      } @else {
+        <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+          <app-form-field label="Culprit" [control]="form.controls.culpritSuspectId" hint="The suspect who did it.">
+            <select formControlName="culpritSuspectId">
+              <option [ngValue]="null" disabled>Choose a suspect</option>
+              @for (s of suspects(); track s.id) {
+                <option [ngValue]="s.id">{{ s.name }} · {{ s.role }}</option>
+              }
+            </select>
+          </app-form-field>
+
+          <fieldset>
+            <legend class="label">Key evidence <span class="req">*</span></legend>
+            <p class="hint">Players must tick exactly these items to be right: no more, no fewer.</p>
+            @for (e of evidence(); track e.id) {
+              <label class="choice">
+                <input type="checkbox" [checked]="ticked().includes(e.id)" (change)="toggle(e.id)" />
+                <span class="choice-text"><span class="code mono">{{ e.code }}</span> {{ e.name }}</span>
+              </label>
+            }
+            @if (form.controls.keyEvidenceIds.touched && form.controls.keyEvidenceIds.invalid) {
+              <p class="error" role="alert">Choose at least one key evidence item.</p>
+            }
+          </fieldset>
+
+          <app-form-field
+            label="Explanation"
+            [control]="form.controls.explanation"
+            hint="Why the culprit did it, and how the key evidence proves it. Up to 4000 characters."
+          >
+            <textarea formControlName="explanation" rows="8"></textarea>
+          </app-form-field>
+
+          <div class="actions">
+            <button type="submit" class="btn primary" [disabled]="saving()">
+              {{ saving() ? 'Saving…' : 'Save solution' }}
+            </button>
+            @if (justSaved()) {
+              <span class="saved mono" role="status">Solution saved.</span>
+            }
+          </div>
+        </form>
+      }
+    }
+  }
+</section>

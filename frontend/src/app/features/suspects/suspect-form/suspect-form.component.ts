@@ -52,7 +52,9 @@ export class SuspectFormComponent {
             age: s.age,
             connection: s.connection ?? '',
             description: s.description ?? '',
-            statement: s.statement ?? '',
+            // One line per row: the rows are the truth (case 001 keeps its sentences). A suspect that has
+            // text but no rows yet (made before rows existed) falls back to its text.
+            statement: s.statements.length > 0 ? s.statements.map((x) => x.text).join('\n') : (s.statement ?? ''),
           });
         },
         error: (err) => this.error.set(apiErrorMessage(err)),
@@ -77,7 +79,8 @@ export class SuspectFormComponent {
       age: value.age,
       connection: value.connection || null,
       description: value.description || null,
-      statement: value.statement || null,
+      // Sent as typed: '' clears the testimony, so it must not become null (null means "leave it alone")
+      statement: value.statement,
     };
 
     const request =

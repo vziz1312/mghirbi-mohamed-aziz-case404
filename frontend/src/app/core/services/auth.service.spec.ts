@@ -101,4 +101,110 @@ describe('AuthService', () => {
     expect(service.isLoggedIn()).toBe(false);
     expect(localStorage.getItem('case404.token')).toBeNull();
   });
+
+  // ---- restoring: true while a stored token's /me call is pending ----
+
+  it('restoring is false when there is no stored token: there is nothing to wait for', () => {
+    const service = createService();
+
+    expect(service.restoring()).toBe(false);
+  });
+
+  it('restoring is true right after a reload, until /me answers', () => {
+    localStorage.setItem('case404.token', 'jwt-token');
+    const service = createService();
+
+    expect(service.restoring()).toBe(true);
+    expect(service.currentUser()).toBeNull();   // the token is there but the user is not known yet
+    http.expectOne('/api/auth/me').flush(holmes);
+  });
+
+  it('restoring becomes false when /me succeeds', () => {
+    localStorage.setItem('case404.token', 'jwt-token');
+    const service = createService();
+
+    http.expectOne('/api/auth/me').flush(holmes);
+
+    expect(service.restoring()).toBe(false);
+    expect(service.currentUser()?.username).toBe('holmes');
+  });
+
+  it('restoring becomes false when /me fails with a 401, and the user is logged out', () => {
+    localStorage.setItem('case404.token', 'old-token');
+    const service = createService();
+
+    http.expectOne('/api/auth/me').flush({ detail: 'expired' }, { status: 401, statusText: 'Unauthorized' });
+
+    expect(service.restoring()).toBe(false);
+    expect(service.isLoggedIn()).toBe(false);
+  });
+
+  it('restoring becomes false when /me fails because the API is unreachable, and the token is kept', () => {
+    localStorage.setItem('case404.token', 'jwt-token');
+    const service = createService();
+
+    http.expectOne('/api/auth/me').error(new ProgressEvent('error'));   // status 0: no answer at all
+
+    expect(service.restoring()).toBe(false);   // a guard must not wait forever for a dead server
+    expect(service.isLoggedIn()).toBe(true);
+    expect(service.currentUser()).toBeNull();
+    expect(localStorage.getItem('case404.token')).toBe('jwt-token');
+  });
+
+  it('restoring becomes false when /me fails with a 500, and the token is kept', () => {
+    localStorage.setItem('case404.token', 'jwt-token');
+    const service = createService();
+
+    http.expectOne('/api/auth/me').flush({ detail: 'boom' }, { status: 500, statusText: 'Server Error' });
+
+    expect(service.restoring()).toBe(false);
+    expect(localStorage.getItem('case404.token')).toBe('jwt-token');
+  });
+
+  // ---- canModify: the author or an ADMIN ----
+
+  const admin: User = { ...holmes, id: 2, username: 'root', role: 'ADMIN' };
+
+  function loginAs(user: User): AuthService {
+    const service = createService();
+    service.login({ username: user.username, password: 'elementary-1887' }).subscribe();
+    http.expectOne('/api/auth/login').flush({ ...loginAnswer, user });
+    return service;
+  }
+
+  it('canModify is true for the author of the case', () => {
+    expect(loginAs(holmes).canModify({ authorUsername: 'holmes' })).toBe(true);
+  });
+
+  it('canModify is false for a user who is not the author', () => {
+    expect(loginAs(holmes).canModify({ authorUsername: 'watson' })).toBe(false);
+  });
+
+  it('canModify is true for an ADMIN, even on the case of another author', () => {
+    expect(loginAs(admin).canModify({ authorUsername: 'watson' })).toBe(true);
+  });
+
+  it('a case with no author is ADMIN-only: false for a user, true for an ADMIN', () => {
+    expect(loginAs(holmes).canModify({ authorUsername: null })).toBe(false);
+  });
+
+  it('canModify is true for an ADMIN on a case with no author', () => {
+    expect(loginAs(admin).canModify({ authorUsername: null })).toBe(true);
+  });
+
+  it('canModify is false when nobody is logged in', () => {
+    const service = createService();
+
+    expect(service.canModify({ authorUsername: 'holmes' })).toBe(false);
+    expect(service.canModify({ authorUsername: null })).toBe(false);
+  });
+
+  it('canModify follows the user: it is false until /me answers after a reload, then true for the author', () => {
+    localStorage.setItem('case404.token', 'jwt-token');
+    const service = createService();
+
+    expect(service.canModify({ authorUsername: 'holmes' })).toBe(false);   // user not restored yet
+    http.expectOne('/api/auth/me').flush(holmes);
+    expect(service.canModify({ authorUsername: 'holmes' })).toBe(true);
+  });
 });

@@ -27,7 +27,7 @@ const caseFile: CaseFile = {
   description: null,
   suspectCount: 1,
   evidenceCount: 1,
-  authorUsername: null,
+  authorUsername: null, playable: true,
 };
 
 const suspects: Suspect[] = [

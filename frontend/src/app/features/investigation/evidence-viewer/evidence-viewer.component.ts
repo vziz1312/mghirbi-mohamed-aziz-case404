@@ -19,4 +19,10 @@ export class EvidenceViewerComponent {
 
   /** The typed content, or null when it cannot be displayed. */
   protected readonly view = computed(() => readEvidenceContent(this.evidence()));
+
+  /**
+   * Evidence written in the app has no type and no content, only a description and a forensic note.
+   * It is not broken: the page shows what the author wrote instead of an error message.
+   */
+  protected readonly plain = computed(() => this.evidence().type === null && this.evidence().content === null);
 }

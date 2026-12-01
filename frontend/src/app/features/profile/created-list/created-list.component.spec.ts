@@ -7,7 +7,7 @@ import { CreatedListComponent } from './created-list.component';
 const made = (overrides: Partial<CaseFile> = {}): CaseFile => ({
   id: 4, code: '004', title: 'Salt on the Windowsill', category: 'Disappearance', difficulty: 'MEDIUM', status: 'OPEN',
   location: 'Sfax', incidentDate: '2026-09-12', victimName: 'Paul Girard', description: null,
-  suspectCount: 5, evidenceCount: 6, authorUsername: 'nora', ...overrides,
+  suspectCount: 5, evidenceCount: 6, authorUsername: 'nora', playable: true, ...overrides,
 });
 
 describe('CreatedListComponent', () => {

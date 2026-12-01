@@ -20,7 +20,12 @@ export interface CaseFile {
   evidenceCount: number;
   /** Username of the author, or null for the cases written by the CASE/404 team. */
   authorUsername: string | null;
+  /**
+   * True when players can accuse: the case has a solution, at least 2 suspects and 2 evidence items.
+   * Computed by the server (PlayableRule). A case that is not playable is a "draft".
+   */
+  playable: boolean;
 }
 
 /** What we send to create or update a case. The author is never sent: the server takes it from the token. */
-export type CaseInput = Omit<CaseFile, 'id' | 'suspectCount' | 'evidenceCount' | 'authorUsername'>;
+export type CaseInput = Omit<CaseFile, 'id' | 'suspectCount' | 'evidenceCount' | 'authorUsername' | 'playable'>;

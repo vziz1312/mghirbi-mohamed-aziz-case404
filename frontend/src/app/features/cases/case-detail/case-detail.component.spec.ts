@@ -28,7 +28,7 @@ const caseFile: CaseFile = {
   description: 'A photographer is found dead in his darkroom.',
   suspectCount: 2,
   evidenceCount: 2,
-  authorUsername: null,
+  authorUsername: null, playable: true,
 };
 
 const suspects: Suspect[] = [
@@ -71,12 +71,17 @@ describe('CaseDetailComponent', () => {
   async function open(options: { user?: User | null; url?: string } = {}) {
     const currentUser = signal<User | null>(options.user ?? null);
     const isLoggedIn = signal(options.user != null);
+    // Same rule as AuthService.canModify (tested in auth.service.spec.ts): the author or an ADMIN
+    const canModify = (c: { authorUsername: string | null }) => {
+      const u = currentUser();
+      return u !== null && (u.role === 'ADMIN' || (c.authorUsername !== null && c.authorUsername === u.username));
+    };
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: 'cases/:id', component: CaseDetailComponent }]),
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: AuthService, useValue: { currentUser, isLoggedIn } },
+        { provide: AuthService, useValue: { currentUser, isLoggedIn, canModify } },
       ],
     });
     http = TestBed.inject(HttpTestingController);
