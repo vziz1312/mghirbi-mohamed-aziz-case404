@@ -181,7 +181,7 @@ describe('InvestigationComponent (case board)', () => {
     expect(statementPins()[0].getAttribute('aria-pressed')).toBe('true');
     expect(statementPins()[1].getAttribute('aria-pressed')).toBe('false');
     expect(status$()).toBe('Pinned: Claire Dubois: "I was home.".');
-    expect(saved().pins).toEqual([{ kind: 'statement', id: 1, note: '' }]);
+    expect(saved().pins).toMatchObject([{ kind: 'statement', id: 1, note: '' }]);
   });
 
   it('Pin on an evidence row works the same way', async () => {

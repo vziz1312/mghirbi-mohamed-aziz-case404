@@ -17,6 +17,13 @@ export interface PinRef {
 export interface Pin extends PinRef {
   /** The player's own words, plain text, at most MAX_NOTE_LENGTH characters. */
   note: string;
+  /**
+   * Where the note sits on the board wall, 0 to 100: the SHARE OF THE FREE TRAVEL, not of the whole board.
+   * 0 is the left (top) edge and 100 is the right (bottom) edge with the note fully inside, so a note can
+   * never leave the board whatever the width is. Clamping is just "between 0 and 100".
+   */
+  x: number;
+  y: number;
 }
 
 /** A line between two pins. It has no direction: a-b and b-a are the same connection. */
@@ -27,12 +34,14 @@ export interface BoardLink {
 
 export interface BoardData {
   /** Lets a later version of the app recognise (and ignore) what an older one saved. */
-  version: 1;
+  version: typeof BOARD_VERSION;
   pins: Pin[];
   links: BoardLink[];
 }
 
-export const BOARD_VERSION = 1;
+/** Version 2 added the position of each pin. Version 1 boards are still read (see parseBoard). */
+export const BOARD_VERSION = 2;
+export const LEGACY_BOARD_VERSION = 1;
 export const MAX_PINS = 60;
 export const MAX_LINKS = 100;
 export const MAX_NOTE_LENGTH = 280;

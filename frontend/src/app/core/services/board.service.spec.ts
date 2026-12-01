@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { KnownIds, MAX_LINKS, MAX_NOTE_LENGTH, MAX_PINS } from '../models/board.model';
+import { Position, defaultSlot } from '../utils/board-layout';
 import { boardKey } from '../utils/board-storage';
 import { BoardService } from './board.service';
 
@@ -50,7 +51,7 @@ describe('BoardService', () => {
     service.open('nora', 7, known);
 
     expect(service.isOpen()).toBe(true);
-    expect(service.pins()).toEqual([{ ...S(30), note: 'n' }, { ...E(10), note: '' }]);
+    expect(service.pins()).toMatchObject([{ ...S(30), note: 'n' }, { ...E(10), note: '' }]);
     expect(service.links()).toEqual([{ a: S(30), b: E(10) }]);
     expect(write).not.toHaveBeenCalled();
   });
@@ -63,7 +64,7 @@ describe('BoardService', () => {
 
     service.open('nora', 7, known);
 
-    expect(service.pins()).toEqual([{ ...S(30), note: '' }]);
+    expect(service.pins()).toMatchObject([{ ...S(30), note: '' }]);
     expect(service.links()).toEqual([]);
   });
 
@@ -74,7 +75,7 @@ describe('BoardService', () => {
     expect(service.pins()).toEqual([]);
     service.pin(S(30));
 
-    expect(savedBoard(KEY).pins).toEqual([{ ...S(30), note: '' }]);
+    expect(savedBoard(KEY).pins).toMatchObject([{ ...S(30), note: '' }]);
   });
 
   // ---------- pin / unpin ----------
@@ -85,7 +86,7 @@ describe('BoardService', () => {
     expect(service.pin(S(30))).toBe('pinned');
     expect(service.pin(E(10))).toBe('pinned');
 
-    expect(service.pins()).toEqual([{ ...S(30), note: '' }, { ...E(10), note: '' }]);
+    expect(service.pins()).toMatchObject([{ ...S(30), note: '' }, { ...E(10), note: '' }]);
     expect(service.isPinned(S(30))).toBe(true);
     expect(service.pinnedStatementIds()).toEqual(new Set([30]));
     expect(service.pinnedEvidenceIds()).toEqual(new Set([10]));
@@ -138,8 +139,8 @@ describe('BoardService', () => {
 
     expect(service.unpin(S(30))).toBe(true);
 
-    expect(service.pins()).toEqual([{ ...S(31), note: '' }]);
-    expect(savedBoard(KEY).pins).toEqual([{ ...S(31), note: '' }]);
+    expect(service.pins()).toMatchObject([{ ...S(31), note: '' }]);
+    expect(savedBoard(KEY).pins).toMatchObject([{ ...S(31), note: '' }]);
   });
 
   it('unpin() of something that is not pinned does nothing', () => {
@@ -168,6 +169,170 @@ describe('BoardService', () => {
     expect(service.toggle(S(30))).toBe('unpinned');
 
     expect(service.pins()).toEqual([]);
+  });
+
+  // ---------- positions ----------
+
+  it('a new pin goes on the next free place of the grid, and the place is saved', () => {
+    service.open('nora', 7, known);
+
+    service.pin(S(30));
+    service.pin(E(10));
+
+    expect(service.pins().map(({ x, y }) => ({ x, y }))).toEqual([defaultSlot(0), defaultSlot(1)]);
+    expect(savedBoard(KEY).version).toBe(2);
+    expect(savedBoard(KEY).pins.map(({ x, y }: Position) => ({ x, y }))).toEqual([defaultSlot(0), defaultSlot(1)]);
+  });
+
+  it('a new pin does not land on a note that was dragged onto the first place', () => {
+    service.open('nora', 7, known);
+    service.pin(S(30));
+    service.move(S(30), 4, 4);
+
+    service.pin(S(31));
+
+    expect(service.pins()[1]).toMatchObject(defaultSlot(1));
+  });
+
+  it('unpinning leaves the other notes where they are', () => {
+    service.open('nora', 7, known);
+    service.pin(S(30));
+    service.pin(S(31));
+    service.pin(E(10));
+    service.move(S(31), 61.5, 12.5);
+
+    service.unpin(S(30));
+
+    expect(service.pins()).toMatchObject([{ ...S(31), x: 61.5, y: 12.5 }, { ...E(10), ...defaultSlot(2) }]);
+  });
+
+  it('move() puts a pinned note at the position and saves it', () => {
+    service.open('nora', 7, known);
+    service.pin(S(30));
+
+    expect(service.move(S(30), 40.5, 72)).toBe(true);
+
+    expect(service.pins()[0]).toMatchObject({ x: 40.5, y: 72 });
+    expect(savedBoard(KEY).pins[0]).toMatchObject({ x: 40.5, y: 72 });
+  });
+
+  it('move() only changes the note it was asked to move, and keeps its note text', () => {
+    service.open('nora', 7, known);
+    service.pin(S(30));
+    service.pin(E(10));
+    service.setNote(S(30), 'keep me');
+
+    service.move(S(30), 50, 50);
+
+    expect(service.pins()[0]).toEqual({ ...S(30), note: 'keep me', x: 50, y: 50 });
+    expect(service.pins()[1]).toMatchObject(defaultSlot(1));
+  });
+
+  it.each([
+    ['too far left and up', -10, -0.5, 0, 0],
+    ['too far right and down', 130, 100.4, 100, 100],
+    ['far outside', -1e9, 1e9, 0, 100],
+  ])('move() clamps a note that is %s inside the board', (_name, x, y, expectedX, expectedY) => {
+    service.open('nora', 7, known);
+    service.pin(S(30));
+
+    expect(service.move(S(30), x, y)).toBe(true);
+
+    expect(service.pins()[0]).toMatchObject({ x: expectedX, y: expectedY });
+    expect(savedBoard(KEY).pins[0]).toMatchObject({ x: expectedX, y: expectedY });
+  });
+
+  it('move() rounds to one decimal, so the saved board stays small', () => {
+    service.open('nora', 7, known);
+    service.pin(S(30));
+
+    service.move(S(30), 12.3456, 78.9012);
+
+    expect(service.pins()[0]).toMatchObject({ x: 12.3, y: 78.9 });
+  });
+
+  it.each([NaN, Infinity, -Infinity])('move() refuses %s and changes nothing', (bad) => {
+    service.open('nora', 7, known);
+    service.pin(S(30));
+    const write = vi.spyOn(Storage.prototype, 'setItem');
+
+    expect(service.move(S(30), bad, 10)).toBe(false);
+    expect(service.move(S(30), 10, bad)).toBe(false);
+
+    expect(service.pins()[0]).toMatchObject(defaultSlot(0));
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it('move() of something that is not pinned, or on a closed board, does nothing', () => {
+    expect(service.move(S(30), 5, 5)).toBe(false);   // closed
+    service.open('nora', 7, known);
+
+    expect(service.move(S(30), 5, 5)).toBe(false);   // open, not pinned
+    expect(localStorage.length).toBe(0);
+  });
+
+  it('move() to the place where the note already is saves nothing', () => {
+    service.open('nora', 7, known);
+    service.pin(S(30));
+    const write = vi.spyOn(Storage.prototype, 'setItem');
+
+    expect(service.move(S(30), defaultSlot(0).x, defaultSlot(0).y)).toBe(true);
+
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it('one move is one save', () => {
+    service.open('nora', 7, known);
+    service.pin(S(30));
+    const write = vi.spyOn(Storage.prototype, 'setItem');
+
+    service.move(S(30), 70, 70);
+
+    expect(write).toHaveBeenCalledTimes(1);
+  });
+
+  it('a moved note keeps its place after close() and open()', () => {
+    service.open('nora', 7, known);
+    service.pin(S(30));
+    service.pin(E(10));
+    service.move(E(10), 88.8, 11.1);
+
+    service.close();
+    service.open('nora', 7, known);
+
+    expect(service.pins()).toMatchObject([{ ...S(30), ...defaultSlot(0) }, { ...E(10), x: 88.8, y: 11.1 }]);
+  });
+
+  it('moving a note keeps the connections', () => {
+    service.open('nora', 7, known);
+    service.pin(S(30));
+    service.pin(E(10));
+    service.connect(S(30), E(10));
+
+    service.move(S(30), 90, 90);
+
+    expect(service.links()).toEqual([{ a: S(30), b: E(10) }]);
+  });
+
+  it('a board saved before the wall (version 1) opens on the grid and is saved as version 2 by the next change', () => {
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({ version: 1, pins: [{ ...S(30), note: 'old note' }, { ...E(10), note: '' }], links: [{ a: S(30), b: E(10) }] }),
+    );
+
+    service.open('nora', 7, known);
+
+    expect(service.pins()).toEqual([
+      { ...S(30), note: 'old note', ...defaultSlot(0) },
+      { ...E(10), note: '', ...defaultSlot(1) },
+    ]);
+    expect(savedBoard(KEY).version).toBe(1);   // opening wrote nothing
+
+    service.move(E(10), 50, 50);
+
+    expect(savedBoard(KEY).version).toBe(2);
+    expect(savedBoard(KEY).pins[0]).toMatchObject({ note: 'old note', ...defaultSlot(0) });
+    expect(savedBoard(KEY).links).toEqual([{ a: S(30), b: E(10) }]);
   });
 
   // ---------- connect / disconnect ----------
@@ -304,8 +469,8 @@ describe('BoardService', () => {
     service.pin(E(10));
 
     service.open('nora', 7, known);
-    expect(service.pins()).toEqual([{ ...S(30), note: '' }]);
-    expect(savedBoard(boardKey('nora', 8)).pins).toEqual([{ ...E(10), note: '' }]);
+    expect(service.pins()).toMatchObject([{ ...S(30), note: '' }]);
+    expect(savedBoard(boardKey('nora', 8)).pins).toMatchObject([{ ...E(10), note: '' }]);
   });
 
   it('each user has their own board on the same case', () => {
@@ -317,8 +482,8 @@ describe('BoardService', () => {
     service.pin(S(31));
 
     service.open('nora', 7, known);
-    expect(service.pins()).toEqual([{ ...S(30), note: '' }]);
-    expect(savedBoard(boardKey('victor', 7)).pins).toEqual([{ ...S(31), note: '' }]);
+    expect(service.pins()).toMatchObject([{ ...S(30), note: '' }]);
+    expect(savedBoard(boardKey('victor', 7)).pins).toMatchObject([{ ...S(31), note: '' }]);
   });
 
   it('a board comes back with its pins, connections and notes after close() and open()', () => {
@@ -333,7 +498,7 @@ describe('BoardService', () => {
     expect(service.isOpen()).toBe(false);
     service.open('nora', 7, known);
 
-    expect(service.pins()).toEqual([{ ...S(30), note: '' }, { ...E(10), note: 'Door log, 22:40' }]);   // ...the browser kept it
+    expect(service.pins()).toMatchObject([{ ...S(30), note: '' }, { ...E(10), note: 'Door log, 22:40' }]);   // ...the browser kept it
     expect(service.links()).toEqual([{ a: S(30), b: E(10) }]);
   });
 
@@ -361,7 +526,7 @@ describe('BoardService', () => {
     expect(service.canSave()).toBe(false);
     expect(service.pin(S(30))).toBe('pinned');
     expect(service.connect(S(30), S(30))).toBe('same-pin');
-    expect(service.pins()).toEqual([{ ...S(30), note: '' }]);
+    expect(service.pins()).toMatchObject([{ ...S(30), note: '' }]);
   });
 
   it('full storage on a change: nothing throws, the change is kept in memory, and canSave turns false', () => {
@@ -373,7 +538,7 @@ describe('BoardService', () => {
 
     expect(() => service.pin(S(30))).not.toThrow();
 
-    expect(service.pins()).toEqual([{ ...S(30), note: '' }]);
+    expect(service.pins()).toMatchObject([{ ...S(30), note: '' }]);
     expect(service.canSave()).toBe(false);
   });
 

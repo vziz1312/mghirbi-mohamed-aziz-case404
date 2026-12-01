@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { PinKind, PinRef } from '../../core/models/board.model';
+import { BOARD_VERSION, PinKind, PinRef } from '../../core/models/board.model';
 import { CaseFile } from '../../core/models/case-file.model';
 import { Evidence } from '../../core/models/evidence.model';
 import {
@@ -224,7 +224,7 @@ export class InvestigationComponent {
 
   /** The pins with their words, built only from the suspects and evidence this page already loaded. */
   protected readonly boardData = computed(() =>
-    boardView({ version: 1, pins: this.board.pins(), links: this.board.links() }, this.suspectList(), this.evidenceList()),
+    boardView({ version: BOARD_VERSION, pins: this.board.pins(), links: this.board.links() }, this.suspectList(), this.evidenceList()),
   );
 
   /**

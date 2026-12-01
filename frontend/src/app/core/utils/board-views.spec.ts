@@ -31,7 +31,7 @@ describe('pinLabel and labeller', () => {
 
   it('one labeller names many pins, and gives the same words as boardView', () => {
     const name = labeller(suspects, evidence);
-    const data: BoardData = { version: 1, pins: [{ ...S(30), note: '' }, { ...E(11), note: '' }], links: [] };
+    const data: BoardData = { version: 2, pins: [{ ...S(30), note: '', x: 0, y: 0 }, { ...E(11), note: '', x: 0, y: 0 }], links: [] };
 
     expect([name(S(30)), name(E(11))]).toEqual(boardView(data, suspects, evidence).pins.map((p) => p.label));
   });
@@ -39,7 +39,7 @@ describe('pinLabel and labeller', () => {
 
 describe('boardView', () => {
   it('puts the suspect and the sentence on a statement pin, and the code and name on an evidence pin', () => {
-    const data: BoardData = { version: 1, pins: [{ ...S(30), note: 'check' }, { ...E(11), note: '' }], links: [] };
+    const data: BoardData = { version: 2, pins: [{ ...S(30), note: 'check', x: 0, y: 0 }, { ...E(11), note: '', x: 0, y: 0 }], links: [] };
 
     const view = boardView(data, suspects, evidence);
 
@@ -50,15 +50,15 @@ describe('boardView', () => {
   });
 
   it('keeps the order of the pins', () => {
-    const data: BoardData = { version: 1, pins: [{ ...E(11), note: '' }, { ...S(30), note: '' }, { ...E(10), note: '' }], links: [] };
+    const data: BoardData = { version: 2, pins: [{ ...E(11), note: '', x: 0, y: 0 }, { ...S(30), note: '', x: 0, y: 0 }, { ...E(10), note: '', x: 0, y: 0 }], links: [] };
 
     expect(boardView(data, suspects, evidence).pins.map((p) => p.key)).toEqual(['evidence:11', 'statement:30', 'evidence:10']);
   });
 
   it('gives a connection both of its pins, so the page can print both labels', () => {
     const data: BoardData = {
-      version: 1,
-      pins: [{ ...S(30), note: '' }, { ...E(11), note: '' }],
+      version: 2,
+      pins: [{ ...S(30), note: '', x: 0, y: 0 }, { ...E(11), note: '', x: 0, y: 0 }],
       links: [{ a: S(30), b: E(11) }],
     };
 
@@ -69,15 +69,15 @@ describe('boardView', () => {
   });
 
   it('a connection has one key whichever end was clicked first', () => {
-    const pins = [{ ...S(30), note: '' }, { ...E(11), note: '' }];
-    const one = boardView({ version: 1, pins, links: [{ a: S(30), b: E(11) }] }, suspects, evidence);
-    const other = boardView({ version: 1, pins, links: [{ a: E(11), b: S(30) }] }, suspects, evidence);
+    const pins = [{ ...S(30), note: '', x: 0, y: 0 }, { ...E(11), note: '', x: 0, y: 0 }];
+    const one = boardView({ version: 2, pins, links: [{ a: S(30), b: E(11) }] }, suspects, evidence);
+    const other = boardView({ version: 2, pins, links: [{ a: E(11), b: S(30) }] }, suspects, evidence);
 
     expect(one.links[0].key).toBe(other.links[0].key);
   });
 
   it('an item that is not in the lists any more keeps a neutral label instead of vanishing', () => {
-    const data: BoardData = { version: 1, pins: [{ ...S(99), note: 'old' }, { ...E(77), note: '' }], links: [] };
+    const data: BoardData = { version: 2, pins: [{ ...S(99), note: 'old', x: 0, y: 0 }, { ...E(77), note: '', x: 0, y: 0 }], links: [] };
 
     const view = boardView(data, suspects, evidence);
 
@@ -86,13 +86,13 @@ describe('boardView', () => {
   });
 
   it('drops a connection whose pin is missing from the board', () => {
-    const data: BoardData = { version: 1, pins: [{ ...S(30), note: '' }], links: [{ a: S(30), b: E(11) }] };
+    const data: BoardData = { version: 2, pins: [{ ...S(30), note: '', x: 0, y: 0 }], links: [{ a: S(30), b: E(11) }] };
 
     expect(boardView(data, suspects, evidence).links).toEqual([]);
   });
 
   it('shows only what the page already has: the evidence text never reaches a label', () => {
-    const data: BoardData = { version: 1, pins: [{ ...E(10), note: '' }], links: [] };
+    const data: BoardData = { version: 2, pins: [{ ...E(10), note: '', x: 0, y: 0 }], links: [] };
 
     const json = JSON.stringify(boardView(data, suspects, evidence));
 
@@ -101,7 +101,7 @@ describe('boardView', () => {
 
   it('keeps markup in a sentence as plain text in the label', () => {
     const odd = [suspect(3, 'Elena Vale', [[30, '<b>bold</b> & <script>x</script>']])];
-    const data: BoardData = { version: 1, pins: [{ ...S(30), note: '' }], links: [] };
+    const data: BoardData = { version: 2, pins: [{ ...S(30), note: '', x: 0, y: 0 }], links: [] };
 
     expect(boardView(data, odd, evidence).pins[0].label).toBe('Elena Vale: "<b>bold</b> & <script>x</script>"');
   });

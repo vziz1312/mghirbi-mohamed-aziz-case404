@@ -2,7 +2,7 @@ import { MAX_NOTE_LENGTH, capNote, emptyBoard, linkKey, refKey } from './board.m
 
 describe('board model helpers', () => {
   it('an empty board has the current version and nothing in it', () => {
-    expect(emptyBoard()).toEqual({ version: 1, pins: [], links: [] });
+    expect(emptyBoard()).toEqual({ version: 2, pins: [], links: [] });
   });
 
   it('refKey tells a statement and an evidence item with the same id apart', () => {

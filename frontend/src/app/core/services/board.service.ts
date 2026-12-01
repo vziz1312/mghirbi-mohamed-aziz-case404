@@ -1,5 +1,6 @@
 import { Injectable, computed, signal } from '@angular/core';
 import {
+  BOARD_VERSION,
   BoardData,
   BoardLink,
   ConnectResult,
@@ -13,6 +14,7 @@ import {
   linkKey,
   refKey,
 } from '../models/board.model';
+import { clampPos, isCoord, nextFreeSlot } from '../utils/board-layout';
 import { boardKey, readBoard, writeBoard } from '../utils/board-storage';
 
 /**
@@ -90,7 +92,9 @@ export class BoardService {
     if (this._pins().length >= MAX_PINS) {
       return 'limit-reached';
     }
-    this._pins.update((pins) => [...pins, { kind: ref.kind, id: ref.id, note: '' }]);
+    // A new note goes on the first free place of the grid, never on top of another one
+    const slot = nextFreeSlot(this._pins());
+    this._pins.update((pins) => [...pins, { kind: ref.kind, id: ref.id, note: '', ...slot }]);
     this.save();
     return 'pinned';
   }
@@ -156,12 +160,31 @@ export class BoardService {
     return true;
   }
 
+  /**
+   * Puts a pinned note at a position (0 to 100, see Pin.x). The numbers are clamped inside the board and
+   * rounded to one decimal. Returns false when the board is closed, the item is not pinned, or a number is
+   * not real (NaN, Infinity). Nothing is saved when the note is already there.
+   */
+  move(ref: PinRef, x: number, y: number): boolean {
+    if (!this._open() || !this.isPinned(ref) || !isCoord(x) || !isCoord(y)) {
+      return false;
+    }
+    const next = { x: clampPos(x), y: clampPos(y) };
+    const current = this._pins().find((p) => refKey(p) === refKey(ref));
+    if (current !== undefined && current.x === next.x && current.y === next.y) {
+      return true;
+    }
+    this._pins.update((pins) => pins.map((p) => (refKey(p) === refKey(ref) ? { ...p, ...next } : p)));
+    this.save();
+    return true;
+  }
+
   /** Saves after every change. A refusal is not an error: the board stays in memory and canSave says so. */
   private save(): void {
     if (this.key === null) {
       return;
     }
-    const data: BoardData = { version: 1, pins: this._pins(), links: this._links() };
+    const data: BoardData = { version: BOARD_VERSION, pins: this._pins(), links: this._links() };
     this._canSave.set(writeBoard(this.key, data));
   }
 }

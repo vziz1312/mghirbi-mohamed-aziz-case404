@@ -3,6 +3,7 @@ import {
   BoardData,
   BoardLink,
   KnownIds,
+  LEGACY_BOARD_VERSION,
   MAX_LINKS,
   MAX_PINS,
   Pin,
@@ -13,6 +14,7 @@ import {
   linkKey,
   refKey,
 } from '../models/board.model';
+import { clampPos, isCoord, nextFreeSlot } from './board-layout';
 
 /**
  * Reading and writing the board in localStorage. Nothing in here ever throws: localStorage can be
@@ -52,6 +54,9 @@ function exists(ref: PinRef, known: KnownIds): boolean {
  * bad JSON or a wrong version gives an empty board, a pin with a bad shape, a repeated pin or a pin
  * whose statement or evidence no longer exists is dropped, and so is any connection that is
  * half-missing, joins a pin to itself or repeats another one. Notes are cut to the cap.
+ * Positions: a version 1 board has none, so its pins get the tidy default grid, in order. In version 2 a
+ * number outside 0 to 100 is clamped, and a missing or invalid one (text, null) gets the next free place of
+ * the grid: the pin is KEPT, because losing a player's note is worse than moving it.
  */
 export function parseBoard(raw: string | null, known: KnownIds): BoardData {
   if (raw === null) {
@@ -63,9 +68,10 @@ export function parseBoard(raw: string | null, known: KnownIds): BoardData {
   } catch {
     return emptyBoard();
   }
-  if (!isRecord(value) || value['version'] !== BOARD_VERSION) {
+  if (!isRecord(value) || (value['version'] !== BOARD_VERSION && value['version'] !== LEGACY_BOARD_VERSION)) {
     return emptyBoard();
   }
+  const hasPositions = value['version'] === BOARD_VERSION;
 
   const pins: Pin[] = [];
   const pinKeys = new Set<string>();
@@ -74,9 +80,13 @@ export function parseBoard(raw: string | null, known: KnownIds): BoardData {
     if (ref === null || !exists(ref, known) || pinKeys.has(refKey(ref)) || pins.length >= MAX_PINS) {
       continue;
     }
-    const note = (item as Record<string, unknown>)['note'];
+    const fields = item as Record<string, unknown>;
+    const note = fields['note'];
+    const x = fields['x'];
+    const y = fields['y'];
+    const position = hasPositions && isCoord(x) && isCoord(y) ? { x: clampPos(x), y: clampPos(y) } : nextFreeSlot(pins);
     pinKeys.add(refKey(ref));
-    pins.push({ ...ref, note: typeof note === 'string' ? capNote(note) : '' });
+    pins.push({ ...ref, note: typeof note === 'string' ? capNote(note) : '', ...position });
   }
 
   const links: BoardLink[] = [];
