@@ -347,26 +347,12 @@ textarea { min-height: 9rem; resize: vertical; line-height: 1.5; }
   max-width: 52rem;
 }
 
-/* ---------- login and register: one narrow column on the left ---------- */
-.auth {
-  max-width: 26rem;
-
-  .notice { margin-top: 1.5rem; }
-}
-
-.auth-switch {
-  display: flex;
-  align-items: baseline;
-  gap: 0.75rem;
-  margin-top: 2rem;
-
-  a {
-    font-family: var(--font-sans);
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
+/* ---------- login and register: the field labels, in the eyebrow style ---------- */
+/* Here and not in the page styles: the label is inside app-form-field, which component styles cannot reach. */
+.auth-layout app-form-field .label {
+  font-size: 13px;
+  letter-spacing: 3px;
+  color: var(--paper-dim);
 }
 
 @media (max-width: 640px) {

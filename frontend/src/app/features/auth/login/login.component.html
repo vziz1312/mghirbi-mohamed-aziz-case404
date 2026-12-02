@@ -1,11 +1,13 @@
-<section class="page">
-  <div class="auth">
-    <header class="page-head">
-      <div>
-        <span class="label">Archive access</span>
-        <h1>Sign in to the archive</h1>
-      </div>
-    </header>
+<section class="auth-layout">
+  <div class="pitch">
+    <p class="eyebrow">The bureau is hiring</p>
+    <p class="headline">Every lie leaves a trace.</p>
+    <p class="lead">Sign in to open case files, pin your notes and keep your record.</p>
+  </div>
+
+  <div class="entry">
+    <p class="eyebrow">Sign in</p>
+    <h1>Welcome back, detective.</h1>
 
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <div class="form-grid">
@@ -22,16 +24,11 @@
         <p class="notice error" role="alert">{{ message }}</p>
       }
 
-      <div class="form-actions">
-        <button type="submit" class="btn primary" [disabled]="submitting()">
-          {{ submitting() ? 'Checking…' : 'Sign in' }}
-        </button>
-      </div>
+      <button type="submit" class="btn primary submit" [disabled]="submitting()">
+        {{ submitting() ? 'Checking…' : 'Sign in' }}
+      </button>
     </form>
 
-    <p class="auth-switch">
-      <span class="label">No account yet?</span>
-      <a routerLink="/register">Register</a>
-    </p>
+    <p class="switch">New here? <a routerLink="/register">Create an account</a></p>
   </div>
 </section>

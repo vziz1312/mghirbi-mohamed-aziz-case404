@@ -16,6 +16,7 @@ import { notBlank, usernameChars } from '../../../shared/validators/custom-valid
   imports: [ReactiveFormsModule, RouterLink, FormFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './register.component.html',
+  styleUrl: './register.component.scss',
 })
 export class RegisterComponent {
   private readonly fb = inject(NonNullableFormBuilder);

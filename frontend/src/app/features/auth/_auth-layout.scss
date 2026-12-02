@@ -1,0 +1,97 @@
+/*
+  The two-column layout shared by /login and /register: the pitch on the left, the form on the right, with a thin
+  rule between them. Each page pulls it in with @use, so the styles stay scoped to that component.
+  The field labels live inside app-form-field, out of reach from here: their style is in src/styles.scss.
+*/
+.auth-layout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-height: 75vh;
+}
+
+.pitch,
+.entry {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 64px var(--gutter);
+}
+
+.entry { border-left: 1px solid var(--line); }
+
+.eyebrow {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--paper-dim);
+}
+
+/* A paragraph, not a heading: the h1 of the page is the one above the form. clamp() = smallest, fluid, largest. */
+.headline {
+  margin: 16px 0 24px;
+  font-family: var(--font-display);
+  font-size: clamp(64px, 8.4vw, 120px);
+  line-height: 0.98;
+  text-transform: uppercase;
+}
+
+.lead {
+  max-width: 520px;
+  font-size: 19px;
+  color: var(--paper-dim);
+}
+
+h1 {
+  margin: 12px 0 32px;
+  font-size: clamp(32px, 3.4vw, 48px);
+}
+
+form,
+.switch { max-width: 420px; }
+
+.notice { margin-top: 24px; }
+
+.submit {
+  margin-top: 32px;
+  letter-spacing: 2px;
+}
+
+/* the hairline above "New here?" */
+.switch {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+  color: var(--paper-dim);
+}
+
+.switch a { color: var(--paper); }
+
+/*
+  One column. The order in the HTML does not change, so the Tab key order stays natural. The headline and the
+  spacing shrink (about 44px at a 380px width) so that the form starts as high as possible.
+*/
+@media (max-width: 899px) {
+  .auth-layout {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .pitch,
+  .entry { padding-top: 24px; padding-bottom: 24px; }
+
+  .entry {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    padding-bottom: 48px;
+  }
+
+  .headline {
+    margin: 8px 0 12px;
+    font-size: clamp(40px, 11.6vw, 72px);
+  }
+
+  .lead { font-size: 16px; }
+
+  h1 { margin-bottom: 24px; }
+}

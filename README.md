@@ -209,6 +209,7 @@ On the investigation page a player can pin statements and evidence on a private 
 - **A note has a fixed size, so its text is clamped.** A note is `8.2rem × 5.8rem`. Measured with the real fonts, three lines of text only fit when the tag is on one line and there is no personal note: with a personal note, or a state word that wraps the tag to two lines ("Selected", "Linked"), the last line was clipped. So the note shows 3 lines, 2 with a personal note or a state word, and 1 with both (`board-note-fit.spec.ts` checks that every case fits). The whole text is always in the List view and in the accessible name of the note.
 - **Not colour alone.** Statement and evidence differ by a word and a border style; a selected note says "Selected" and an end of a highlighted string says "Linked"; a highlighted string is thicker.
 - **Motion.** Nothing on the board is animated. The global rule for `prefers-reduced-motion` already switches transitions off.
+- **Connexion, inscription et 404.** `/login` et `/register` partagent une mise en page en deux colonnes (`features/auth/_auth-layout.scss`), sur une seule colonne sous 900 px sans changer l'ordre du HTML ; la page 404 est centrée, et son bouton « Back to the desk » mène à `/dashboard` si l'on est connecté, sinon à `/`.
 
 ### Profile
 
