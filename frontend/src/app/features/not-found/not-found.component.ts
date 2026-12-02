@@ -1,17 +1,18 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { AuthService } from '../../core/services/auth.service';
 
+/** The 404 page, for an unknown URL and for /not-found (where the guards send a missing case). */
 @Component({
   selector: 'app-not-found',
   imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <section class="page">
-      <span class="label">Error 404</span>
-      <h1>This file is missing from the archive.</h1>
-      <p class="muted" style="margin: 1rem 0 2rem">The page you asked for does not exist.</p>
-      <a class="btn" routerLink="/dashboard">Back to overview</a>
-    </section>
-  `,
+  templateUrl: './not-found.component.html',
+  styleUrl: './not-found.component.scss',
 })
-export class NotFoundComponent {}
+export class NotFoundComponent {
+  private readonly auth = inject(AuthService);
+
+  /** Where "Back to the desk" goes: the dashboard when signed in, else the landing page. */
+  protected readonly home = computed(() => (this.auth.isLoggedIn() ? '/dashboard' : '/'));
+}

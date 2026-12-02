@@ -1,0 +1,43 @@
+.missing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 75vh;
+  padding: 48px var(--gutter);
+  text-align: center;
+}
+
+.eyebrow {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--paper-dim);
+}
+
+/* clamp() = smallest, fluid, largest: 120px on a 380px screen, 300px on a 1440px one. */
+.code {
+  font-family: var(--font-display);
+  font-size: clamp(120px, 21vw, 300px);
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.zero { color: var(--stamp-text); }
+
+h1 {
+  max-width: 100%;
+  margin: 8px 0 16px;
+  font-size: clamp(32px, 4vw, 52px);
+}
+
+.lead {
+  font-size: 18px;
+  color: var(--paper-dim);
+}
+
+.back {
+  margin-top: 32px;
+  letter-spacing: 2px;
+}
