@@ -1,21 +1,17 @@
-import { DatePipe, TitleCasePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { catchError, distinctUntilChanged, map, of, startWith, switchMap } from 'rxjs';
 import { CaseFile } from '../../../core/models/case-file.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { CaseService } from '../../../core/services/case.service';
 import { ProfileService } from '../../../core/services/profile.service';
-import { DraftTagComponent } from '../../../shared/components/draft-tag/draft-tag.component';
-import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
-import { CaseRefPipe } from '../../../shared/pipes/case-ref.pipe';
+import { CaseCardComponent, PlayerStatus } from '../case-card/case-card.component';
 import { CatalogChip, CatalogFiltersComponent } from '../catalog-filters/catalog-filters.component';
 
 @Component({
   selector: 'app-case-list',
-  imports: [RouterLink, FormsModule, DatePipe, TitleCasePipe, CaseRefPipe, StatusBadgeComponent, DraftTagComponent, CatalogFiltersComponent],
+  imports: [FormsModule, CaseCardComponent, CatalogFiltersComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './case-list.component.html',
   styleUrl: './case-list.component.scss',
@@ -75,6 +71,26 @@ export class CaseListComponent {
 
   protected choose(chip: CatalogChip): void {
     this.chosenChip.set(chip);
+  }
+
+  /** The label of one card. null = we do not know yet, so the card says nothing rather than guess. */
+  protected statusOf(c: CaseFile): PlayerStatus | null {
+    // isLoggedIn (a token exists), not currentUser: right after a reload the user is not known yet
+    if (!this.auth.isLoggedIn()) {
+      return 'SIGNED_OUT';
+    }
+    const user = this.auth.currentUser();
+    if (user === null) {
+      return null;
+    }
+    if (c.authorUsername === user.username) {
+      return 'OWN';
+    }
+    const solved = this.solvedIds();
+    if (solved === null) {
+      return null;
+    }
+    return solved.has(c.id) ? 'SOLVED' : 'NOT_SOLVED';
   }
 
   private matchesChip(c: CaseFile, chip: CatalogChip): boolean {

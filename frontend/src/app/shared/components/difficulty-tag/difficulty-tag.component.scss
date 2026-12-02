@@ -11,3 +11,7 @@
   border: 1px solid currentColor;
   border-radius: 2px;
 }
+
+// Catalog colours, only with the toned input. The border follows the text (currentColor).
+.tag.toned { color: var(--brass); }
+.tag.toned[data-difficulty='HARD'] { color: var(--stamp-text); }

@@ -20,11 +20,11 @@
   <app-catalog-filters class="filters" [active]="chip()" [showSolved]="solvedIds() !== null" (chosen)="choose($event)" />
 
   @if (caseService.error(); as message) {
-    <p class="notice error" role="alert">{{ message }}</p>
+    <p class="state error" role="alert">{{ message }}</p>
   } @else if (caseService.loading()) {
-    <p class="muted">Pulling files from the archive…</p>
+    <p class="state loading" role="status">Pulling files from the archive…</p>
   } @else if (filtered().length === 0) {
-    <p class="muted">
+    <p class="state empty">
       @if (caseService.cases().length === 0) {
         The archive is empty. Open your first case.
       } @else {
@@ -32,44 +32,10 @@
       }
     </p>
   } @else {
-    <div class="table-wrap">
-      <table class="index">
-        <thead>
-          <tr>
-            <th>Ref</th>
-            <th>Case</th>
-            <th>Category</th>
-            <th>Difficulty</th>
-            <th>Status</th>
-            <th>Incident</th>
-            <th class="num">Susp.</th>
-            <th class="num">Evid.</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (c of filtered(); track c.id) {
-            <tr>
-              <td class="mono ref">{{ c.code | caseRef }}</td>
-              <td>
-                <a [routerLink]="['/cases', c.id]" class="title">{{ c.title }}</a>
-                @if (!c.playable) {
-                  <app-draft-tag />
-                }
-                <!-- || (not ??) so an empty string also falls back to the team name -->
-                <span class="author mono">Case by {{ c.authorUsername || 'CASE/404 team' }}</span>
-                <span class="sub">{{ c.victimName }} · {{ c.location }}</span>
-              </td>
-              <td>{{ c.category }}</td>
-              <td class="mono small">{{ c.difficulty | titlecase }}</td>
-              <td><app-status-badge [status]="c.status" /></td>
-              <td class="mono small">{{ c.incidentDate | date: 'dd MMM yyyy' }}</td>
-              <td class="num">{{ c.suspectCount }}</td>
-              <td class="num">{{ c.evidenceCount }}</td>
-            </tr>
-          }
-        </tbody>
-      </table>
+    <div class="grid">
+      @for (c of filtered(); track c.id) {
+        <app-case-card [caseFile]="c" [status]="statusOf(c)" />
+      }
     </div>
-    <p class="count label">{{ filtered().length }} of {{ caseService.cases().length }} files</p>
   }
 </section>

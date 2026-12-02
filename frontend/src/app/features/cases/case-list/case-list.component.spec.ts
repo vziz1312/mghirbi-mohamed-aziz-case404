@@ -1,6 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { signal } from '@angular/core';
+import { computed, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { User } from '../../../core/models/auth.model';
@@ -19,50 +19,62 @@ describe('CaseListComponent', () => {
   let fixture: ComponentFixture<CaseListComponent>;
   let http: HttpTestingController;
   const el = () => fixture.nativeElement as HTMLElement;
-  const rows = () => Array.from(el().querySelectorAll<HTMLElement>('tbody tr'));
+  const cards = () => Array.from(el().querySelectorAll<HTMLElement>('article'));
 
   /** Stands in for AuthService.currentUser: null = signed out (or not known yet). */
   const currentUser = signal<User | null>(null);
+  /** Stands in for the stored token, which exists before /me has answered. */
+  const hasToken = signal(false);
+  const isLoggedIn = computed(() => hasToken() || currentUser() !== null);
   const nora = { username: 'nora' } as User;
 
-  beforeEach(() => currentUser.set(null));
+  beforeEach(() => {
+    currentUser.set(null);
+    hasToken.set(false);
+  });
 
-  /** Opens the page and answers GET /api/cases with the given cases. */
-  function show(cases: CaseFile[]) {
+  /** Opens the page and leaves GET /api/cases waiting for its answer. */
+  function open() {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
-        { provide: AuthService, useValue: { currentUser } },
+        { provide: AuthService, useValue: { currentUser, isLoggedIn } },
       ],
     });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(CaseListComponent);
     fixture.detectChanges();
+  }
+
+  /** Opens the page and answers GET /api/cases with the given cases. */
+  function show(cases: CaseFile[]) {
+    open();
     http.expectOne('/api/cases').flush(cases);
     fixture.detectChanges();
   }
 
   afterEach(() => http.verify());
 
-  it('a title typed by a user wraps anywhere, so a very long word cannot widen the table', () => {
+  it('a title typed by a user wraps anywhere, so a very long word cannot widen the page', () => {
     show([made({ title: 'A'.repeat(120) })]);
     const css = Array.from(document.querySelectorAll('style')).map((s) => s.textContent ?? '').join('\n');
 
+    expect(cards()[0].querySelector('h2')?.classList.contains('user-title')).toBe(true);
     expect(css).toMatch(/\.title[^{]*\{[^}]*overflow-wrap\s*:\s*anywhere/);
   });
 
   it('lists the cases with their title and reference', () => {
     show([made()]);
 
-    expect(rows().length).toBe(1);
-    expect(rows()[0].textContent).toContain('The Last Photograph');
-    expect(rows()[0].textContent).toContain('CASE/001');
+    expect(cards().length).toBe(1);
+    expect(cards()[0].textContent).toContain('The Last Photograph');
+    expect(cards()[0].textContent).toContain('CASE/001');
   });
 
-  it('shows a Draft tag under the title of a case that is not playable', () => {
+  it('shows a Draft tag on the card of a case that is not playable', () => {
     show([made({ playable: false })]);
 
-    expect(rows()[0].querySelector('app-draft-tag')?.textContent).toContain('Draft');
+    expect(cards()[0].querySelector('app-draft-tag')?.textContent).toContain('Draft');
   });
 
   it('shows no Draft tag on a playable case', () => {
@@ -74,24 +86,24 @@ describe('CaseListComponent', () => {
   it('tags only the drafts when playable and draft cases are mixed', () => {
     show([made({ id: 1, title: 'Finished one' }), made({ id: 2, title: 'Unfinished one', playable: false })]);
 
-    expect(rows()[0].querySelector('app-draft-tag')).toBeNull();
-    expect(rows()[1].querySelector('app-draft-tag')).not.toBeNull();
+    expect(cards()[0].querySelector('app-draft-tag')).toBeNull();
+    expect(cards()[1].querySelector('app-draft-tag')).not.toBeNull();
   });
 
-  const authorLine = (row: HTMLElement) => row.querySelector('.author')?.textContent?.trim();
+  const authorLine = (card: HTMLElement) => card.querySelector('.author')?.textContent?.trim();
 
   it('shows "Case by nora" under the title of a case written by nora', () => {
     show([made({ authorUsername: 'nora' })]);
 
-    expect(authorLine(rows()[0])).toBe('Case by nora');
+    expect(authorLine(cards()[0])).toBe('Case by nora');
   });
 
   it('shows "Case by CASE/404 team" when the author is null', () => {
     show([made({ authorUsername: null })]);
 
-    expect(authorLine(rows()[0])).toBe('Case by CASE/404 team');
-    expect(rows()[0].textContent).not.toContain('null');
-    expect(rows()[0].textContent).not.toContain('unknown');
+    expect(authorLine(cards()[0])).toBe('Case by CASE/404 team');
+    expect(cards()[0].textContent).not.toContain('null');
+    expect(cards()[0].textContent).not.toContain('unknown');
   });
 
   it('shows "Case by CASE/404 team" when the author field is missing from the JSON', () => {
@@ -100,38 +112,39 @@ describe('CaseListComponent', () => {
     delete noField.authorUsername;
     show([noField as CaseFile]);
 
-    expect(authorLine(rows()[0])).toBe('Case by CASE/404 team');
-    expect(rows()[0].textContent).not.toContain('undefined');
-    expect(rows()[0].textContent).not.toContain('unknown');
+    expect(authorLine(cards()[0])).toBe('Case by CASE/404 team');
+    expect(cards()[0].textContent).not.toContain('undefined');
+    expect(cards()[0].textContent).not.toContain('unknown');
   });
 
   it('falls back to the team name when the author is an empty string', () => {
     show([made({ authorUsername: '' })]);
 
-    expect(authorLine(rows()[0])).toBe('Case by CASE/404 team');
+    expect(authorLine(cards()[0])).toBe('Case by CASE/404 team');
   });
 
-  it('shows the right author line on each row of a mixed list', () => {
+  it('shows the right author line on each card of a mixed list', () => {
     show([
       made({ id: 1, authorUsername: 'nora' }),
       made({ id: 2, authorUsername: null }),
       made({ id: 3, authorUsername: 'holmes' }),
     ]);
 
-    expect(rows().map(authorLine)).toEqual(['Case by nora', 'Case by CASE/404 team', 'Case by holmes']);
+    expect(cards().map(authorLine)).toEqual(['Case by nora', 'Case by CASE/404 team', 'Case by holmes']);
   });
 
-  it('puts the author line after the Draft tag and before the victim and place line', () => {
+  it('puts the author line after the Draft tag and before the counts line', () => {
     show([made({ playable: false, authorUsername: 'nora' })]);
 
-    const cell = rows()[0].querySelectorAll('td')[1];
-    const order = Array.from(cell.children).map((child) => child.tagName === 'APP-DRAFT-TAG' ? 'draft' : child.className);
-    expect(order).toEqual(['title', 'draft', 'author mono', 'sub']);
+    const order = Array.from(cards()[0].children).map((child) =>
+      child.tagName === 'APP-DRAFT-TAG' ? 'draft' : child.classList[0],
+    );
+    expect(order).toEqual(['top', 'title', 'draft', 'author', 'counts', 'bottom']);
   });
 
   // ---- page head, search and chips ----
 
-  const titles = () => rows().map((r) => r.querySelector('.title')?.textContent?.trim());
+  const titles = () => cards().map((card) => card.querySelector('.title')?.textContent?.trim());
   const chip = (label: string) =>
     Array.from(el().querySelectorAll<HTMLButtonElement>('.chip')).find((b) => b.textContent?.trim() === label);
   const press = (label: string) => {
@@ -184,8 +197,8 @@ describe('CaseListComponent', () => {
     show(three());
     type('zzz');
 
-    expect(rows().length).toBe(0);
-    expect(el().textContent).toContain('No case matches these filters.');
+    expect(cards().length).toBe(0);
+    expect(el().querySelector('.state.empty')?.textContent).toContain('No case matches these filters.');
   });
 
   it('filters by difficulty chip, and All brings everything back', () => {
@@ -287,5 +300,77 @@ describe('CaseListComponent', () => {
     expect(titles()).toEqual(['Alpha', 'Bravo', 'Charlie']);
     expect(chip('All')?.getAttribute('aria-pressed')).toBe('true');
     expect(chip('Solved')).toBeUndefined();
+  });
+
+  // ---- grid, player status and the page states ----
+
+  const statusLabels = () => cards().map((card) => card.querySelector('.status')?.textContent?.trim() ?? null);
+
+  it('shows one card per case in a grid, and no table', () => {
+    show(three());
+
+    expect(el().querySelectorAll('.grid app-case-card').length).toBe(3);
+    expect(el().querySelector('table')).toBeNull();
+  });
+
+  it('lets the grid columns shrink under 300px on a narrow screen', () => {
+    show(three());
+    const css = Array.from(document.querySelectorAll('style')).map((s) => s.textContent ?? '').join('\n');
+
+    expect(css).toMatch(/minmax\(min\(300px,\s*100%\),\s*1fr\)/);
+  });
+
+  it('signed out: every card says "Sign in to track"', () => {
+    show(three());
+
+    expect(statusLabels()).toEqual(['Sign in to track', 'Sign in to track', 'Sign in to track']);
+  });
+
+  it('signed in: says Solved, Not solved, or Your case', () => {
+    currentUser.set(nora);
+    show([made({ id: 1 }), made({ id: 2 }), made({ id: 3, authorUsername: 'nora' })]);
+    answerProfile(2);
+
+    expect(statusLabels()).toEqual(['Not solved', 'Solved', 'Your case']);
+  });
+
+  it('shows no label while a stored login is still being checked', () => {
+    hasToken.set(true);
+    show(three());
+
+    expect(statusLabels()).toEqual([null, null, null]);
+  });
+
+  it('shows no Solved or Not solved label when the profile fails', () => {
+    currentUser.set(nora);
+    show([made({ id: 1 }), made({ id: 2, authorUsername: 'nora' })]);
+
+    http.expectOne('/api/users/me/profile').flush(null, { status: 500, statusText: 'Server Error' });
+    fixture.detectChanges();
+
+    expect(statusLabels()).toEqual([null, 'Your case']);
+  });
+
+  it('says it is loading while the cases are on their way', () => {
+    open();
+
+    expect(el().querySelector('.state.loading[role="status"]')?.textContent).toContain('Pulling files from the archive…');
+    expect(cards().length).toBe(0);
+    http.expectOne('/api/cases').flush([]);
+  });
+
+  it('shows the error as an alert, and no card', () => {
+    open();
+    http.expectOne('/api/cases').flush({ detail: 'The archive is closed' }, { status: 500, statusText: 'Server Error' });
+    fixture.detectChanges();
+
+    expect(el().querySelector('.state.error[role="alert"]')?.textContent).toContain('The archive is closed');
+    expect(cards().length).toBe(0);
+  });
+
+  it('says the archive is empty when there is no case at all', () => {
+    show([]);
+
+    expect(el().querySelector('.state.empty')?.textContent).toContain('The archive is empty. Open your first case.');
   });
 });

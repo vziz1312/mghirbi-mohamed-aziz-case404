@@ -13,4 +13,6 @@ import { Difficulty } from '../../../core/models/case-file.model';
 export class DifficultyTagComponent {
   /** Input from the parent template: <app-difficulty-tag [difficulty]="case.difficulty" /> */
   readonly difficulty = input.required<Difficulty>();
+  /** Colours by level (brass, or red for hard). Only the catalog asks for it; elsewhere the tag stays neutral. */
+  readonly toned = input(false);
 }
