@@ -41,7 +41,7 @@ describe('CaseManageComponent: the Solution section', () => {
     request.url === url && (param === undefined || request.params.get('caseId') === param);
 
   /** Opens the page and answers the three requests it sends at once. */
-  async function open(answers: { caseStatus?: number } = {}) {
+  async function open(answers: { caseStatus?: number; failedList?: 'suspects' | 'evidence' } = {}) {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([{ path: 'cases/:id/manage', component: CaseManageComponent }]),
@@ -60,8 +60,14 @@ describe('CaseManageComponent: the Solution section', () => {
     } else {
       caseRequest.flush(caseFile);
     }
-    http.expectOne((r) => forCase(r, '/api/suspects', '7')).flush(suspects);
-    http.expectOne((r) => forCase(r, '/api/evidence', '7')).flush(evidence);
+    for (const [name, list] of [['suspects', suspects], ['evidence', evidence]] as const) {
+      const request = http.expectOne((r) => forCase(r, `/api/${name}`, '7'));
+      if (answers.failedList === name) {
+        request.flush({ detail: `The ${name} could not be read` }, { status: 500, statusText: 'Server Error' });
+      } else {
+        request.flush(list);
+      }
+    }
     await harness.fixture.whenStable();
     harness.detectChanges();
   }
@@ -211,6 +217,22 @@ describe('CaseManageComponent: the Solution section', () => {
     expect(checklistStates()).toEqual(['done', 'done', 'done']);
     await answerContradictions();
   });
+
+  for (const failedList of ['suspects', 'evidence'] as const) {
+    it(`when the ${failedList} list fails to load, the rows stay on "Checking…" and nothing says done or playable`, async () => {
+      await open({ failedList });
+      // The server even says the case is playable: the panel still must not claim it
+      await answerSolution({ ...draft, culpritSuspectId: 3, playable: true, missing: [] });
+      await answerContradictions();
+
+      const panel = el.querySelector('app-playable-checklist')!;
+      expect(el.querySelector('.notice.error')?.textContent).toContain(`The ${failedList} could not be read`);
+      expect(checklistStates()).toEqual(['checking', 'checking', 'checking']);
+      expect(panel.querySelectorAll('.checking').length).toBe(3);
+      expect(panel.textContent).not.toContain('Done');
+      expect(panel.querySelector('.verdict')?.textContent).not.toContain('This case is playable.');
+    });
+  }
 
   it('updates the checklist when a suspect is deleted on the same page', async () => {
     await open();
