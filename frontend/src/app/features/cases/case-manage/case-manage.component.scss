@@ -85,3 +85,16 @@ blockquote {
   .entry-main { flex-basis: 100%; order: 2; }
   .entry .actions { order: 3; }
 }
+
+// Cards on the left, the playable checklist in a 320px column on the right
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  align-items: start;
+  gap: 20px;
+}
+
+// below 960px: one column, the checklist under the cards (same order as in the HTML)
+@media (max-width: 959px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+}

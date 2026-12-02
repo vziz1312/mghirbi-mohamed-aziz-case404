@@ -106,23 +106,20 @@ describe('SolutionEditorComponent', () => {
     expect(el().querySelector('form')).toBeNull();
   });
 
-  // ---------- the checklist and the stamp ----------
+  // ---------- the stamp (what is missing is checked in the playable checklist specs) ----------
 
-  it('lists what the server says is missing, and shows no stamp while something is missing', async () => {
+  it('shows no stamp while something is missing', async () => {
     await create();
     await load({ ...empty, missing: ['At least 2 suspects (1 on file)', 'Solution saved'] });
 
-    const items = Array.from(el().querySelectorAll('.todo li')).map((li) => li.textContent?.trim());
-    expect(items).toEqual(['At least 2 suspects (1 on file)', 'Solution saved']);
     expect(el().querySelector('.stamp')).toBeNull();
   });
 
-  it('shows the PLAYABLE stamp, and no checklist, when nothing is missing', async () => {
+  it('shows the PLAYABLE stamp when nothing is missing', async () => {
     await create();
     await load(saved);
 
     expect(el().querySelector('.stamp')?.textContent).toContain('Playable');
-    expect(el().querySelector('.todo')).toBeNull();
   });
 
   it('with no suspect or no evidence, asks the author to add some instead of showing the form', async () => {
@@ -178,7 +175,7 @@ describe('SolutionEditorComponent', () => {
     req.flush(saved);
   });
 
-  it('after a save: says so, updates the checklist from the answer, and emits the new draft', async () => {
+  it('after a save: says so, updates the stamp from the answer, and emits the new draft', async () => {
     await create();
     await load(empty);
     let emitted: Solution | undefined;
@@ -191,7 +188,6 @@ describe('SolutionEditorComponent', () => {
 
     expect(el().textContent).toContain('Solution saved.');
     expect(el().querySelector('.stamp')).not.toBeNull();   // the answer says nothing is missing any more
-    expect(el().querySelector('.todo')).toBeNull();
     expect(emitted).toEqual(saved);
   });
 
@@ -242,7 +238,7 @@ describe('SolutionEditorComponent', () => {
     first.flush(saved);
   });
 
-  // ---------- the checklist stays true when the page changes ----------
+  // ---------- the draft stays true when the page changes ----------
 
   it('asks again when an evidence item is added, and keeps what the author typed', async () => {
     await create();
@@ -251,10 +247,10 @@ describe('SolutionEditorComponent', () => {
 
     fixture.componentRef.setInput('evidence', [...evidence, exhibit(12, 'E03', 'Torn glove')]);
     fixture.detectChanges();
-    http.expectOne({ method: 'GET', url: URL }).flush({ ...empty, explanation: 'Text from the server', missing: ['Solution saved', 'Something new'] });
+    http.expectOne({ method: 'GET', url: URL }).flush({ ...saved, explanation: 'Text from the server' });
     await settle();
 
-    expect(Array.from(el().querySelectorAll('.todo li')).map((li) => li.textContent?.trim())).toEqual(['Solution saved', 'Something new']);
-    expect(textarea().value).toBe('Work in progress, not saved yet.');   // the checklist moved, the form did not
+    expect(el().querySelector('.stamp')).not.toBeNull();   // the new answer is on screen
+    expect(textarea().value).toBe('Work in progress, not saved yet.');   // the draft moved, the form did not
   });
 });

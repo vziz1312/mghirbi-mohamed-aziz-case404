@@ -20,88 +20,101 @@
       </div>
     </header>
 
-    <!-- ===== The case itself ===== -->
-    <section class="card" aria-labelledby="case-title">
-      <h2 class="eyebrow" id="case-title">The case</h2>
-      <dl class="facts">
-        <div><dt class="label">Victim</dt><dd>{{ c.victimName }}</dd></div>
-        <div><dt class="label">Location</dt><dd>{{ c.location }}</dd></div>
-        <div><dt class="label">Incident date</dt><dd>{{ c.incidentDate | date: 'd MMMM yyyy' }}</dd></div>
-        <div><dt class="label">Difficulty</dt><dd>{{ c.difficulty | titlecase }}</dd></div>
-      </dl>
+    <div class="layout">
+      <div class="main">
+        <!-- ===== The case itself ===== -->
+        <section class="card" aria-labelledby="case-title">
+          <h2 class="eyebrow" id="case-title">The case</h2>
+          <dl class="facts">
+            <div><dt class="label">Victim</dt><dd>{{ c.victimName }}</dd></div>
+            <div><dt class="label">Location</dt><dd>{{ c.location }}</dd></div>
+            <div><dt class="label">Incident date</dt><dd>{{ c.incidentDate | date: 'd MMMM yyyy' }}</dd></div>
+            <div><dt class="label">Difficulty</dt><dd>{{ c.difficulty | titlecase }}</dd></div>
+          </dl>
 
-      @if (c.description) {
-        <p class="summary">{{ c.description }}</p>
-      }
-    </section>
+          @if (c.description) {
+            <p class="summary">{{ c.description }}</p>
+          }
+        </section>
 
-    <!-- ===== Suspects ===== -->
-    <section class="card" aria-labelledby="suspects-title">
-      <div class="section-head">
-        <h2 class="eyebrow" id="suspects-title">Suspects <span class="count">{{ suspects().length }}</span></h2>
-        <a class="btn small" [routerLink]="['/cases', c.id, 'suspects', 'new']">Add suspect</a>
+        <!-- ===== Suspects ===== -->
+        <section class="card" aria-labelledby="suspects-title">
+          <div class="section-head">
+            <h2 class="eyebrow" id="suspects-title">Suspects <span class="count">{{ suspects().length }}</span></h2>
+            <a class="btn small" [routerLink]="['/cases', c.id, 'suspects', 'new']">Add suspect</a>
+          </div>
+
+          @for (s of suspects(); track s.id) {
+            <article class="entry">
+              <div class="entry-main">
+                <h3>{{ s.name }}</h3>
+                <p class="meta mono">
+                  {{ s.role }}@if (s.age !== null) { · {{ s.age }} years old }
+                </p>
+                @if (s.connection) {
+                  <p class="connection">{{ s.connection }}</p>
+                }
+                @if (s.statement) {
+                  <blockquote>{{ s.statement }}</blockquote>
+                }
+              </div>
+              <div class="actions">
+                <a class="btn small" [routerLink]="['/suspects', s.id, 'edit']">Edit</a>
+                <app-confirm-delete subject="this suspect" (confirmed)="deleteSuspect(s.id)" />
+              </div>
+            </article>
+          } @empty {
+            <p class="muted">No suspect on file yet.</p>
+          }
+        </section>
+
+        <!-- ===== Evidence ===== -->
+        <section class="card" aria-labelledby="evidence-title">
+          <div class="section-head">
+            <h2 class="eyebrow" id="evidence-title">Evidence <span class="count">{{ evidence().length }}</span></h2>
+            <a class="btn small" [routerLink]="['/cases', c.id, 'evidence', 'new']">Log evidence</a>
+          </div>
+
+          @for (e of evidence(); track e.id) {
+            <article class="entry">
+              <span class="tag mono">{{ e.code }}</span>
+              <div class="entry-main">
+                <h3>{{ e.name }}</h3>
+                @if (e.description) {
+                  <p class="connection">{{ e.description }}</p>
+                }
+                @if (e.forensicFindings) {
+                  <p class="findings">
+                    <span class="label">Forensic note</span>
+                    {{ e.forensicFindings }}
+                  </p>
+                }
+              </div>
+              <div class="actions">
+                <a class="btn small" [routerLink]="['/evidence', e.id, 'edit']">Edit</a>
+                <app-confirm-delete subject="this item" (confirmed)="deleteEvidence(e.id)" />
+              </div>
+            </article>
+          } @empty {
+            <p class="muted">No evidence logged yet.</p>
+          }
+        </section>
+
+        <!-- ===== Solution: the culprit, the key evidence and the explanation ===== -->
+        <app-solution-editor [caseId]="id" [suspects]="suspects()" [evidence]="evidence()" />
+
+        <!-- ===== Contradictions: which evidence contradicts which sentence (optional) ===== -->
+        <app-contradiction-editor [caseId]="id" [suspects]="suspects()" [evidence]="evidence()" />
       </div>
 
-      @for (s of suspects(); track s.id) {
-        <article class="entry">
-          <div class="entry-main">
-            <h3>{{ s.name }}</h3>
-            <p class="meta mono">
-              {{ s.role }}@if (s.age !== null) { · {{ s.age }} years old }
-            </p>
-            @if (s.connection) {
-              <p class="connection">{{ s.connection }}</p>
-            }
-            @if (s.statement) {
-              <blockquote>{{ s.statement }}</blockquote>
-            }
-          </div>
-          <div class="actions">
-            <a class="btn small" [routerLink]="['/suspects', s.id, 'edit']">Edit</a>
-            <app-confirm-delete subject="this suspect" (confirmed)="deleteSuspect(s.id)" />
-          </div>
-        </article>
-      } @empty {
-        <p class="muted">No suspect on file yet.</p>
-      }
-    </section>
-
-    <!-- ===== Evidence ===== -->
-    <section class="card" aria-labelledby="evidence-title">
-      <div class="section-head">
-        <h2 class="eyebrow" id="evidence-title">Evidence <span class="count">{{ evidence().length }}</span></h2>
-        <a class="btn small" [routerLink]="['/cases', c.id, 'evidence', 'new']">Log evidence</a>
-      </div>
-
-      @for (e of evidence(); track e.id) {
-        <article class="entry">
-          <span class="tag mono">{{ e.code }}</span>
-          <div class="entry-main">
-            <h3>{{ e.name }}</h3>
-            @if (e.description) {
-              <p class="connection">{{ e.description }}</p>
-            }
-            @if (e.forensicFindings) {
-              <p class="findings">
-                <span class="label">Forensic note</span>
-                {{ e.forensicFindings }}
-              </p>
-            }
-          </div>
-          <div class="actions">
-            <a class="btn small" [routerLink]="['/evidence', e.id, 'edit']">Edit</a>
-            <app-confirm-delete subject="this item" (confirmed)="deleteEvidence(e.id)" />
-          </div>
-        </article>
-      } @empty {
-        <p class="muted">No evidence logged yet.</p>
-      }
-    </section>
-
-    <!-- ===== Solution: the culprit, the key evidence and the explanation ===== -->
-    <app-solution-editor [caseId]="id" [suspects]="suspects()" [evidence]="evidence()" />
-
-    <!-- ===== Contradictions: which evidence contradicts which sentence (optional) ===== -->
-    <app-contradiction-editor [caseId]="id" [suspects]="suspects()" [evidence]="evidence()" />
+      <!-- After the main column on purpose: it stacks below it on small screens, and it reads the solution
+           draft only once the editor above has cleared the previous case's one -->
+      <app-playable-checklist
+        [suspectCount]="suspectCount()"
+        [evidenceCount]="evidenceCount()"
+        [solutionSaved]="solutionSaved()"
+        [playable]="playable()"
+      />
+    </div>
   }
 </section>
