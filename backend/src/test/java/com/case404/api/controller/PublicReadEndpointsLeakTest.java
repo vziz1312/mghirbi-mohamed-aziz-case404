@@ -79,7 +79,7 @@ class PublicReadEndpointsLeakTest {
         when(caseService.findAll()).thenReturn(List.of(CaseResponse.from(seeded, true, 0)));
         when(suspectService.findAll(1L))
                 .thenReturn(seeded.getSuspects().stream().map(SuspectResponse::from).toList());
-        when(evidenceService.findAll(1L))
+        when(evidenceService.findAll(1L, null))
                 .thenReturn(seeded.getEvidence().stream().map(EvidenceResponse::from).toList());
     }
 

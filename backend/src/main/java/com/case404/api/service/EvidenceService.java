@@ -41,12 +41,6 @@ public class EvidenceService {
         this.attempts = attempts;
     }
 
-    /** Anonymous version: never shows redHerring. */
-    @Transactional(readOnly = true)
-    public List<EvidenceResponse> findAll(Long caseId) {
-        return findAll(caseId, null);
-    }
-
     /**
      * All evidence, or only the items of one case when caseId is given.
      *
@@ -57,12 +51,6 @@ public class EvidenceService {
         List<Evidence> found = (caseId == null) ? evidence.findAll() : evidence.findByCaseFileIdOrderByCode(caseId);
         Predicate<Evidence> maySee = redHerringVisibility(viewer);   // built once for the whole list
         return found.stream().map(e -> EvidenceResponse.from(e, maySee.test(e))).toList();
-    }
-
-    /** Anonymous version: never shows redHerring. */
-    @Transactional(readOnly = true)
-    public EvidenceResponse findById(Long id) {
-        return findById(id, null);
     }
 
     @Transactional(readOnly = true)

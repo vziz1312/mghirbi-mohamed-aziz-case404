@@ -36,31 +36,41 @@ public class EvidenceController {
         this.service = service;
     }
 
+    // The two GETs are public. bearerAuth is listed so Swagger UI sends the token when you have one.
     @GetMapping
+    @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "List evidence",
-            description = "Returns all evidence, or only the items of one case when caseId is given.")
+            description = "Returns all evidence, or only the items of one case when caseId is given. "
+                    + "Public: the token is optional. redHerring is present only for the author of the "
+                    + "item's case, an ADMIN, or a player who has solved that case.")
     @ApiResponse(responseCode = "200", description = "List of evidence items (possibly empty)")
     public List<EvidenceResponse> list(
             @Parameter(description = "Only return the evidence of this case", example = "1")
-            @RequestParam(required = false) Long caseId) {
-        return service.findAll(caseId);
+            @RequestParam(required = false) Long caseId,
+            @Parameter(hidden = true) Authentication authentication) {
+        return service.findAll(caseId, viewer(authentication));
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Get one evidence item")
+    @SecurityRequirement(name = "bearerAuth")
+    @Operation(summary = "Get one evidence item",
+            description = "Public: the token is optional. redHerring is present only for the author of the "
+                    + "item's case, an ADMIN, or a player who has solved that case.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Evidence found"),
             @ApiResponse(responseCode = "404", description = "No evidence with this id")
     })
-    public EvidenceResponse get(@Parameter(description = "Evidence id", example = "1") @PathVariable Long id) {
-        return service.findById(id);
+    public EvidenceResponse get(@Parameter(description = "Evidence id", example = "1") @PathVariable Long id,
+                                @Parameter(hidden = true) Authentication authentication) {
+        return service.findById(id, viewer(authentication));
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Log a new evidence item",
-            description = "Only the author of the case in caseId or an ADMIN can do it.")
+            description = "Only the author of the case in caseId or an ADMIN can do it. "
+                    + "redHerring is optional and false when omitted.")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Evidence created"),
             @ApiResponse(responseCode = "400", description = "Validation error"),
@@ -77,6 +87,7 @@ public class EvidenceController {
     @SecurityRequirement(name = "bearerAuth")
     @Operation(summary = "Update an evidence item",
             description = "Replaces the fields of an item. The item stays in its original case. "
+                    + "redHerring is the exception: when omitted, it keeps its current value. "
                     + "Only the author of that case or an ADMIN can do it.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Evidence updated"),
@@ -107,5 +118,10 @@ public class EvidenceController {
     public void delete(@Parameter(description = "Evidence id", example = "1") @PathVariable Long id,
                        @Parameter(hidden = true) Authentication authentication) {
         service.delete(id, authentication.getName());
+    }
+
+    /** The username on a public GET, or null: Spring gives no Authentication to an anonymous caller. */
+    private static String viewer(Authentication authentication) {
+        return authentication == null ? null : authentication.getName();
     }
 }
