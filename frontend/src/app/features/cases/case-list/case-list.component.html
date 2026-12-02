@@ -1,32 +1,23 @@
-<section class="page">
-  <header class="page-head">
+<section class="catalog">
+  <header class="head">
     <div>
-      <span class="label">Archive</span>
-      <h1>Case files</h1>
+      <p class="eyebrow">The archive</p>
+      <h1>Cases on file.</h1>
     </div>
-    <a class="btn primary" routerLink="/cases/new">Open a new case</a>
-  </header>
-
-  <div class="filters">
-    <label class="grow">
-      <span class="label">Search</span>
+    <div class="search">
+      <!-- the placeholder is not a label: screen readers get this one -->
+      <label class="visually-hidden" for="case-search">Search cases</label>
       <input
+        id="case-search"
         type="search"
-        placeholder="Title, number, victim, place…"
+        placeholder="Search cases…"
         [ngModel]="search()"
         (ngModelChange)="search.set($event)"
       />
-    </label>
-    <label class="status-filter">
-      <span class="label">Status</span>
-      <select [ngModel]="status()" (ngModelChange)="status.set($event)">
-        <option value="ALL">All</option>
-        @for (s of statuses; track s) {
-          <option [value]="s">{{ s | statusLabel }}</option>
-        }
-      </select>
-    </label>
-  </div>
+    </div>
+  </header>
+
+  <app-catalog-filters class="filters" [active]="chip()" [showSolved]="solvedIds() !== null" (chosen)="choose($event)" />
 
   @if (caseService.error(); as message) {
     <p class="notice error" role="alert">{{ message }}</p>

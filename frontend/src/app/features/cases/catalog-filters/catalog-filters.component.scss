@@ -1,0 +1,29 @@
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+// The words are written normally in the code and shown in capitals here
+.chip {
+  padding: 0.45rem 0.95rem;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--paper);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  cursor: pointer;
+
+  &:hover { border-color: var(--paper-dim); }
+
+  // The chip that is on: filled paper with ink text
+  &[aria-pressed='true'] {
+    color: var(--ink);
+    background: var(--paper);
+    border-color: var(--paper);
+  }
+}

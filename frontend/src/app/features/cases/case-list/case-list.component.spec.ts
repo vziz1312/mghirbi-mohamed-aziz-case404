@@ -1,8 +1,12 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { User } from '../../../core/models/auth.model';
 import { CaseFile } from '../../../core/models/case-file.model';
+import { Profile } from '../../../core/models/profile.model';
+import { AuthService } from '../../../core/services/auth.service';
 import { CaseListComponent } from './case-list.component';
 
 const made = (overrides: Partial<CaseFile> = {}): CaseFile => ({
@@ -17,10 +21,19 @@ describe('CaseListComponent', () => {
   const el = () => fixture.nativeElement as HTMLElement;
   const rows = () => Array.from(el().querySelectorAll<HTMLElement>('tbody tr'));
 
+  /** Stands in for AuthService.currentUser: null = signed out (or not known yet). */
+  const currentUser = signal<User | null>(null);
+  const nora = { username: 'nora' } as User;
+
+  beforeEach(() => currentUser.set(null));
+
   /** Opens the page and answers GET /api/cases with the given cases. */
   function show(cases: CaseFile[]) {
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+        { provide: AuthService, useValue: { currentUser } },
+      ],
     });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(CaseListComponent);
@@ -114,5 +127,165 @@ describe('CaseListComponent', () => {
     const cell = rows()[0].querySelectorAll('td')[1];
     const order = Array.from(cell.children).map((child) => child.tagName === 'APP-DRAFT-TAG' ? 'draft' : child.className);
     expect(order).toEqual(['title', 'draft', 'author mono', 'sub']);
+  });
+
+  // ---- page head, search and chips ----
+
+  const titles = () => rows().map((r) => r.querySelector('.title')?.textContent?.trim());
+  const chip = (label: string) =>
+    Array.from(el().querySelectorAll<HTMLButtonElement>('.chip')).find((b) => b.textContent?.trim() === label);
+  const press = (label: string) => {
+    chip(label)!.click();
+    fixture.detectChanges();
+  };
+  const type = (text: string) => {
+    const input = el().querySelector<HTMLInputElement>('input[type="search"]')!;
+    input.value = text;
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+  };
+  /** Answers the profile request: the signed-in player solved these case ids. */
+  const answerProfile = (...ids: number[]) => {
+    http.expectOne('/api/users/me/profile').flush({ solved: ids.map((caseId) => ({ caseId })) } as Profile);
+    fixture.detectChanges();
+  };
+  const three = () => [
+    made({ id: 1, code: '001', title: 'Alpha', difficulty: 'EASY', victimName: 'Ann', location: 'Paris', category: 'Theft' }),
+    made({ id: 2, code: '002', title: 'Bravo', difficulty: 'MEDIUM', victimName: 'Bob', location: 'Lyon', category: 'Fraud' }),
+    made({ id: 3, code: '003', title: 'Charlie', difficulty: 'HARD', victimName: 'Cleo', location: 'Nice', category: 'Arson' }),
+  ];
+
+  it('has the page head of the mockup', () => {
+    show(three());
+
+    expect(el().querySelector('.eyebrow')?.textContent).toContain('The archive');
+    expect(el().querySelector('h1')?.textContent).toContain('Cases on file.');
+  });
+
+  it('gives the search field a hidden label for screen readers', () => {
+    show(three());
+
+    const input = el().querySelector<HTMLInputElement>('input[type="search"]')!;
+    expect(input.labels?.[0]?.textContent?.trim()).toBe('Search cases');
+    expect(input.labels?.[0]?.classList.contains('visually-hidden')).toBe(true);
+    expect(input.placeholder).toBe('Search cases…');
+  });
+
+  it('searches the title, code, category, location and victim name, ignoring case and outer spaces', () => {
+    show(three());
+
+    for (const [text, found] of [['  BRAV ', 'Bravo'], ['003', 'Charlie'], ['theft', 'Alpha'], ['lyon', 'Bravo'], ['cleo', 'Charlie']]) {
+      type(text);
+      expect(titles()).toEqual([found]);
+    }
+  });
+
+  it('says so when nothing matches the search', () => {
+    show(three());
+    type('zzz');
+
+    expect(rows().length).toBe(0);
+    expect(el().textContent).toContain('No case matches these filters.');
+  });
+
+  it('filters by difficulty chip, and All brings everything back', () => {
+    show(three());
+
+    press('Easy');
+    expect(titles()).toEqual(['Alpha']);
+    press('Medium');
+    expect(titles()).toEqual(['Bravo']);
+    press('Hard');
+    expect(titles()).toEqual(['Charlie']);
+    expect(chip('Hard')?.getAttribute('aria-pressed')).toBe('true');
+    press('All');
+    expect(titles()).toEqual(['Alpha', 'Bravo', 'Charlie']);
+  });
+
+  it('combines the chip and the search: both must match', () => {
+    show(three());
+
+    press('Easy');
+    type('bravo');
+    expect(titles()).toEqual([]);
+
+    press('Medium');
+    expect(titles()).toEqual(['Bravo']);
+  });
+
+  it('signed out: asks for no profile and shows no Solved chips', () => {
+    show(three());
+
+    http.expectNone('/api/users/me/profile');
+    expect(chip('Solved')).toBeUndefined();
+    expect(chip('Not solved')).toBeUndefined();
+  });
+
+  it('signed in: shows no Solved chips until the profile has answered', () => {
+    currentUser.set(nora);
+    show(three());
+
+    expect(chip('Solved')).toBeUndefined();
+    answerProfile();
+    expect(chip('Solved')).toBeDefined();
+  });
+
+  it('asks for the profile only once the user becomes known', () => {
+    show(three());
+    http.expectNone('/api/users/me/profile');
+
+    currentUser.set(nora);
+    fixture.detectChanges();
+
+    answerProfile(2);
+    expect(chip('Solved')).toBeDefined();
+  });
+
+  it('filters Solved and Not solved with the solved cases of the profile', () => {
+    currentUser.set(nora);
+    show(three());
+    answerProfile(2);
+
+    press('Solved');
+    expect(titles()).toEqual(['Bravo']);
+    press('Not solved');
+    expect(titles()).toEqual(['Alpha', 'Charlie']);
+  });
+
+  it('combines the Solved chip and the search', () => {
+    currentUser.set(nora);
+    show(three());
+    answerProfile(1, 2);
+
+    press('Solved');
+    type('bravo');
+
+    expect(titles()).toEqual(['Bravo']);
+  });
+
+  it('keeps the catalog and hides the Solved chips when the profile fails', () => {
+    currentUser.set(nora);
+    show(three());
+
+    http.expectOne('/api/users/me/profile').flush(null, { status: 500, statusText: 'Server Error' });
+    fixture.detectChanges();
+
+    expect(titles()).toEqual(['Alpha', 'Bravo', 'Charlie']);
+    expect(chip('Solved')).toBeUndefined();
+    expect(el().querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('goes back to All when the user signs out while Solved is on', () => {
+    currentUser.set(nora);
+    show(three());
+    answerProfile(2);
+    press('Solved');
+
+    currentUser.set(null);
+    fixture.detectChanges();
+
+    expect(titles()).toEqual(['Alpha', 'Bravo', 'Charlie']);
+    expect(chip('All')?.getAttribute('aria-pressed')).toBe('true');
+    expect(chip('Solved')).toBeUndefined();
   });
 });

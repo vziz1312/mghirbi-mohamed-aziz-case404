@@ -1,0 +1,7 @@
+<div class="chips" role="group" aria-label="Filter cases">
+  @for (chip of chips(); track chip.value) {
+    <button type="button" class="chip" [attr.aria-pressed]="chip.value === active()" (click)="chosen.emit(chip.value)">
+      {{ chip.label }}
+    </button>
+  }
+</div>

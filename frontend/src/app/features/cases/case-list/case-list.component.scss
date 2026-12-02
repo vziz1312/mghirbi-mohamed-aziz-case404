@@ -1,12 +1,38 @@
-.filters {
-  display: flex;
-  gap: 1rem;
-  flex-wrap: wrap;
-  margin-bottom: 2rem;
+// Wider than the other pages (.page is 1120px): the card grid needs the room
+.catalog {
+  max-width: 1336px;
+  margin: 0 auto;
+  padding: 2.5rem var(--gutter) 5rem;
+}
 
-  label { display: flex; flex-direction: column; gap: 0.4rem; }
-  .grow { flex: 1 1 18rem; }
-  .status-filter { width: 12rem; }
+.head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.eyebrow {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--paper-dim);
+}
+
+// clamp() = smallest, fluid, largest: 44px on a 380px screen, 84px from 1400px up
+h1 { font-size: clamp(44px, 6vw, 84px); }
+
+// At least 240px; on a narrow screen it goes under the title. The input keeps the global
+// border (--paper-faint): --line would be too faint for a form field.
+.search { flex: 0 1 20rem; min-width: 240px; }
+
+.filters {
+  display: block;
+  margin: 1.5rem 0 2rem;
 }
 
 .ref { color: var(--paper-dim); font-size: 0.85rem; white-space: nowrap; }
