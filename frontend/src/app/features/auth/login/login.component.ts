@@ -12,6 +12,7 @@ import { notBlank } from '../../../shared/validators/custom-validators';
   imports: [ReactiveFormsModule, RouterLink, FormFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './login.component.html',
+  styleUrl: './login.component.scss',
 })
 export class LoginComponent {
   private readonly fb = inject(NonNullableFormBuilder);
