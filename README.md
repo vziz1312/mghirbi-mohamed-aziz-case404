@@ -131,6 +131,42 @@ The author of a case (or an ADMIN) says which evidence item contradicts which se
 - Deleting a statement (a testimony with fewer lines), a suspect, an evidence item or the case also deletes the pairs that use it (`ON DELETE CASCADE`). Rewriting a line keeps the statement id, so the pair stays and follows the new text.
 - Frontend: `ContradictionEditorComponent` (`features/cases/contradiction-editor`), under the solution editor on the manage page, with `ContradictionService` (a signal, `load` / `save`). One select lists the sentences grouped by suspect, one lists the evidence. Each add or remove sends the whole list. The editor says "Changes do not affect flags already made."
 
+### Indices et fausses pistes
+
+L'auteur d'une affaire peut écrire de 0 à 3 indices, dans l'ordre, et marquer une preuve comme fausse piste (`redHerring`). Cette partie existe côté API seulement : il n'y a pas encore d'écran.
+
+| Endpoint | Qui peut l'appeler | Ce qu'il fait |
+|---|---|---|
+| `GET /api/cases/{id}/hints` | L'auteur ou un ADMIN | Tous les indices : `{hints: [...]}`. |
+| `PUT /api/cases/{id}/hints` | L'auteur ou un ADMIN | Corps `{hints: [...]}`. Remplace toute la liste ; `[]` la vide. |
+| `POST /api/cases/{id}/hints/reveal` | Tout utilisateur connecté, sauf l'auteur | Corps `{index}` (à partir de 1). Renvoie seulement cet indice : `{index, hint, total}`. |
+| `GET /api/cases/{id}/my-hints` | Tout utilisateur connecté | Les indices que cet utilisateur a déjà révélés : `{revealed: [...], total}`. |
+
+Règles des indices :
+
+- 3 indices au plus, 200 caractères au plus chacun, aucun indice vide (sinon `400`).
+- Un joueur ne reçoit jamais un indice non révélé. Les données normales d'une affaire donnent seulement leur nombre (`hintCount`).
+- Les indices se révèlent dans l'ordre. Redemander un indice déjà révélé ne coûte rien. Le nombre révélé est enregistré par utilisateur et par affaire (table `hint_progress`).
+- `reveal` répond `403` à l'auteur et `409` si l'on saute un indice, s'il n'y en a plus, si l'affaire n'est pas jouable ou si le joueur l'a déjà résolue.
+- Les indices ne changent ni les points ni la règle « jouable » : une affaire sans indice reste jouable.
+
+Visibilité de `redHerring` (champ des preuves, `false` par défaut) :
+
+- Présent dans la réponse pour l'auteur de l'affaire, pour un ADMIN, et pour un joueur qui a résolu cette affaire.
+- Absent (et non `false`) pour un visiteur anonyme et pour un joueur qui ne l'a pas résolue. Cela vaut pour la liste et pour une preuve seule. La lecture reste publique : le token est facultatif.
+- L'auteur l'envoie avec `POST/PUT /api/evidence`. S'il est omis lors d'une modification, la valeur actuelle est conservée.
+
+Limites connues :
+
+- Si deux **premières** révélations du même joueur sur la même affaire arrivent exactement en même temps, la clé unique (utilisateur, affaire) en refuse une avec une erreur. Rien n'est compté deux fois : il suffit de réessayer.
+- Si l'auteur modifie les indices, chaque joueur garde le nombre déjà révélé et lit les nouveaux textes à ces positions.
+
+Vérification des règles du professeur :
+
+- API : les quatre endpoints sont documentés dans Swagger (description, paramètres, corps, codes de réponse, `bearerAuth`), avec des erreurs `ProblemDetail` et les couches controller → service → repository → DTO.
+- Tests : `HintServiceTest`, `EvidenceRedHerringTest`, `HintEndpointsTest` et `RedHerringEndpointsTest` couvrent les règles ci-dessus.
+- Docker et sources : aucune bibliothèque ajoutée et `docker-compose.yml` inchangé ; Hibernate crée les nouvelles tables et la colonne au démarrage.
+
 ### Case board (private, frontend only)
 
 On the investigation page a player can pin statements and evidence on a private **detective wall**: each pin is a note that can be dragged around a board, and two connected notes are tied together by a red string. The same board also has a plain **List** view, where the notes are written and the connections are listed. There is no backend change and no endpoint: the board never leaves the browser.
