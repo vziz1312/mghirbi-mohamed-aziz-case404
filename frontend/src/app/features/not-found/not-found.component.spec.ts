@@ -26,13 +26,21 @@ describe('NotFoundComponent', () => {
     expect(el.querySelector('main')).toBeNull();
   });
 
-  it('hides the big digits from screen readers and gives them "Error 404" instead', () => {
+  it('hides the eyebrow and the big digits from screen readers, which read "Error 404" once', () => {
     const { el } = setup();
+    const eyebrow = el.querySelector('.eyebrow');
     const digits = el.querySelector('.code [aria-hidden="true"]');
 
+    expect(eyebrow?.textContent).toBe('Error');
+    expect(eyebrow?.getAttribute('aria-hidden')).toBe('true');
     expect(digits?.textContent).toBe('404');
     expect(digits?.querySelector('.zero')?.textContent).toBe('0');
     expect(el.querySelector('.code .visually-hidden')?.textContent).toBe('Error 404');
+
+    // what is left for a screen reader: the page without its aria-hidden parts
+    const read = el.cloneNode(true) as HTMLElement;
+    read.querySelectorAll('[aria-hidden="true"]').forEach((hidden) => hidden.remove());
+    expect(read.textContent?.match(/Error/g)?.length).toBe(1);
   });
 
   it('paints the middle 0 with the red made for text, --stamp-text', () => {
