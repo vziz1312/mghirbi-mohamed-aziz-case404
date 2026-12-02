@@ -13,6 +13,7 @@ import { evidenceCode } from '../../../shared/validators/custom-validators';
   imports: [ReactiveFormsModule, RouterLink, FormFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './evidence-form.component.html',
+  styleUrl: './evidence-form.component.scss',
 })
 export class EvidenceFormComponent {
   private readonly fb = inject(NonNullableFormBuilder);

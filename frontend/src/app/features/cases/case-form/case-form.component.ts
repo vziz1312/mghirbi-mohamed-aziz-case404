@@ -19,6 +19,7 @@ import { caseCode, notFutureDate } from '../../../shared/validators/custom-valid
   imports: [ReactiveFormsModule, RouterLink, TitleCasePipe, StatusLabelPipe, FormFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './case-form.component.html',
+  styleUrl: './case-form.component.scss',
 })
 export class CaseFormComponent {
   private readonly fb = inject(NonNullableFormBuilder);

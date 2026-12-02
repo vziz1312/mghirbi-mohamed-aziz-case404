@@ -1,8 +1,8 @@
-<section class="page">
+<section class="page editor">
   <header class="page-head">
     <div>
-      <span class="label">Exhibit</span>
-      <h1>{{ isEdit ? 'Edit evidence' : 'Log evidence' }}</h1>
+      <p class="eyebrow">Evidence</p>
+      <h1 class="editor-title">{{ isEdit ? 'Edit the evidence.' : 'Log evidence.' }}</h1>
     </div>
   </header>
 
@@ -10,24 +10,27 @@
     <p class="notice error" role="alert">{{ message }}</p>
   }
 
-  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-    <div class="form-grid">
-      <app-form-field label="Exhibit tag" [control]="form.controls.code" hint="Letter E and two digits, e.g. E06">
-        <input formControlName="code" maxlength="3" placeholder="E06" />
-      </app-form-field>
+  <form class="editor-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <section class="card" aria-labelledby="exhibit-title">
+      <h2 class="eyebrow" id="exhibit-title">The exhibit</h2>
+      <div class="form-grid">
+        <app-form-field label="Exhibit tag" [control]="form.controls.code" hint="Letter E and two digits, e.g. E06">
+          <input formControlName="code" maxlength="3" placeholder="E06" />
+        </app-form-field>
 
-      <app-form-field label="Name" [control]="form.controls.name">
-        <input formControlName="name" placeholder="Vintage Camera" />
-      </app-form-field>
+        <app-form-field label="Name" [control]="form.controls.name">
+          <input formControlName="name" placeholder="Vintage Camera" />
+        </app-form-field>
 
-      <app-form-field class="wide" label="Description" [control]="form.controls.description">
-        <textarea formControlName="description"></textarea>
-      </app-form-field>
+        <app-form-field class="wide" label="Description" [control]="form.controls.description">
+          <textarea formControlName="description"></textarea>
+        </app-form-field>
 
-      <app-form-field class="wide" label="Forensic findings" [control]="form.controls.forensicFindings">
-        <textarea formControlName="forensicFindings"></textarea>
-      </app-form-field>
-    </div>
+        <app-form-field class="wide" label="Forensic findings" [control]="form.controls.forensicFindings">
+          <textarea formControlName="forensicFindings"></textarea>
+        </app-form-field>
+      </div>
+    </section>
 
     <div class="form-actions">
       <button type="submit" class="btn primary" [disabled]="saving()">
