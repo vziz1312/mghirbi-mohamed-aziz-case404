@@ -1,0 +1,43 @@
+// The card and its title come from the .editor rules in src/styles.scss
+:host { display: block; }
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;   // the rows hold counts
+}
+
+// A fixed width keeps the three texts aligned
+.glyph {
+  flex: none;
+  width: 1rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.text { flex: 1; min-width: 0; }
+
+.checking {
+  font-size: 0.8rem;
+  color: var(--paper-dim);
+}
+
+li[data-state='done'] { color: var(--brass); }
+li[data-state='missing'] { color: var(--stamp-text); }
+li[data-state='checking'] { color: var(--paper-dim); }
+
+.verdict {
+  margin-top: 1rem;
+  font-size: 0.85rem;
+  color: var(--paper-dim);
+}

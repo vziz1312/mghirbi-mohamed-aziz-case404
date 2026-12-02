@@ -211,6 +211,7 @@ On the investigation page a player can pin statements and evidence on a private 
 - **Motion.** Nothing on the board is animated. The global rule for `prefers-reduced-motion` already switches transitions off.
 - **Connexion, inscription et 404.** `/login` et `/register` partagent une mise en page en deux colonnes (`features/auth/_auth-layout.scss`), sur une seule colonne sous 900 px sans changer l'ordre du HTML ; la page 404 est centrée, et son bouton « Back to the desk » mène à `/dashboard` si l'on est connecté, sinon à `/`.
 - **Catalogue (`/cases`).** Une grille de cartes avec une recherche et des filtres par difficulté ; connecté, deux filtres de plus (résolues ou non) et une étiquette par carte, tirés de `GET /api/users/me/profile` ; déconnecté, la carte dit « Sign in to track ».
+- **Écrans de création et de gestion.** Les formulaires et la page de gestion sont organisés en cartes, avec sur la page de gestion une liste « Playable checklist » (2 suspects, 2 preuves, solution enregistrée, comme `PlayableRule`) ; les titres des cartes sont des `h2` au style de surtitre (Inter), une exception voulue à la règle « Anton pour les `h2` ».
 
 ### Profile
 
@@ -257,7 +258,7 @@ La page d'ouverture de l'application, fidèle à la maquette `docs/design/landin
 
 | Principle | Where |
 |---|---|
-| Reusable components, `@Input` / `@Output` | `shared/components`: status badge, confirm-delete button, form field. `features/investigation`: statements panel, evidence viewer, case notes, accusation form, verdict panel. `layout/account-menu`: the header avatar menu (`input()` username, displayName, avatar, `output()` loggedOut). `shared/components`: avatar (glyph or initial) and avatar picker (`input()` selected, `output()` selectedChange). `features/cases`: `catalog-filters` (the filter chips, `input()` active, showSolved, `output()` chosen) and `case-card` (one case of the catalog, `input()` caseFile, status) |
+| Reusable components, `@Input` / `@Output` | `shared/components`: status badge, confirm-delete button, form field. `features/investigation`: statements panel, evidence viewer, case notes, accusation form, verdict panel. `layout/account-menu`: the header avatar menu (`input()` username, displayName, avatar, `output()` loggedOut). `shared/components`: avatar (glyph or initial) and avatar picker (`input()` selected, `output()` selectedChange). `features/cases`: `catalog-filters` (the filter chips, `input()` active, showSolved, `output()` chosen) and `case-card` (one case of the catalog, `input()` caseFile, status), `playable-checklist` (what a case still needs to be playable, `input()` suspectCount, evidenceCount, solutionSaved, playable) |
 | Control flow `@if` / `@for` | all page templates |
 | Custom pipes | `caseRef` (001 → CASE/001), `statusLabel` |
 | Services and dependency injection | `core/services` |

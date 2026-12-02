@@ -4,6 +4,13 @@ export type Difficulty = 'EASY' | 'MEDIUM' | 'HARD';
 export const CASE_STATUSES: CaseStatus[] = ['OPEN', 'IN_PROGRESS', 'CLOSED'];
 export const DIFFICULTIES: Difficulty[] = ['EASY', 'MEDIUM', 'HARD'];
 
+/**
+ * What a case needs to be playable, besides a saved solution. Same numbers as MIN_SUSPECTS and
+ * MIN_EVIDENCE in the backend PlayableRule: change both together. The server decides the real flag.
+ */
+export const MIN_SUSPECTS = 2;
+export const MIN_EVIDENCE = 2;
+
 
 export interface CaseFile {
   id: number;

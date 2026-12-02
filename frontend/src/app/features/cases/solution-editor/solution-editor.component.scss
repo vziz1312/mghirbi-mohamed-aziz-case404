@@ -1,4 +1,4 @@
-:host { display: block; margin-top: 3rem; }
+:host { display: block; margin-top: 20px; }   // the gap between two section cards
 
 .lede {
   max-width: 64ch;
@@ -18,30 +18,6 @@
   letter-spacing: 0.18em;
   text-transform: uppercase;
   transform: rotate(-3deg);
-}
-
-/* What is missing, typed like a checklist on a case file. */
-.todo {
-  max-width: 52rem;
-  margin: 0 0 2rem;
-  padding: 1rem 1.25rem;
-  border: 1px dashed var(--line-strong);
-  background: var(--ink-2);
-
-  ul { margin: 0.6rem 0 0; padding: 0; list-style: none; }
-
-  li {
-    padding: 0.2rem 0;
-    font-family: var(--font-sans);
-    font-variant-numeric: tabular-nums;   /* the lines often hold counts, like "(1 on file)" */
-    font-size: 0.88rem;
-
-    &::before {
-      content: '[ ] ';
-      white-space: pre;
-      color: var(--brass);
-    }
-  }
 }
 
 form {

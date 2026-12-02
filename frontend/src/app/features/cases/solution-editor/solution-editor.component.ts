@@ -22,9 +22,9 @@ import { atLeastOne, notBlank } from '../../../shared/validators/custom-validato
 
 /**
  * Reusable: the author's solution editor for ONE case. The author picks the culprit and the key
- * evidence, and writes the explanation. It shows what is still missing before players can accuse
- * (the list comes from the server, so the rule lives in one place) and a PLAYABLE stamp when
- * nothing is missing. The server checks every id and the author's rights again on every save.
+ * evidence, and writes the explanation. It shows a PLAYABLE stamp when the server says nothing is
+ * missing (what is missing is listed by the page's PlayableChecklistComponent). The server checks
+ * every id and the author's rights again on every save.
  */
 @Component({
   selector: 'app-solution-editor',
@@ -43,7 +43,6 @@ export class SolutionEditorComponent implements OnInit {
   readonly saved = output<Solution>();
 
   protected readonly draft = this.solutions.solution;
-  protected readonly missing = computed(() => this.draft()?.missing ?? []);
   protected readonly playable = computed(() => this.draft()?.playable ?? false);
   protected readonly hasMaterial = computed(() => this.suspects().length > 0 && this.evidence().length > 0);
 
@@ -75,8 +74,8 @@ export class SolutionEditorComponent implements OnInit {
     // Editing the form again hides the "Solution saved." message.
     this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.justSaved.set(false));
 
-    // The checklist comes from the server. When a suspect or an evidence item is added or deleted on
-    // this page, ask again. Only the checklist changes, never the form: nothing the author typed is lost.
+    // The playable flag comes from the server. When a suspect or an evidence item is added or deleted on
+    // this page, ask again. Only the draft changes, never the form: nothing the author typed is lost.
     effect(() => {
       const counts = this.counts();
       untracked(() => {

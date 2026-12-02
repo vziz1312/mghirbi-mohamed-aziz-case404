@@ -347,12 +347,73 @@ textarea { min-height: 9rem; resize: vertical; line-height: 1.5; }
   max-width: 52rem;
 }
 
-/* ---------- login and register: the field labels, in the eyebrow style ---------- */
+/* ---------- field labels in the eyebrow style: login, register and the case editor screens ---------- */
 /* Here and not in the page styles: the label is inside app-form-field, which component styles cannot reach. */
-.auth-layout app-form-field .label {
+.auth-layout app-form-field .label,
+.editor app-form-field .label,
+.editor legend.label {
   font-size: 13px;
   letter-spacing: 3px;
   color: var(--paper-dim);
+}
+
+/* ---------- case editor screens (case form, manage page, suspect and evidence forms) ---------- */
+/* Global, scoped under .editor: the solution and contradiction editors are child components and share them. */
+.editor {
+  /* The small title above a page head or a card. Card titles are real h2, so they are reset to Inter here. */
+  .eyebrow {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.6;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--paper-dim);
+  }
+
+  /* clamp() = smallest, fluid, largest: 40px on a 380px screen, 72px on a 1440px one */
+  .editor-title {
+    margin-top: 0.4rem;
+    font-size: clamp(40px, 5vw, 72px);
+  }
+
+  /* a section card */
+  .card {
+    padding: 28px 30px;
+    background: var(--ink-2);
+    border: 1px solid var(--line);
+
+    > .eyebrow { margin-bottom: 1.25rem; }
+
+    .section-head {
+      flex-wrap: wrap;
+      margin: 0 0 1.25rem;
+    }
+
+    .form-grid { max-width: none; }
+
+    /* the card is --ink-2, the usual field colour: fields go one step darker so they stand out */
+    input:not([type='checkbox']),
+    select,
+    textarea { background: var(--ink); }
+
+    /* no red tint on hover: red text on a tinted --ink-2 would fall under AA contrast. The border still changes. */
+    .btn.danger:hover { background: transparent; }
+  }
+
+  .card + .card { margin-top: 20px; }
+
+  .btn { letter-spacing: 2px; }
+
+  .form-actions {
+    margin-top: 20px;
+    max-width: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .editor .card { padding: 20px 16px; }
 }
 
 @media (max-width: 640px) {

@@ -1,0 +1,21 @@
+<section class="card" aria-labelledby="checklist-title">
+  <h2 class="eyebrow" id="checklist-title">Playable checklist</h2>
+
+  <ul>
+    @for (row of rows(); track $index) {
+      <li [attr.data-state]="row.state">
+        <span class="glyph" aria-hidden="true">{{ glyphs[row.state] }}</span>
+        <span class="text">{{ row.label }}</span>
+        @if (row.state === 'checking') {
+          <span class="checking">Checking…</span>
+        } @else {
+          <span class="visually-hidden">{{ row.state === 'done' ? 'Done' : 'Missing' }}</span>
+        }
+      </li>
+    }
+  </ul>
+
+  <p class="verdict">
+    {{ ready() ? 'This case is playable.' : 'This case becomes playable as soon as every item is done.' }}
+  </p>
+</section>

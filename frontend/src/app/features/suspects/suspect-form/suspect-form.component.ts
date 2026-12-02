@@ -12,6 +12,7 @@ import { FormFieldComponent } from '../../../shared/components/form-field/form-f
   imports: [ReactiveFormsModule, RouterLink, FormFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './suspect-form.component.html',
+  styleUrl: './suspect-form.component.scss',
 })
 export class SuspectFormComponent {
   private readonly fb = inject(NonNullableFormBuilder);

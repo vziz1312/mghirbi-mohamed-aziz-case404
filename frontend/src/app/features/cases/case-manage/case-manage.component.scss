@@ -1,10 +1,19 @@
+// Wider than the other pages, like the catalogue: the playable checklist gets a column here
+.manage {
+  max-width: 1336px;
+  padding-inline: var(--gutter);
+}
+
+// A long title must be able to shrink inside the page head
+.page-head > div:first-child { min-width: 0; }
+
 .back { display: inline-block; margin-bottom: 1.5rem; text-decoration: none; &:hover { color: var(--paper); } }
 
 .facts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
   gap: 1.5rem;
-  margin: 0 0 2rem;
+  margin: 0;
 
   dt { margin-bottom: 0.25rem; }
   dd { margin: 0; font-size: 1.05rem; }
@@ -12,6 +21,7 @@
 
 .summary {
   max-width: 68ch;
+  margin-top: 1.5rem;
   font-size: 1.1rem;
   color: var(--paper-dim);
 }
@@ -34,6 +44,9 @@
 
   .entry-main { flex: 1; min-width: 0; }
   h3 { margin-bottom: 0.2rem; }
+
+  // the card already has its own padding and border at the bottom
+  &:last-child { padding-bottom: 0; border-bottom: 0; }
 }
 
 .meta { font-size: 0.78rem; letter-spacing: 0.04em; color: var(--paper-faint); margin-bottom: 0.6rem; }
@@ -71,4 +84,17 @@ blockquote {
   .entry { flex-wrap: wrap; }
   .entry-main { flex-basis: 100%; order: 2; }
   .entry .actions { order: 3; }
+}
+
+// Cards on the left, the playable checklist in a 320px column on the right
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  align-items: start;
+  gap: 20px;
+}
+
+// below 960px: one column, the checklist under the cards (same order as in the HTML)
+@media (max-width: 959px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
 }
