@@ -1,7 +1,9 @@
 package com.case404.api.model;
 
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -12,6 +14,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
 
 import java.time.LocalDate;
@@ -25,6 +28,10 @@ import java.util.List;
 @Entity
 @Table(name = "case_files")
 public class CaseFile {
+
+    /** Hint limits, used by the request DTOs and by the column below. */
+    public static final int MAX_HINTS = 3;
+    public static final int MAX_HINT_LENGTH = 200;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -71,6 +78,16 @@ public class CaseFile {
     @OneToMany(mappedBy = "caseFile", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Evidence> evidence = new ArrayList<>();
 
+    /**
+     * HIDDEN from players: the author's hints, in order. They live in their own table (case_hints),
+     * so case_files gets no new column. Never put this list in CaseResponse.
+     */
+    @ElementCollection(fetch = FetchType.LAZY)
+    @CollectionTable(name = "case_hints", joinColumns = @JoinColumn(name = "case_id"))
+    @OrderColumn(name = "position")   // keeps the author's order
+    @Column(name = "hint", nullable = false, length = MAX_HINT_LENGTH)
+    private List<String> hints = new ArrayList<>();
+
     public Long getId() { return id; }
     public String getCode() { return code; }
     public void setCode(String code) { this.code = code; }
@@ -94,4 +111,11 @@ public class CaseFile {
     public void setAuthor(AppUser author) { this.author = author; }
     public List<Suspect> getSuspects() { return suspects; }
     public List<Evidence> getEvidence() { return evidence; }
+    public List<String> getHints() { return hints; }
+
+    /** Replaces the content of the list in place (Hibernate tracks this collection instance). */
+    public void replaceHints(List<String> newHints) {
+        hints.clear();
+        hints.addAll(newHints);
+    }
 }

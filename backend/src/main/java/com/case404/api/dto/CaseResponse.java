@@ -24,13 +24,17 @@ public record CaseResponse(
         String authorUsername,
         @Schema(description = "True when players can accuse: the case has a solution, at least 2 suspects "
                 + "and at least 2 evidence items. Says nothing about the solution itself")
-        boolean playable
+        boolean playable,
+        @Schema(description = "How many hints the case has. The texts are never in this response")
+        int hintCount
 ) {
     /**
-     * @param playable computed by the service with PlayableRule (it needs the hidden solution table,
-     *                 which this DTO must never read)
+     * @param playable  computed by the service with PlayableRule (it needs the hidden solution table,
+     *                  which this DTO must never read)
+     * @param hintCount counted by the service in the database: this DTO never reads c.getHints(),
+     *                  which would run one query per case in the list
      */
-    public static CaseResponse from(CaseFile c, boolean playable) {
+    public static CaseResponse from(CaseFile c, boolean playable, int hintCount) {
         return new CaseResponse(
                 c.getId(), c.getCode(), c.getTitle(), c.getCategory(),
                 c.getDifficulty(), c.getStatus(), c.getLocation(),
@@ -38,6 +42,7 @@ public record CaseResponse(
                 c.getSuspects().size(), c.getEvidence().size(),
                 // only the username leaves the API, never the user entity, email or hash
                 c.getAuthor() == null ? null : c.getAuthor().getUsername(),
-                playable);
+                playable,
+                hintCount);
     }
 }

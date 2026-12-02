@@ -51,7 +51,7 @@ class PublicResponsesLeakTest {
 
     @Test
     void caseResponse_hasNoHiddenContent() throws Exception {
-        assertNoForbiddenWord(mapper.writeValueAsString(CaseResponse.from(seeded, true)));
+        assertNoForbiddenWord(mapper.writeValueAsString(CaseResponse.from(seeded, true, 0)));
     }
 
     @Test
@@ -59,7 +59,7 @@ class PublicResponsesLeakTest {
         // The real seeder gives case 001 four suspects, five evidence items and a solution
         assertTrue(com.case404.api.model.PlayableRule.isPlayable(seeded, true));
 
-        String json = mapper.writeValueAsString(CaseResponse.from(seeded, true));
+        String json = mapper.writeValueAsString(CaseResponse.from(seeded, true, 0));
 
         assertTrue(json.contains("\"playable\":true"), json);
         assertNoForbiddenWord(json);   // the flag says "playable", never what the solution is

@@ -174,8 +174,8 @@ class CaseFileOwnershipTest {
 
     @Test
     void response_exposesOnlyTheAuthorUsername() {
-        CaseResponse withAuthor = CaseResponse.from(caseBy(user("alice", Role.USER)), false);
-        CaseResponse withoutAuthor = CaseResponse.from(caseBy(null), false);
+        CaseResponse withAuthor = CaseResponse.from(caseBy(user("alice", Role.USER)), false, 0);
+        CaseResponse withoutAuthor = CaseResponse.from(caseBy(null), false, 0);
 
         assertEquals("alice", withAuthor.authorUsername());
         assertNull(withoutAuthor.authorUsername());

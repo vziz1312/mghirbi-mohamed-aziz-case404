@@ -15,7 +15,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Business logic for cases. Controllers call this; it talks to the repositories.
@@ -52,7 +54,7 @@ public class CaseFileService {
     @Transactional(readOnly = true)
     public CaseResponse findById(Long id) {
         CaseFile caseFile = getOrThrow(id);
-        return toResponse(caseFile, solutions.existsByCaseFileId(id));
+        return toResponse(caseFile, solutions.existsByCaseFileId(id), hintCount(id));
     }
 
     public CaseResponse create(CaseRequest request, String username) {
@@ -63,8 +65,8 @@ public class CaseFileService {
         CaseFile caseFile = new CaseFile();
         apply(caseFile, request);
         caseFile.setAuthor(author);
-        // A brand-new case has no solution and no content yet, so it can never be playable
-        return toResponse(repository.save(caseFile), false);
+        // A brand-new case has no solution and no content yet, so it can never be playable (nor have hints)
+        return toResponse(repository.save(caseFile), false, 0);
     }
 
     public CaseResponse update(Long id, CaseRequest request, String username) {
@@ -74,7 +76,7 @@ public class CaseFileService {
             throw new DuplicateCaseCodeException(request.code());
         }
         apply(caseFile, request);                         // apply() never touches the author
-        return toResponse(repository.save(caseFile), solutions.existsByCaseFileId(id));
+        return toResponse(repository.save(caseFile), solutions.existsByCaseFileId(id), hintCount(id));
     }
 
     public void delete(Long id, String username) {
@@ -83,14 +85,27 @@ public class CaseFileService {
         repository.delete(caseFile);
     }
 
-    /** One query for the whole list: the ids of the cases that have a solution. Never loads a solution. */
+    /**
+     * Two queries for the whole list, whatever its size: the ids of the cases that have a solution
+     * (never loads a solution) and the number of hints per case (never loads a hint).
+     */
     private List<CaseResponse> toResponses(List<CaseFile> found) {
         Set<Long> withSolution = new HashSet<>(solutions.findCaseIdsWithSolution());
-        return found.stream().map(c -> toResponse(c, withSolution.contains(c.getId()))).toList();
+        Map<Long, Long> hintCounts = repository.countHintsPerCase().stream().collect(Collectors.toMap(
+                CaseFileRepository.HintCount::getCaseId, CaseFileRepository.HintCount::getTotal));
+        return found.stream()
+                .map(c -> toResponse(c, withSolution.contains(c.getId()),
+                        hintCounts.getOrDefault(c.getId(), 0L).intValue()))   // no row means no hint
+                .toList();
     }
 
-    private CaseResponse toResponse(CaseFile caseFile, boolean hasSolution) {
-        return CaseResponse.from(caseFile, PlayableRule.isPlayable(caseFile, hasSolution));
+    private CaseResponse toResponse(CaseFile caseFile, boolean hasSolution, int hintCount) {
+        // PlayableRule does not look at hints: a case without any stays playable
+        return CaseResponse.from(caseFile, PlayableRule.isPlayable(caseFile, hasSolution), hintCount);
+    }
+
+    private int hintCount(Long caseId) {
+        return (int) repository.countHints(caseId);
     }
 
     private CaseFile getOrThrow(Long id) {
