@@ -1,0 +1,92 @@
+// The host is the grid item: it stretches the card to the height of its row,
+// and min-width: 0 stops a very long word from widening the column.
+:host {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 26px;
+  background: var(--ink-2);
+  border: 1px solid var(--line);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.code {
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  color: var(--brass);
+  overflow-wrap: anywhere;
+}
+
+// Anton comes from the global h2 style. Room for two lines, so short and long titles line up.
+.title {
+  margin: 1.1rem 0 0.5rem;
+  font-size: 34px;
+  line-height: 1.1;
+  min-height: 2.2em;
+  overflow-wrap: anywhere;   // a title is typed by a user: a very long word must not widen the card
+}
+
+app-draft-tag {
+  align-self: flex-start;
+  margin-bottom: 0.4rem;
+}
+
+.author {
+  font-size: 0.85rem;
+  color: var(--paper-faint);
+  overflow-wrap: anywhere;
+}
+
+.counts {
+  margin-top: 0.35rem;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--paper-dim);
+}
+
+// margin-top: auto keeps this row at the bottom of every card
+.bottom {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: auto;
+  padding-top: 1.5rem;
+}
+
+.status {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: var(--paper-dim);
+}
+
+.open {
+  margin-left: auto;   // stays on the right, with or without a status label
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--brass);
+
+  &:hover { text-decoration: underline; }
+  &:focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; }
+}

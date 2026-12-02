@@ -32,4 +32,21 @@ describe('DifficultyTagComponent', () => {
   it('exposes the difficulty as a data attribute', () => {
     expect(render('MEDIUM').getAttribute('data-difficulty')).toBe('MEDIUM');
   });
+
+  it('stays neutral unless the toned input is set', () => {
+    expect(render('HARD').classList.contains('toned')).toBe(false);
+  });
+
+  it('colours the toned tag brass, and red for hard, with a border of the same colour', () => {
+    const fixture = TestBed.createComponent(DifficultyTagComponent);
+    fixture.componentRef.setInput('difficulty', 'HARD');
+    fixture.componentRef.setInput('toned', true);
+    fixture.detectChanges();
+    const css = Array.from(document.querySelectorAll('style')).map((s) => s.textContent ?? '').join('\n');
+
+    expect(fixture.nativeElement.querySelector('.tag').classList.contains('toned')).toBe(true);
+    expect(css).toMatch(/\.toned[^{]*\{[^}]*color\s*:\s*var\(--brass\)/);
+    expect(css).toMatch(/\.toned[^{]*\[data-difficulty=.?HARD.?\][^{]*\{[^}]*color\s*:\s*var\(--stamp-text\)/);
+    expect(css).toMatch(/border\s*:\s*1px solid currentColor/i);
+  });
 });

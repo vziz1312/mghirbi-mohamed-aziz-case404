@@ -1,31 +1,57 @@
-.filters {
+// Wider than the other pages (.page is 1120px): the card grid needs the room
+.catalog {
+  max-width: 1336px;
+  margin: 0 auto;
+  padding: 2.5rem var(--gutter) 5rem;
+}
+
+.head {
   display: flex;
-  gap: 1rem;
+  align-items: flex-end;
+  justify-content: space-between;
   flex-wrap: wrap;
-  margin-bottom: 2rem;
-
-  label { display: flex; flex-direction: column; gap: 0.4rem; }
-  .grow { flex: 1 1 18rem; }
-  .status-filter { width: 12rem; }
+  gap: 1.5rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--line);
 }
 
-.ref { color: var(--paper-dim); font-size: 0.85rem; white-space: nowrap; }
-.small { font-size: 0.82rem; white-space: nowrap; }
+.eyebrow {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--paper-dim);
+}
 
-.title {
+// clamp() = smallest, fluid, largest: 44px on a 380px screen, 84px from 1400px up
+h1 { font-size: clamp(44px, 6vw, 84px); }
+
+// At least 240px; on a narrow screen it goes under the title. The input keeps the global
+// border (--paper-faint): --line would be too faint for a form field.
+.search { flex: 0 1 20rem; min-width: 240px; }
+
+.filters {
   display: block;
-  font-size: 1.1rem;
-  overflow-wrap: anywhere;   /* a case title is typed by a user: a very long word must not widen the table */
-  text-decoration: none;
-  &:hover { text-decoration: underline; text-decoration-color: var(--brass); }
+  margin: 1.5rem 0 2rem;
 }
 
-// The tag sits on its own line under the title, as wide as its text only
-app-draft-tag { display: block; width: fit-content; margin: 0.25rem 0; }
+// min(300px, 100%): on a 320px screen only 288px are left, and a plain 300px column would overflow
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 20px;
+}
 
-// Same size and block layout as .sub, one step brighter (--paper-dim); the mono font comes from the .mono class
-.author { display: block; font-size: 0.85rem; color: var(--paper-dim); }
+// Loading, error and empty: the same box as a card, so the page keeps its shape
+.state {
+  padding: 26px;
+  background: var(--ink-2);
+  border: 1px solid var(--line);
+  color: var(--paper-dim);
+}
 
-.sub { display: block; font-size: 0.85rem; color: var(--paper-faint); }
-
-.count { margin-top: 1.25rem; }
+// --stamp-text is the readable red; the message itself also says what failed
+.state.error {
+  color: var(--stamp-text);
+  border-color: var(--stamp-text);
+}

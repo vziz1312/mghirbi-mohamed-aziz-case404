@@ -1,0 +1,24 @@
+@let c = caseFile();
+<article class="card">
+  <div class="top">
+    <span class="code">{{ c.code | caseRef }}</span>
+    <app-difficulty-tag [difficulty]="c.difficulty" [toned]="true" />
+  </div>
+
+  <h2 class="title user-title">{{ c.title }}</h2>
+  @if (!c.playable) {
+    <app-draft-tag />
+  }
+  <!-- || (not ??) so an empty string also falls back to the team name -->
+  <p class="author">Case by {{ c.authorUsername || 'CASE/404 team' }}</p>
+  <!-- "evidence" has no plural -->
+  <p class="counts">{{ c.suspectCount }} {{ c.suspectCount === 1 ? 'suspect' : 'suspects' }} · {{ c.evidenceCount }} evidence</p>
+
+  <div class="bottom">
+    @if (statusLabel(); as label) {
+      <span class="status">{{ label }}</span>
+    }
+    <!-- The hidden title is part of the link's name: a screen reader hears which file it opens -->
+    <a class="open" [routerLink]="['/cases', c.id]">Open file<span class="visually-hidden">: {{ c.title }}</span><span aria-hidden="true">&nbsp;→</span></a>
+  </div>
+</article>
