@@ -52,6 +52,17 @@ public class Evidence {
     @Column(columnDefinition = "TEXT")
     private String content;
 
+    /**
+     * HIDDEN until solved: true when the item is a false lead. The Boolean wrapper (nullable column
+     * with a default) lets ddl-auto=update add it to a table that already has rows.
+     */
+    @Column(name = "red_herring", columnDefinition = "boolean default false")
+    private Boolean redHerring = false;
+
+    /** A null (a row written without the column) counts as false. */
+    public boolean isRedHerring() { return Boolean.TRUE.equals(redHerring); }
+    public void setRedHerring(boolean redHerring) { this.redHerring = redHerring; }
+
     public Long getId() { return id; }
     public CaseFile getCaseFile() { return caseFile; }
     public void setCaseFile(CaseFile caseFile) { this.caseFile = caseFile; }

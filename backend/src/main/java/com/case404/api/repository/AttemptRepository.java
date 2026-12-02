@@ -3,9 +3,12 @@ package com.case404.api.repository;
 import com.case404.api.model.Attempt;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public interface AttemptRepository extends JpaRepository<Attempt, Long> {
 
@@ -24,4 +27,8 @@ public interface AttemptRepository extends JpaRepository<Attempt, Long> {
      */
     @EntityGraph(attributePaths = "caseFile")
     List<Attempt> findByUserIdAndCorrectTrueOrderByCreatedAt(Long userId);
+
+    /** The ids of every case this user has solved, in one query (used to show red herrings). */
+    @Query("select a.caseFile.id from Attempt a where a.user.id = :userId and a.correct = true")
+    Set<Long> findSolvedCaseIds(@Param("userId") Long userId);
 }

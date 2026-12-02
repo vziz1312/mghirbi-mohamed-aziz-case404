@@ -26,7 +26,7 @@ class PublicResponsesFieldsTest {
     void caseResponse_hasExactlyTheseFields() {
         assertEquals(Set.of("id", "code", "title", "category", "difficulty", "status", "location",
                 "incidentDate", "victimName", "description", "suspectCount", "evidenceCount",
-                "authorUsername", "playable"), fields(CaseResponse.class));
+                "authorUsername", "playable", "hintCount"), fields(CaseResponse.class));
     }
 
     @Test
@@ -43,6 +43,6 @@ class PublicResponsesFieldsTest {
     @Test
     void evidenceResponse_hasExactlyTheseFields() {
         assertEquals(Set.of("id", "caseId", "code", "name", "description", "forensicFindings",
-                "type", "content"), fields(EvidenceResponse.class));
+                "type", "content", "redHerring"), fields(EvidenceResponse.class));
     }
 }

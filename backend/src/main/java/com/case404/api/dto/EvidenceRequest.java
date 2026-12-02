@@ -25,6 +25,11 @@ public record EvidenceRequest(
 
         @Schema(description = "Result of the forensic examination")
         @Size(max = 4000)
-        String forensicFindings
+        String forensicFindings,
+
+        // Boolean, not boolean: a client that does not send the field must not reset it
+        @Schema(description = "True when the item is a false lead. Optional: when omitted, a new item "
+                + "gets false and an updated item keeps its current value", nullable = true)
+        Boolean redHerring
 ) {
 }

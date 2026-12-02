@@ -58,7 +58,8 @@ class EvidenceOwnershipTest {
 
     @BeforeEach
     void setUp() {
-        service = new EvidenceService(evidence, cases, solutions, new CaseOwnership(userRepository));
+        service = new EvidenceService(evidence, cases, solutions, new CaseOwnership(userRepository),
+                userRepository, org.mockito.Mockito.mock(com.case404.api.repository.AttemptRepository.class));
     }
 
     // ---- helpers ----
@@ -97,7 +98,7 @@ class EvidenceOwnershipTest {
 
     private EvidenceRequest request(Long caseId) {
         return new EvidenceRequest(caseId, "E06", "Torn Glove", "Left-hand leather glove.",
-                "Fibres match the library door.");
+                "Fibres match the library door.", null);
     }
 
     // ---- create ----

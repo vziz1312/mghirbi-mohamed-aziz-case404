@@ -84,7 +84,7 @@ class SolutionResponseLeakTest {
 
     @Test
     void publicCaseResponse_ofACaseWithASolution_hasNoSolutionData() throws Exception {
-        assertNoForbiddenWord(mapper.writeValueAsString(CaseResponse.from(caseFile, true)));
+        assertNoForbiddenWord(mapper.writeValueAsString(CaseResponse.from(caseFile, true, 0)));
     }
 
     @Test

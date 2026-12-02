@@ -28,11 +28,19 @@ public class CaseOwnership {
     public void assertCanModify(CaseFile caseFile, String username) {
         AppUser user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new ResourceNotFoundException("User " + username + " not found"));
-        boolean isAdmin = user.getRole() == Role.ADMIN;
-        boolean isAuthor = caseFile.getAuthor() != null
-                && caseFile.getAuthor().getUsername().equals(username);
-        if (!isAdmin && !isAuthor) {
+        if (!canModify(caseFile, user)) {
             throw new NotCaseOwnerException();
         }
+    }
+
+    /**
+     * The same rule as a yes/no, for a user the caller already loaded. Used to decide what a
+     * viewer may SEE, where a "no" is not an error.
+     */
+    public boolean canModify(CaseFile caseFile, AppUser user) {
+        boolean isAdmin = user.getRole() == Role.ADMIN;
+        boolean isAuthor = caseFile.getAuthor() != null
+                && caseFile.getAuthor().getUsername().equals(user.getUsername());
+        return isAdmin || isAuthor;
     }
 }
