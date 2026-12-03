@@ -25,7 +25,7 @@ describe('LandingHowItWorksComponent', () => {
       ['01', 'Read the file', 'Suspects, their statements and the scene, laid out like a real case file.'],
       ['02', 'Examine the evidence', 'Documents and photos, each one a possible lie waiting to be caught.'],
       ['03', 'Pin it to the wall', 'Drag notes onto your private board and tie clues together with red string.'],
-      ['04', 'Name the culprit', 'Flag contradictions, then accuse. You only get a few attempts.'],
+      ['04', 'Name the culprit', 'Present the evidence, then accuse. You only get a few attempts.'],
     ]);
   });
 

@@ -20,6 +20,6 @@ export class LandingHowItWorksComponent {
     { number: '02', title: 'Examine the evidence', text: 'Documents and photos, each one a possible lie waiting to be caught.' },
     { number: '03', title: 'Pin it to the wall', text: 'Drag notes onto your private board and tie clues together with red string.' },
     // 3 = AccusationService.MAX_ATTEMPTS in the backend, so "a few" is true
-    { number: '04', title: 'Name the culprit', text: 'Flag contradictions, then accuse. You only get a few attempts.' },
+    { number: '04', title: 'Name the culprit', text: 'Present the evidence, then accuse. You only get a few attempts.' },
   ];
 }

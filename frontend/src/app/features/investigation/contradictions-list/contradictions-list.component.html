@@ -8,7 +8,7 @@
   </div>
 } @else {
   @if (lines().length === 0) {
-    <p class="muted">Nothing found yet. Flag a sentence that an exhibit disproves.</p>
+    <p class="muted">Nothing found yet. In the Investigation room, present an exhibit that disproves a statement.</p>
   } @else {
     <ul class="found" aria-label="Contradictions you found">
       @for (line of lines(); track line.key) {
@@ -36,7 +36,7 @@
     </ul>
   }
   <p class="left">
-    <span class="label">Wrong flags left</span>
+    <span class="label">Credibility left</span>
     <span class="value mono">{{ s.data.wrongFlagsLeft }} of {{ maxWrongFlags }}</span>
   </p>
 }

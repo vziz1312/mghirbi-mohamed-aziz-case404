@@ -14,16 +14,6 @@
               @if (isFound(s.id)) {
                 <span class="found-tag label">Contradiction found</span>
               }
-              @if (flaggable()) {
-                <button
-                  type="button"
-                  class="btn small"
-                  [attr.aria-expanded]="openId() === s.id"
-                  (click)="flagRequested.emit(s.id)"
-                >
-                  Flag<span class="visually-hidden"> this statement of {{ entry.suspect.name }}</span>
-                </button>
-              }
               @if (pinnable()) {
                 <!-- aria-pressed says whether it is pinned; the visible word stays "Pin" in both states -->
                 <button
@@ -35,19 +25,6 @@
                   <span class="mark" aria-hidden="true">{{ isPinned(s.id) ? '[x]' : '[ ]' }}</span>
                   Pin<span class="visually-hidden"> statement: {{ s.text }}</span>
                 </button>
-              }
-              @if (flaggable() && openId() === s.id) {
-                <div class="flag-slot">
-                  <app-flag-form
-                    [statement]="s"
-                    [evidence]="evidence()"
-                    [submitting]="submitting()"
-                    [wrongFlagsLeft]="wrongFlagsLeft()"
-                    [notice]="notice()"
-                    (flag)="flagSent.emit($event)"
-                    (cancel)="flagClosed.emit()"
-                  />
-                </div>
               }
             </li>
           }

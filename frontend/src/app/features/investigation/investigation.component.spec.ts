@@ -166,7 +166,7 @@ describe('InvestigationComponent (page and load states)', () => {
     expect(el.querySelector('.statements .notice.error')).not.toBeNull();
     expect(el.querySelector('.evidence .notice.error')).toBeNull();
 
-    (el.querySelector('.statements button') as HTMLButtonElement).click();
+    (el.querySelector('.statements .load-error button') as HTMLButtonElement).click();
     http.expectOne(SUSPECTS_URL).flush(suspects);
     harness.detectChanges();
     expect(el.querySelector('.statements .notice.error')).toBeNull();
