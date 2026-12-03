@@ -1,0 +1,61 @@
+<div class="overlay">
+  <div #dialog class="dialog" role="dialog" aria-modal="true" aria-labelledby="board-title">
+    <header class="head">
+      <div class="head-main">
+        <p class="label">{{ caseCode() | caseRef }} · Investigation board</p>
+        <h2 id="board-title" class="user-title">{{ caseTitle() }}</h2>
+      </div>
+      <button #closeButton type="button" class="btn small close" (click)="closed.emit()">
+        Close
+      </button>
+    </header>
+
+    <div class="body">
+      <app-board-tray
+        aria-label="Tray"
+        role="region"
+        [suspects]="safeSuspects()"
+        [evidence]="safeEvidence()"
+        [usedKeys]="usedKeys()"
+        (grabbed)="grabTray($event)"
+      />
+
+      <div #viewport class="viewport" [class.dropping]="ghost() !== null">
+        <div
+          #surface
+          class="surface"
+          role="region"
+          aria-label="Board"
+          tabindex="-1"
+          [style.width.px]="width"
+          [style.height.px]="height"
+          (pointerdown)="onSurfacePointerDown($event)"
+        >
+          @if (cards().length === 0) {
+            <p class="empty muted">
+              The board is empty. Drag a suspect, an exhibit or a note from the tray.
+            </p>
+          }
+          @for (card of cards(); track card.key) {
+            <app-board-card
+              [card]="card"
+              [title]="titleOf(card)"
+              [code]="codeOf(card)"
+              [selected]="selectedKey() === card.key"
+              (picked)="selectedKey.set(card.key)"
+              (grabbed)="grabCard(card, $event)"
+              (removed)="removeCard(card.key)"
+              (textChanged)="writeNote(card.key, $event)"
+            />
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+
+  @if (ghost(); as g) {
+    <div class="ghost" aria-hidden="true" [style.left.px]="g.x" [style.top.px]="g.y">
+      {{ g.label }}
+    </div>
+  }
+</div>

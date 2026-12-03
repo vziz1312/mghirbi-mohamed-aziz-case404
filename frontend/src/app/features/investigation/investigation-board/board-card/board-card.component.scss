@@ -1,0 +1,104 @@
+/* The place and size of a card come from the board data, as inline styles on the host. */
+:host {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--ink) 70%, transparent);
+  cursor: grab;
+  user-select: none;
+  /* a finger on a card drags the card: the page and the board must not scroll with it */
+  touch-action: none;
+}
+
+:host(.selected) {
+  z-index: 1;
+  border-color: var(--brass);
+}
+
+:host(.kind-suspect) {
+  background: var(--ink-3);
+  color: var(--paper);
+}
+
+:host(.kind-evidence) {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+:host(.kind-note) {
+  padding: 0;
+  background: var(--note);
+  color: var(--ink);
+}
+
+.code {
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* names are typed by authors: a long one is cut after two lines, a long word wraps */
+.title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.strip {
+  padding: 0.25rem 0.6rem;
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 25%, transparent);
+}
+
+/* the field looks like writing on the paper itself, not like a form control */
+.text {
+  flex: 1;
+  min-height: 0;
+  padding: 0.35rem 0.6rem;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  resize: none;
+  color-scheme: light;
+  cursor: text;
+  user-select: text;
+
+  &::placeholder {
+    color: color-mix(in srgb, var(--ink) 70%, var(--note));
+  }
+
+  /* brass would not show on the yellow paper */
+  &:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: -2px;
+  }
+}
+
+.remove {
+  position: absolute;
+  top: -0.7rem;
+  right: -0.7rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  font: inherit;
+  line-height: 1;
+  color: var(--paper);
+  background: var(--ink);
+  border: 1px solid var(--brass);
+  border-radius: 50%;
+  cursor: pointer;
+}

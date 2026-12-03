@@ -1,0 +1,76 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.75rem;
+  background: var(--ink-2);
+  border: 1px solid var(--line);
+  font-size: 0.85rem;
+}
+
+h3 {
+  margin: 0.75rem 0 0;
+}
+
+ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  padding: 0.5rem 0.6rem;
+  font: inherit;
+  text-align: left;
+  color: var(--paper);
+  background: var(--ink-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  cursor: grab;
+  user-select: none;
+  /* a finger on an entry drags it: the tray must not scroll with it */
+  touch-action: none;
+
+  /* already on the board: a dashed frame and the words "On board", not only a paler look */
+  &[aria-disabled='true'] {
+    background: transparent;
+    border-style: dashed;
+    cursor: default;
+    touch-action: auto;
+  }
+}
+
+.paper {
+  color: var(--ink);
+  background: var(--note);
+  border-color: var(--note);
+}
+
+.code {
+  font-size: 0.72rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--brass);
+}
+
+.name {
+  overflow-wrap: anywhere;
+}
+
+/* --paper-faint is too weak for text on the raised surfaces */
+.state {
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--paper-dim);
+}
