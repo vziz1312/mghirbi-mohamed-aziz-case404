@@ -1,76 +1,106 @@
 <section class="page">
-  <header class="page-head">
-    <div>
-      <span class="label">Bureau overview</span>
-      <h1>The desk, at a glance.</h1>
-    </div>
-    <a class="btn primary" routerLink="/cases/new">Open a new case</a>
-  </header>
+  @let p = profileState();
 
-  @if (caseService.error(); as message) {
-    <div class="load-error">
-      <p class="notice error" role="alert">{{ message }}</p>
-      <button type="button" class="btn" (click)="retry()">Try again</button>
-    </div>
-  } @else {
-  <dl class="figures" [attr.aria-busy]="caseService.loading()">
-    <div>
-      <dt class="label">Cases on file</dt>
-      <dd>{{ caseService.loading() ? '—' : caseService.totalCases() }}</dd>
-    </div>
-    <div>
-      <dt class="label">Still active</dt>
-      <dd>{{ caseService.loading() ? '—' : caseService.openCases() }}</dd>
-    </div>
-    <div>
-      <dt class="label">Suspects</dt>
-      <dd>{{ caseService.loading() ? '—' : caseService.totalSuspects() }}</dd>
-    </div>
-    <div>
-      <dt class="label">Evidence items</dt>
-      <dd>{{ caseService.loading() ? '—' : caseService.totalEvidence() }}</dd>
-    </div>
-  </dl>
+  <app-dashboard-hero [weekday]="weekday" [signedIn]="signedIn()" [returning]="returning()" />
 
-  <div class="section-head">
-    <h2>Active investigations</h2>
-    <a class="label" routerLink="/cases">All cases →</a>
+  <!-- ===== Figures: personal when signed in, the archive's otherwise ===== -->
+  <section class="figures">
+    <h2 class="visually-hidden">{{ signedIn() ? 'Your figures' : 'The archive in figures' }}</h2>
+
+    @if (signedIn()) {
+      @if (p.status === 'error') {
+        <div class="load-error profile-error">
+          <p class="notice error" role="alert">{{ p.failure.message }}</p>
+          <button type="button" class="btn" (click)="retryProfile()">Try again</button>
+        </div>
+      } @else {
+        <app-dashboard-stats [stats]="personalStats()" />
+      }
+    } @else if (caseService.error(); as message) {
+      <div class="load-error cases-error">
+        <p class="notice error" role="alert">{{ message }}</p>
+        <button type="button" class="btn" (click)="retryCases()">Try again</button>
+      </div>
+    } @else {
+      <app-dashboard-stats [stats]="archiveStats()" />
+    }
+  </section>
+
+  @if (signedIn()) {
+    <section class="panel activity">
+      @if (p.status === 'ready') {
+        <app-activity-heatmap [activity]="p.data.activity" [today]="today" />
+        @if (p.data.activity.length === 0) {
+          <p class="muted">Solve one case a day to turn the board red.</p>
+        }
+      } @else {
+        <h2>Your activity</h2>
+        @if (p.status === 'loading') {
+          <p class="muted" role="status">Opening your file…</p>
+        } @else {
+          <p class="muted">Not available: your file did not load.</p>
+        }
+      }
+    </section>
+  }
+
+  <div class="columns" [class.two]="signedIn()">
+    <!-- ===== Cases to play: needs the case list, and the profile when signed in ===== -->
+    <section class="panel to-play">
+      @if (caseService.error() || caseService.loading() || suggestions() === null) {
+        <h2>{{ signedIn() ? 'Not solved yet' : 'Cases to try' }}</h2>
+
+        @if (caseService.error(); as message) {
+          @if (signedIn()) {
+            <div class="load-error cases-error">
+              <p class="notice error" role="alert">{{ message }}</p>
+              <button type="button" class="btn" (click)="retryCases()">Try again</button>
+            </div>
+          } @else {
+            <p class="muted">Not available: the archive did not load.</p>
+          }
+        } @else if (caseService.loading() || p.status === 'loading') {
+          <p class="muted" role="status">Pulling files from the archive…</p>
+        } @else {
+          <p class="muted">
+            We cannot tell which cases you have solved.
+            <a routerLink="/cases">Browse the archive.</a>
+          </p>
+        }
+      } @else {
+        <app-unsolved-cases
+          [cases]="suggestions() ?? []"
+          [signedIn]="signedIn()"
+          [anyOpen]="openToPlay().length > 0"
+        />
+      }
+    </section>
+
+    @if (signedIn()) {
+      <section class="panel recent">
+        @if (p.status === 'ready') {
+          <app-solved-list [solved]="recent()" [today]="today" />
+        } @else {
+          <h2>Cases solved</h2>
+          @if (p.status === 'loading') {
+            <p class="muted" role="status">Opening your file…</p>
+          } @else {
+            <p class="muted">Not available: your file did not load.</p>
+          }
+        }
+      </section>
+    }
   </div>
 
-  @if (caseService.loading()) {
-    <p class="muted" role="status">Pulling files from the archive…</p>
-  } @else if (active().length === 0) {
-    <p class="muted">No active investigation. Open a new case to get started.</p>
+  @if (signedIn()) {
+    <section class="panel created">
+      <app-created-list [state]="createdState()" (retry)="retryCreated()" />
+    </section>
   } @else {
-    <div class="table-wrap">
-      <table class="index">
-        <thead>
-          <tr>
-            <th>Ref</th>
-            <th>Case</th>
-            <th>Status</th>
-            <th>Incident</th>
-            <th class="num">Suspects</th>
-            <th class="num">Evidence</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (c of active(); track c.id) {
-            <tr>
-              <td class="mono ref">{{ c.code | caseRef }}</td>
-              <td>
-                <a [routerLink]="['/cases', c.id]" class="title">{{ c.title }}</a>
-                <span class="sub">{{ c.location }}</span>
-              </td>
-              <td><app-status-badge [status]="c.status" /></td>
-              <td class="mono">{{ c.incidentDate | date: 'dd MMM yyyy' }}</td>
-              <td class="num">{{ c.suspectCount }}</td>
-              <td class="num">{{ c.evidenceCount }}</td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  }
+    <section class="panel sign-in">
+      <h2>Your desk</h2>
+      <p class="muted">Sign in to see your activity, your solved cases and the cases you wrote.</p>
+      <a class="btn" routerLink="/login" [queryParams]="{ returnUrl: '/dashboard' }">Sign in</a>
+    </section>
   }
 </section>
