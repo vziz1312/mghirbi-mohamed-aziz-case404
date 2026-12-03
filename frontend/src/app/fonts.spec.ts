@@ -15,12 +15,15 @@ import { DashboardStatsComponent } from './features/dashboard/dashboard-stats/da
 import { UnsolvedCasesComponent } from './features/dashboard/unsolved-cases/unsolved-cases.component';
 import { EvidenceFormComponent } from './features/evidence/evidence-form/evidence-form.component';
 import { AccusationFormComponent } from './features/investigation/accusation-form/accusation-form.component';
-import { BoardNoteComponent } from './features/investigation/board-note/board-note.component';
-import { BoardSurfaceComponent } from './features/investigation/board-surface/board-surface.component';
-import { CaseBoardComponent } from './features/investigation/case-board/case-board.component';
 import { CaseNotesComponent } from './features/investigation/case-notes/case-notes.component';
 import { ContradictionsListComponent } from './features/investigation/contradictions-list/contradictions-list.component';
 import { EvidenceViewerComponent } from './features/investigation/evidence-viewer/evidence-viewer.component';
+import { InvestigationBoardDialogComponent } from './features/investigation/investigation-board/board-dialog/board-dialog.component';
+import { BoardCardComponent } from './features/investigation/investigation-board/board-card/board-card.component';
+import { BoardStringEditorComponent } from './features/investigation/investigation-board/board-string-editor/board-string-editor.component';
+import { BoardStringsComponent } from './features/investigation/investigation-board/board-strings/board-strings.component';
+import { BoardTrailComponent } from './features/investigation/investigation-board/board-trail/board-trail.component';
+import { BoardTrayComponent } from './features/investigation/investigation-board/board-tray/board-tray.component';
 import { InvestigationRoomDialogComponent } from './features/investigation/investigation-room-dialog/investigation-room-dialog.component';
 import { InvestigationComponent } from './features/investigation/investigation.component';
 import { StatementsPanelComponent } from './features/investigation/statements-panel/statements-panel.component';
@@ -53,8 +56,7 @@ import { StatusBadgeComponent } from './shared/components/status-badge/status-ba
 /**
  * A guard on the fonts of the whole app. It reads the compiled CSS of every component (no rendering needed), so a
  * component added or changed later cannot quietly go back to the old fonts.
- * Rules: all text is Inter (and Anton for titles), so no component uses --font-mono (the board note was the last one,
- * moved in Group 5); only Inter 400 and 600 are
+ * Rules: all text is Inter (and Anton for titles), so no component uses --font-mono; only Inter 400 and 600 are
  * loaded, so no component asks for weight 500 (it would silently show as 400).
  */
 const components: Type<unknown>[] = [
@@ -74,14 +76,17 @@ const components: Type<unknown>[] = [
   UnsolvedCasesComponent,
   EvidenceFormComponent,
   AccusationFormComponent,
-  BoardNoteComponent,
-  BoardSurfaceComponent,
-  CaseBoardComponent,
   CaseNotesComponent,
   ContradictionsListComponent,
   EvidenceViewerComponent,
   InvestigationComponent,
   InvestigationRoomDialogComponent,
+  InvestigationBoardDialogComponent,
+  BoardCardComponent,
+  BoardStringEditorComponent,
+  BoardStringsComponent,
+  BoardTrailComponent,
+  BoardTrayComponent,
   StatementsPanelComponent,
   VerdictPanelComponent,
   LandingFooterComponent,

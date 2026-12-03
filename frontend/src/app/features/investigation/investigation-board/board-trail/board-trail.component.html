@@ -1,0 +1,25 @@
+<h3 class="label">My trail</h3>
+
+@if (entries().length === 0) {
+  <p class="muted">No string yet.</p>
+} @else {
+  <ul>
+    @for (entry of entries(); track entry.id) {
+      <li>{{ entry.text }}</li>
+    }
+  </ul>
+}
+
+<div class="foot">
+  @if (asking()) {
+    <p>Remove every card and string?</p>
+    <div class="actions">
+      <button type="button" class="btn small danger confirm" (click)="confirm()">Yes, clear</button>
+      <button #keepButton type="button" class="btn small keep" (click)="keep()">Keep</button>
+    </div>
+  } @else {
+    <button #clearButton type="button" class="btn small clear" [disabled]="empty()" (click)="ask()">
+      Clear board
+    </button>
+  }
+</div>

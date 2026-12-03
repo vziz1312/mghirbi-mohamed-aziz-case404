@@ -1,0 +1,96 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200; /* above the skip link (100) and the account menu */
+  display: flex;
+  padding: 1rem;
+  background: color-mix(in srgb, var(--ink) 90%, transparent);
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+  max-width: 82rem;
+  min-height: 0;
+  margin: auto;
+  height: 100%;
+  padding: 1rem 1.25rem 1.25rem;
+  background: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+}
+
+.head {
+  display: flex;
+  align-items: flex-end;
+  gap: 1rem 1.5rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.head-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.not-saved {
+  font-size: 0.8rem;
+  color: var(--paper-dim);
+}
+
+.body {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 12rem minmax(0, 1fr) 14rem;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 1rem;
+  min-height: 0;
+}
+
+/* the board keeps its size; this window scrolls when the screen is smaller */
+.viewport {
+  min-height: 0;
+  overflow: auto;
+  background: var(--ink-2);
+  border: 1px solid var(--line);
+
+  &.dropping {
+    border-color: var(--brass);
+    border-style: dashed;
+  }
+}
+
+.surface {
+  position: relative;
+  overflow: hidden;
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+}
+
+.empty {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  max-width: 20rem;
+  pointer-events: none;
+}
+
+.ghost {
+  position: fixed;
+  max-width: 12rem;
+  padding: 0.4rem 0.6rem;
+  overflow: hidden;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--brass);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}

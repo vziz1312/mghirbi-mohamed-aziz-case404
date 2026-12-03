@@ -14,18 +14,6 @@
               @if (isFound(s.id)) {
                 <span class="found-tag label">Contradiction found</span>
               }
-              @if (pinnable()) {
-                <!-- aria-pressed says whether it is pinned; the visible word stays "Pin" in both states -->
-                <button
-                  type="button"
-                  class="btn small"
-                  [attr.aria-pressed]="isPinned(s.id)"
-                  (click)="pinToggled.emit(s.id)"
-                >
-                  <span class="mark" aria-hidden="true">{{ isPinned(s.id) ? '[x]' : '[ ]' }}</span>
-                  Pin<span class="visually-hidden"> statement: {{ s.text }}</span>
-                </button>
-              }
             </li>
           }
         </ol>

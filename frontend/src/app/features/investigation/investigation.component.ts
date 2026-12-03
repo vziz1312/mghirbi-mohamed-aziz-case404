@@ -1,7 +1,6 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { BOARD_VERSION, PinKind, PinRef } from '../../core/models/board.model';
 import { CaseFile } from '../../core/models/case-file.model';
 import { Evidence } from '../../core/models/evidence.model';
 import {
@@ -17,22 +16,21 @@ import {
 } from '../../core/models/investigation.model';
 import { Suspect } from '../../core/models/suspect.model';
 import { AuthService } from '../../core/services/auth.service';
-import { BoardService } from '../../core/services/board.service';
 import { CaseService } from '../../core/services/case.service';
 import { EvidenceService } from '../../core/services/evidence.service';
 import { InvestigationService } from '../../core/services/investigation.service';
 import { SuspectService } from '../../core/services/suspect.service';
 import { toLoadFailure } from '../../core/utils/api-error';
-import { connectMessage, disconnectMessage, pinMessage } from '../../core/utils/board-messages';
-import { boardView, labeller, pinLabel } from '../../core/utils/board-views';
 import { LOADING, LoadState, failed, ready } from '../../core/utils/load-state';
 import { CaseRefPipe } from '../../shared/pipes/case-ref.pipe';
 import { AccusationFormComponent, AccusationNotice } from './accusation-form/accusation-form.component';
-import { BoardStatus, CaseBoardComponent } from './case-board/case-board.component';
 import { CaseNotesComponent } from './case-notes/case-notes.component';
 import { CaseSolvedOverlayComponent } from './case-solved-overlay/case-solved-overlay.component';
 import { ContradictionsListComponent } from './contradictions-list/contradictions-list.component';
 import { EvidenceViewerComponent } from './evidence-viewer/evidence-viewer.component';
+import { InvestigationBoardDialogComponent } from './investigation-board/board-dialog/board-dialog.component';
+import { BoardState, emptyBoard } from './investigation-board/board-state';
+import { BoardStorageService } from './investigation-board/board-storage.service';
 import {
   InvestigationRoomDialogComponent,
   RoomOutcome,
@@ -42,6 +40,9 @@ import { VerdictPanelComponent } from './verdict-panel/verdict-panel.component';
 
 /** What the accusation desk shows. Decided in one place (`mode`), so the states cannot contradict each other. */
 export type DeskMode = 'author' | 'solved' | 'locked' | 'open' | 'unknown';
+
+/** How long the page waits after the last change of the Investigation board before saving it. */
+export const BOARD_SAVE_DELAY = 400;
 
 /**
  * The investigation room (/cases/:id/investigate). The route is behind authGuard.
@@ -54,6 +55,8 @@ export type DeskMode = 'author' | 'solved' | 'locked' | 'open' | 'unknown';
  * The solution is requested only for a case the server says is solved: a right answer fills `verdict`,
  * and after a refresh GET my-solution fills `solutionState`. Both live in memory only, never in storage
  * and never logged.
+ * The "Investigation board" is a second dialog, private to the player. The page loads and saves it with
+ * BoardStorageService (this browser only); nothing about it is ever sent to the API.
  */
 @Component({
   selector: 'app-investigation',
@@ -63,16 +66,18 @@ export type DeskMode = 'author' | 'solved' | 'locked' | 'open' | 'unknown';
     StatementsPanelComponent,
     ContradictionsListComponent,
     EvidenceViewerComponent,
-    CaseBoardComponent,
     CaseNotesComponent,
     AccusationFormComponent,
     VerdictPanelComponent,
     CaseSolvedOverlayComponent,
     InvestigationRoomDialogComponent,
+    InvestigationBoardDialogComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './investigation.component.html',
   styleUrl: './investigation.component.scss',
+  // closing or reloading the tab does not destroy the component, so it is listened to as well
+  host: { '(window:pagehide)': 'saveBoardNow()' },
 })
 export class InvestigationComponent {
   private readonly route = inject(ActivatedRoute);
@@ -81,7 +86,7 @@ export class InvestigationComponent {
   private readonly suspectService = inject(SuspectService);
   private readonly evidenceService = inject(EvidenceService);
   private readonly investigationService = inject(InvestigationService);
-  private readonly board = inject(BoardService);
+  private readonly boardStorage = inject(BoardStorageService);
   protected readonly auth = inject(AuthService);
 
   /** Route parameter: /cases/:id/investigate */
@@ -231,43 +236,25 @@ export class InvestigationComponent {
     }
   });
 
-  // ----- private case board (the state lives in BoardService; this page only wires it) -----
-  protected readonly boardOpen = this.board.isOpen;
-  protected readonly boardCanSave = this.board.canSave;
-  protected readonly pinnedStatementIds = this.board.pinnedStatementIds;
-  protected readonly pinnedEvidenceIds = this.board.pinnedEvidenceIds;
-  /** The last thing that happened on the board, shown and read out by the board. */
-  protected readonly boardStatus = signal<BoardStatus | null>(null);
-  private statusCount = 0;
+  // ----- Investigation board (private to the player, saved in this browser only) -----
+  /** The player pressed "Investigation board" and has not closed the dialog. */
+  private readonly boardOpen = signal(false);
+  protected readonly board = signal<BoardState>(emptyBoard());
+  /** The last save was refused by the browser: the dialog says so. */
+  protected readonly boardNotSaved = signal(false);
+  /** Whose board is in `board`, or null before the first opening. */
+  private boardOwner: string | null = null;
+  /** A change that is not saved yet, with the user it belongs to (who may be signed out by then). */
+  private pendingBoard: { username: string; board: BoardState } | null = null;
+  private saveTimer: ReturnType<typeof setTimeout> | undefined;
 
-  /** The pins with their words, built only from the suspects and evidence this page already loaded. */
-  protected readonly boardData = computed(() =>
-    boardView({ version: BOARD_VERSION, pins: this.board.pins(), links: this.board.links() }, this.suspectList(), this.evidenceList()),
-  );
-
-  /**
-   * Who and what the board is for, as one string, or null when there is no board (not signed in, the case
-   * or the lists not loaded yet, or the user wrote the case). The board is opened ONLY when this is not
-   * null, so a list that failed to load can never be mistaken for "everything was deleted" and wipe saved pins.
-   * A string, so the effect below runs again only when it really changes, not each time `mode` is recomputed.
-   */
-  private readonly boardSource = computed(() => {
-    const user = this.auth.currentUser();
-    const m = this.material();
-    if (user === null || m === null || this.caseState().status !== 'ready' || this.mode() === 'author') {
-      return null;
-    }
-    const statementIds = m.suspects.flatMap((s) => s.statements.map((st) => st.id));
-    return `${user.username}|${statementIds.join(',')}|${m.evidence.map((e) => e.id).join(',')}`;
-  });
+  /** On screen under the same condition as its button: it goes away if the room stops being offered. */
+  protected readonly boardShown = computed(() => this.boardOpen() && this.roomOffered());
 
   constructor() {
     this.loadAll();
-    effect(() => {
-      const source = this.boardSource();
-      untracked(() => this.syncBoard(source));
-    });
-    this.destroyRef.onDestroy(() => this.board.close());
+    // leaving the page must not lose what was typed in the last moment
+    this.destroyRef.onDestroy(() => this.saveBoardNow());
   }
 
   /** Also used by the page-level "Try again" button. */
@@ -386,52 +373,54 @@ export class InvestigationComponent {
     });
   }
 
-  // ----- private case board -----
-  /** Opens the saved board against the ids that exist now (stale pins are dropped), or closes it. */
-  private syncBoard(source: string | null): void {
+  // ----- Investigation board -----
+  /**
+   * The saved board is read at the first opening, against the suspects and the evidence that exist
+   * now. After that the page keeps it, so a browser that refuses to save does not empty it on close.
+   */
+  protected openBoard(): void {
     const user = this.auth.currentUser();
     const m = this.material();
-    if (source === null || user === null || m === null) {
-      this.board.close();
-      this.boardStatus.set(null);
+    if (user === null || m === null) {
       return;
     }
-    this.board.open(user.username, this.id, {
-      statementIds: new Set(m.suspects.flatMap((s) => s.statements.map((st) => st.id))),
-      evidenceIds: new Set(m.evidence.map((e) => e.id)),
-    });
-  }
-
-  /** A Pin button, or an Unpin button of the board: pins when not pinned, unpins when pinned. */
-  protected togglePin(kind: PinKind, id: number): void {
-    const ref: PinRef = { kind, id };
-    const label = pinLabel(ref, this.suspectList(), this.evidenceList());
-    this.say(pinMessage(this.board.toggle(ref), label));
-  }
-
-  /** A note was moved on the wall: the service clamps and saves it. The wall already wrote the sentence. */
-  protected movePin(change: { ref: PinRef; x: number; y: number }): void {
-    this.board.move(change.ref, change.x, change.y);
-  }
-
-  protected changeNote(change: { ref: PinRef; note: string }): void {
-    this.board.setNote(change.ref, change.note);   // typing is not announced: it would be read at every key
-  }
-
-  protected connectPins(pair: { from: PinRef; to: PinRef }): void {
-    const name = labeller(this.suspectList(), this.evidenceList());
-    this.say(connectMessage(this.board.connect(pair.from, pair.to), name(pair.from), name(pair.to)));
-  }
-
-  protected disconnectPins(pair: { a: PinRef; b: PinRef }): void {
-    const name = labeller(this.suspectList(), this.evidenceList());
-    if (this.board.disconnect(pair.a, pair.b)) {
-      this.say(disconnectMessage(name(pair.a), name(pair.b)));
+    if (this.boardOwner !== user.username) {
+      this.boardOwner = user.username;
+      this.board.set(
+        this.boardStorage.load(user.username, this.id, {
+          suspectIds: new Set(m.suspects.map((s) => s.id)),
+          evidenceIds: new Set(m.evidence.map((e) => e.id)),
+        }),
+      );
     }
+    this.boardOpen.set(true);
   }
 
-  protected say(text: string): void {
-    this.boardStatus.set({ id: ++this.statusCount, text });
+  protected closeBoard(): void {
+    this.saveBoardNow();
+    this.boardOpen.set(false);
+  }
+
+  /** Shown at once, saved when the changes pause: typing a note does not write at every key. */
+  protected changeBoard(board: BoardState): void {
+    this.board.set(board);
+    if (this.boardOwner === null) {
+      return;
+    }
+    this.pendingBoard = { username: this.boardOwner, board };
+    clearTimeout(this.saveTimer);
+    this.saveTimer = setTimeout(() => this.saveBoardNow(), BOARD_SAVE_DELAY);
+  }
+
+  /** Writes the waiting change, if there is one. Also used when the tab is closed or reloaded. */
+  protected saveBoardNow(): void {
+    clearTimeout(this.saveTimer);
+    if (this.pendingBoard === null) {
+      return;
+    }
+    const { username, board } = this.pendingBoard;
+    this.pendingBoard = null;
+    this.boardNotSaved.set(!this.boardStorage.save(username, this.id, board));
   }
 
   // ----- contradiction flags -----

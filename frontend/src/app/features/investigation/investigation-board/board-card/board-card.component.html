@@ -1,0 +1,27 @@
+@if (card().kind === 'suspect') {
+  <span class="label">Suspect</span>
+  <span class="title">{{ title() }}</span>
+} @else if (card().kind === 'evidence') {
+  <span class="code">{{ code() }}</span>
+  <span class="title">{{ title() }}</span>
+} @else {
+  <!-- the strip is where the note is held; the text field below is for typing -->
+  <span class="strip">Note</span>
+  <textarea
+    class="text"
+    aria-label="Text of the note"
+    placeholder="Write here"
+    [attr.maxlength]="maxLength"
+    [value]="noteText()"
+    (input)="onInput($event)"
+  ></textarea>
+}
+
+@if (selected()) {
+  <button type="button" class="remove" aria-label="Remove from the board" (click)="removed.emit()">
+    ×
+  </button>
+}
+
+<!-- drag from here to another card to tie a string; the keyboard uses the C key instead -->
+<span class="handle" aria-hidden="true"></span>

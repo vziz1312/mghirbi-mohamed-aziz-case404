@@ -1,0 +1,44 @@
+<svg class="layer" aria-hidden="true" [attr.width]="width" [attr.height]="height">
+  @for (line of lines(); track line.id) {
+    <line
+      class="string"
+      [class]="'kind-' + line.kind"
+      [class.selected]="selectedId() === line.id"
+      [attr.x1]="line.x1"
+      [attr.y1]="line.y1"
+      [attr.x2]="line.x2"
+      [attr.y2]="line.y2"
+    />
+    <line
+      class="hit"
+      [attr.data-hit]="line.id"
+      [attr.x1]="line.x1"
+      [attr.y1]="line.y1"
+      [attr.x2]="line.x2"
+      [attr.y2]="line.y2"
+      (click)="picked.emit(line.id)"
+    />
+  }
+  @if (draft(); as d) {
+    <line class="draft" [attr.x1]="d.x1" [attr.y1]="d.y1" [attr.x2]="d.x2" [attr.y2]="d.y2" />
+  }
+</svg>
+
+@for (line of lines(); track line.id) {
+  <button
+    type="button"
+    class="tag"
+    [class]="'kind-' + line.kind"
+    [attr.data-string-id]="line.id"
+    [attr.aria-label]="'String: ' + names().get(line.id)"
+    [attr.aria-pressed]="selectedId() === line.id"
+    [style.left.px]="(line.x1 + line.x2) / 2"
+    [style.top.px]="(line.y1 + line.y2) / 2"
+    (click)="picked.emit(line.id)"
+  >
+    <span class="kind">{{ line.kind | titlecase }}</span>
+    @if (line.label.trim() !== '') {
+      <span class="words">{{ line.label }}</span>
+    }
+  </button>
+}

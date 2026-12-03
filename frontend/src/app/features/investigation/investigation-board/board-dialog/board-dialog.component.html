@@ -1,0 +1,109 @@
+<div class="overlay">
+  <div #dialog class="dialog" role="dialog" aria-modal="true" aria-labelledby="board-title">
+    <header class="head">
+      <div class="head-main">
+        <p class="label">{{ caseCode() | caseRef }} · Investigation board</p>
+        <h2 id="board-title" class="user-title">{{ caseTitle() }}</h2>
+      </div>
+      @if (notSaved()) {
+        <p class="not-saved" role="status">Not saved on this device</p>
+      }
+      <button #closeButton type="button" class="btn small close" (click)="closed.emit()">
+        Close
+      </button>
+    </header>
+
+    @if (smallScreen()) {
+      <p class="notice">The investigation board needs more room. Use a larger screen to open it.</p>
+    } @else {
+      <!-- for screen readers only: the keyboard route -->
+      <p id="board-keys-help" class="visually-hidden">
+        Arrow keys move the card. C starts a string, then Enter on another card ties it. Delete
+        removes the card.
+      </p>
+      <p class="visually-hidden" role="status">{{ announcement() }}</p>
+
+      <div class="body">
+        <app-board-tray
+          aria-label="Tray"
+          role="region"
+          [suspects]="safeSuspects()"
+          [evidence]="safeEvidence()"
+          [usedKeys]="usedKeys()"
+          (grabbed)="grabTray($event)"
+          (placed)="place($event)"
+        />
+
+        <div #viewport class="viewport" [class.dropping]="ghost() !== null">
+          <div
+            #surface
+            class="surface"
+            role="region"
+            aria-label="Board"
+            tabindex="-1"
+            [style.width.px]="width"
+            [style.height.px]="height"
+            (pointerdown)="onSurfacePointerDown($event)"
+          >
+            @if (cards().length === 0) {
+              <p class="empty muted">
+                The board is empty. Drag a suspect, an exhibit or a note from the tray.
+              </p>
+            }
+            <!-- before the cards: the strings lie under them and never block a drag -->
+            <app-board-strings
+              [lines]="lines()"
+              [names]="names()"
+              [selectedId]="selectedLine()?.id ?? null"
+              [draft]="draft()"
+              (picked)="pickString($event)"
+            />
+            @for (card of cards(); track card.key) {
+              <app-board-card
+                [card]="card"
+                [title]="titleOf(card)"
+                [code]="codeOf(card)"
+                [selected]="selectedKey() === card.key"
+                [linking]="linkFrom() === card.key"
+                (picked)="pickCard(card.key)"
+                (grabbed)="grabCard(card, $event)"
+                (stringGrabbed)="grabString(card, $event)"
+                (removed)="removeCard(card.key)"
+                (textChanged)="writeNote(card.key, $event)"
+                (nudged)="nudge(card, $event)"
+                (stringStarted)="startString(card.key)"
+                (confirmed)="finishString(card.key)"
+              />
+            }
+            @if (selectedLine(); as line) {
+              <app-board-string-editor
+                [name]="names().get(line.id) ?? ''"
+                [kind]="line.kind"
+                [label]="line.label"
+                [x]="(line.x1 + line.x2) / 2"
+                [y]="(line.y1 + line.y2) / 2"
+                (kindChanged)="changeKind(line.id, $event)"
+                (labelChanged)="changeLabel(line.id, $event)"
+                (deleted)="deleteString(line.id)"
+              />
+            }
+          </div>
+        </div>
+
+        <app-board-trail
+          aria-label="My trail"
+          role="region"
+          [entries]="trailEntries()"
+          [empty]="board().cards.length === 0"
+          (cleared)="clearBoard()"
+        />
+      </div>
+    }
+  </div>
+
+  @if (ghost(); as g) {
+    <div class="ghost" aria-hidden="true" [style.left.px]="g.x" [style.top.px]="g.y">
+      {{ g.label }}
+    </div>
+  }
+</div>
