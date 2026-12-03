@@ -1,0 +1,31 @@
+:host {
+  display: block;
+}
+
+/* Figures separated by a thin rule on their left, no boxes. They wrap on a narrow screen. */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 1.25rem;
+  margin: 0;
+
+  > div {
+    padding: 0.25rem 1rem 0.25rem 1.25rem;
+    border-left: 1px solid var(--line);
+  }
+}
+
+dd {
+  margin: 0;
+}
+
+.value {
+  margin-top: 0.4rem;
+  font-size: 3rem;
+  line-height: 1.1;
+}
+
+.note {
+  font-size: 0.85rem;
+  color: var(--paper-dim);
+}

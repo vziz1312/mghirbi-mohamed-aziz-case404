@@ -1,0 +1,11 @@
+<dl class="stats">
+  @for (stat of stats(); track stat.label) {
+    <div>
+      <dt class="label">{{ stat.label }}</dt>
+      <dd class="value mono">{{ stat.value === null ? '—' : (stat.value | number) }}</dd>
+      @if (stat.note) {
+        <dd class="note">{{ stat.note }}</dd>
+      }
+    </div>
+  }
+</dl>

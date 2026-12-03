@@ -1,0 +1,18 @@
+<header class="page-head">
+  <div>
+    <span class="label">{{ signedIn() ? 'Your desk' : 'Bureau overview' }} · {{ weekday() }}</span>
+    <h1>
+      @if (!signedIn()) {
+        The desk, at a glance.
+      } @else if (returning()) {
+        Welcome back, detective.
+      } @else {
+        Welcome, detective.
+      }
+    </h1>
+  </div>
+  <div class="actions">
+    <a class="btn" routerLink="/cases">Browse cases</a>
+    <a class="btn primary" routerLink="/cases/new">Write a case</a>
+  </div>
+</header>

@@ -1,0 +1,67 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+h2 {
+  margin-bottom: 0.75rem;
+}
+
+/* A ruled list, like a register. */
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.main {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.ref {
+  font-size: 0.75rem;
+  color: var(--brass);
+}
+
+.name {
+  display: block;
+  font-size: 1.1rem;
+  overflow-wrap: anywhere; /* a case title is typed by a user: a very long word must wrap inside its row */
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--brass);
+  }
+}
+
+.meta {
+  font-size: 0.8rem;
+  color: var(--paper-dim);
+}
+
+.play,
+.all {
+  color: var(--brass);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.all {
+  display: inline-block;
+  margin-top: 1rem;
+}
