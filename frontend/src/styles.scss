@@ -245,7 +245,7 @@ a:hover { text-decoration-color: var(--brass); }
 
   &.small { padding: 0.35rem 0.65rem; font-size: 0.68rem; }
 
-  /* A toggle that is on (the Pin buttons): brass border and text, and the mark carries the state too. */
+  /* A toggle that is on (aria-pressed): brass border and text. */
   &[aria-pressed='true'] { border-color: var(--brass); color: var(--brass); }
 }
 

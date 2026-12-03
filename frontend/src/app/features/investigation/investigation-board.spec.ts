@@ -218,10 +218,9 @@ describe('InvestigationComponent (investigation board)', () => {
       expect(boardButton()!.disabled).toBe(true);
     });
 
-    it('replaced the old case board: no board section and no Pin button', async () => {
+    it('is the only board: there is no Pin button on the page', async () => {
       await open();
 
-      expect(find('app-case-board')).toBeNull();
       const pins = Array.from(el.querySelectorAll('button')).filter((b) =>
         /\bpin\b/i.test(b.textContent ?? ''),
       );
