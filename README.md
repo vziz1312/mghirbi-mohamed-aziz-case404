@@ -80,7 +80,7 @@ Errors come back as JSON: `400` with a per-field `errors` map, `401` for a wrong
 
 ### Authentication
 
-The frontend has `/login` and `/register` pages. `AuthService` keeps the token and the user in Signals and saves the token in `localStorage`. When signed in, the header shows a round avatar button (the chosen glyph, else the first letter of the display name or username) that opens a menu with Profile, Edit profile (`/profile/edit`) and Log out; when signed out it shows only a Sign in link. An HTTP interceptor (`core/interceptors/auth.interceptor.ts`) adds `Authorization: Bearer <token>` to every `/api` request when logged in; a 401 on such a request logs the user out and sends them to `/login`. Reading pages (dashboard, case list, case detail) are public. The investigation room, the manager page and the create and edit pages are protected by `authGuard`: a logged-out user is sent to `/login?returnUrl=...` and brought back after signing in. `guestGuard` sends a signed-in user away from `/login` and `/register`.
+The frontend has `/login` and `/register` pages. `AuthService` keeps the token and the user in Signals and saves the token in `localStorage`. When signed in, the header shows a round avatar button (the chosen glyph, else the first letter of the display name or username) that opens a menu with Profile, Edit profile (`/profile/edit`) and Log out; when signed out it shows only a Sign in link. An HTTP interceptor (`core/interceptors/auth.interceptor.ts`) adds `Authorization: Bearer <token>` to every `/api` request when logged in; a 401 on such a request logs the user out and sends them to `/login`. Reading pages (dashboard, case list, case detail) are public. The investigation page, the manager page and the create and edit pages are protected by `authGuard`: a logged-out user is sent to `/login?returnUrl=...` and brought back after signing in. `guestGuard` sends a signed-in user away from `/login` and `/register`.
 
 | Endpoint | What it does |
 |---|---|
@@ -88,7 +88,7 @@ The frontend has `/login` and `/register` pages. `AuthService` keeps the token a
 | `POST /api/auth/login` | Returns a JWT. |
 | `GET /api/auth/me` | Returns the logged-in user. Needs `Authorization: Bearer <token>`. |
 
-### Investigation room
+### Page d'enquête
 
 `/cases/:id/investigate` (behind `authGuard`) is where a player reads the statements and the evidence, keeps private notes and accuses a suspect. It uses `GET /api/cases/{id}`, `GET /api/suspects?caseId=`, `GET /api/evidence?caseId=`, `GET /api/cases/{id}/my-status`, `GET /api/cases/{id}/my-solution` (`InvestigationService.mySolution()`) and `POST /api/cases/{id}/accuse` (`InvestigationService.accuse()`).
 
@@ -115,6 +115,17 @@ A player can flag that a statement is contradicted by an evidence item, and the 
 - The pairs are compared with the hidden `statement_contradictions` table through a yes/no query (`existsByStatementIdAndEvidenceId`). The explanation and the real pair are never returned, not even for a wrong flag. `FlagResponseLeakTest` checks the JSON keys.
 - Every flag is stored in `contradiction_flags` (created by Hibernate like the other tables). A unique key on (user, case, statement, evidence) means a pair is stored once: flagging it again returns the same answer and does not use another of the 5 wrong flags. The count is made in the database, so a refresh or a new login resets nothing.
 - Flags give no points and do not change the points formula.
+
+#### Investigation room
+
+Sur la page d'enquête, le bouton **Investigation room** (titre de la section Statements) ouvre une fenêtre : c'est là que le joueur signale les contradictions. Il choisit une déclaration, puis appuie sur **Present** à côté d'une pièce. La requête est la même qu'avant (`POST /api/cases/{id}/flag`) : aucun nouvel endpoint, aucun changement côté API.
+
+- **Bonne paire** : un tampon rouge « LIAR » tombe sur la déclaration, le texte est barré et la fenêtre tremble. Une déclaration déjà tamponnée reste sélectionnable, car une autre pièce peut aussi la contredire.
+- **Mauvaise paire** : un des 5 points de crédibilité disparaît (ce sont les `wrongFlagsLeft` du serveur). À 0, on ne peut plus rien présenter.
+- **Paire déjà essayée** : le serveur ne la compte pas deux fois. La page compare le nombre reçu avec celui d'avant l'envoi ; s'il n'a pas baissé, elle affiche « Already tried. No credibility lost. ».
+- **Qui la voit** : pas le bouton pour l'auteur ; en lecture seule une fois l'affaire résolue ; toujours utilisable quand les accusations sont épuisées. Une réponse `403` ferme la fenêtre et passe à la vue auteur.
+- **Clavier et accessibilité** : le focus va sur Close à l'ouverture, Tab reste dans la fenêtre (`core/utils/focus-trap.ts`), Échap la ferme et rend le focus au bouton. Les résultats sont annoncés aux lecteurs d'écran, et les animations n'existent que si le mouvement réduit n'est pas demandé.
+- **Fichiers** : `features/investigation/investigation-room-dialog` ne fait qu'afficher (`input()` / `output()`, son seul état est la déclaration choisie). La page `investigation.component.ts` envoie la requête et choisit le message.
 
 ### Contradiction authoring
 
@@ -174,7 +185,7 @@ On the investigation page a player can pin statements and evidence on a private 
 
 **Privacy: the board stays in this browser.** It is saved in `localStorage` under `case404.board.<username>.<caseId>`, one board per user and per case, and it is never sent to the API. Another account on the same case does not see it. It is not erased on logout (an expired token logs the user out by itself, and erasing would destroy their work), so on a shared computer the data stays in that browser profile until the browser data is cleared. The board stores only ids, the place of each note and the player's own notes, never the text of a statement or of evidence, and it uses only data the page already has: nothing hidden is revealed.
 
-- **Pin buttons.** A `Pin` button sits next to `Flag` on every statement and next to `Examine` on every evidence row. They are real buttons, with `aria-pressed` for the state and the accessible names `Pin statement: <text>` and `Pin evidence: <code> <name>`. The board is not shown to the author of the case.
+- **Pin buttons.** A `Pin` button sits on every statement and next to `Examine` on every evidence row. They are real buttons, with `aria-pressed` for the state and the accessible names `Pin statement: <text>` and `Pin evidence: <code> <name>`. The board is not shown to the author of the case.
 - **Board section** (after Evidence, before the private notes), with a **Board / List** toggle (two buttons with `aria-pressed`; **Board is the default**). A line of text under the heading is a live region (`role="status"`) that announces pinned, unpinned, moved, connected, disconnected, and the short sentence of a refusal (same pin, already connected, board full...).
 - **Board view (the wall).**
   - Every pin is a note on a flat dark board with a frame. A note shows a tag (`Statement` or `Evidence`, so the two kinds differ by a word and a border style, not by colour alone), the text of the pin and the player's own note. Everything is printed as text.
@@ -259,7 +270,7 @@ La page d'ouverture de l'application, fidèle à la maquette `docs/design/landin
 
 | Principle | Where |
 |---|---|
-| Reusable components, `@Input` / `@Output` | `shared/components`: status badge, confirm-delete button, form field. `features/investigation`: statements panel, evidence viewer, case notes, accusation form, verdict panel, `case-solved-overlay` (the "case solved" dialog, `input()` caseCode, caseTitle, suspectCount, evidenceCount, attemptsUsed, maxAttempts, `output()` closed). `layout/account-menu`: the header avatar menu (`input()` username, displayName, avatar, `output()` loggedOut). `shared/components`: avatar (glyph or initial) and avatar picker (`input()` selected, `output()` selectedChange). `features/cases`: `catalog-filters` (the filter chips, `input()` active, showSolved, `output()` chosen) and `case-card` (one case of the catalog, `input()` caseFile, status), `playable-checklist` (what a case still needs to be playable, `input()` suspectCount, evidenceCount, solutionSaved, playable). `features/dashboard`: `dashboard-hero` (`input()` weekday, signedIn, returning), `dashboard-stats` (`input()` stats) and `unsolved-cases` (`input()` cases, signedIn, anyOpen); the dashboard also reuses the profile's heatmap, solved list and created list |
+| Reusable components, `@Input` / `@Output` | `shared/components`: status badge, confirm-delete button, form field. `features/investigation`: statements panel, `investigation-room-dialog` (the contradiction dialog, `output()` present, closed, retry), evidence viewer, case notes, accusation form, verdict panel, `case-solved-overlay` (the "case solved" dialog, `input()` caseCode, caseTitle, suspectCount, evidenceCount, attemptsUsed, maxAttempts, `output()` closed). `layout/account-menu`: the header avatar menu (`input()` username, displayName, avatar, `output()` loggedOut). `shared/components`: avatar (glyph or initial) and avatar picker (`input()` selected, `output()` selectedChange). `features/cases`: `catalog-filters` (the filter chips, `input()` active, showSolved, `output()` chosen) and `case-card` (one case of the catalog, `input()` caseFile, status), `playable-checklist` (what a case still needs to be playable, `input()` suspectCount, evidenceCount, solutionSaved, playable). `features/dashboard`: `dashboard-hero` (`input()` weekday, signedIn, returning), `dashboard-stats` (`input()` stats) and `unsolved-cases` (`input()` cases, signedIn, anyOpen); the dashboard also reuses the profile's heatmap, solved list and created list |
 | Control flow `@if` / `@for` | all page templates |
 | Custom pipes | `caseRef` (001 → CASE/001), `statusLabel` |
 | Services and dependency injection | `core/services` |
@@ -306,5 +317,5 @@ One branch per feature (`feature/...`), small commits, merged through Pull Reque
 
 - Fonts: **Anton** ([googlefonts/AntonFont](https://github.com/googlefonts/AntonFont), © 2020 The Anton Project Authors) and **Inter** ([rsms/inter](https://github.com/rsms/inter), © 2016 The Inter Project Authors), both under the SIL Open Font License 1.1, installed through [`@fontsource/anton`](https://fontsource.org/fonts/anton) and [`@fontsource/inter`](https://fontsource.org/fonts/inter) 5.3.0 (the licence and authors are read from the installed packages). They are the only fonts used: Newsreader and IBM Plex Mono are not used any more. The logo and the landing design are the project's own work: see "Page d'accueil (landing)".
 - API documentation: [springdoc-openapi](https://springdoc.org/).
-- Interface design: the [Impeccable](https://impeccable.style) design skill for Claude Code guided the investigation room layout. The noir style itself comes from `DESIGN.md`.
+- Interface design: the [Impeccable](https://impeccable.style) design skill for Claude Code guided the investigation page layout. The noir style itself comes from `DESIGN.md`.
 - Authentication: [Spring Security](https://spring.io/projects/spring-security) (BCrypt, filter chain) and [jjwt](https://github.com/jwtk/jjwt) (JWT creation and validation, Apache 2.0).
