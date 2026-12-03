@@ -235,5 +235,18 @@
         }
       </aside>
     </div>
+
+    <!-- Shown once, right after a correct accusation. It lies over the whole page. -->
+    @if (celebrating()) {
+      <app-case-solved-overlay
+        [caseCode]="c.code"
+        [caseTitle]="c.title"
+        [suspectCount]="c.suspectCount"
+        [evidenceCount]="c.evidenceCount"
+        [attemptsUsed]="attemptsUsed()"
+        [maxAttempts]="maxAttempts"
+        (closed)="celebrating.set(false)"
+      />
+    }
   }
 </section>

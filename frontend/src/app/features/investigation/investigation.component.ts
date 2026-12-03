@@ -30,6 +30,7 @@ import { CaseRefPipe } from '../../shared/pipes/case-ref.pipe';
 import { AccusationFormComponent, AccusationNotice } from './accusation-form/accusation-form.component';
 import { BoardStatus, CaseBoardComponent } from './case-board/case-board.component';
 import { CaseNotesComponent } from './case-notes/case-notes.component';
+import { CaseSolvedOverlayComponent } from './case-solved-overlay/case-solved-overlay.component';
 import { ContradictionsListComponent } from './contradictions-list/contradictions-list.component';
 import { EvidenceViewerComponent } from './evidence-viewer/evidence-viewer.component';
 import { FlagNotice } from './flag-form/flag-form.component';
@@ -61,6 +62,7 @@ export type DeskMode = 'author' | 'solved' | 'locked' | 'open' | 'unknown';
     CaseNotesComponent,
     AccusationFormComponent,
     VerdictPanelComponent,
+    CaseSolvedOverlayComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './investigation.component.html',
@@ -102,6 +104,8 @@ export class InvestigationComponent {
   protected readonly notice = signal<AccusationNotice | null>(null);
   /** Set by a correct answer. Null after a refresh: my-status does not carry the explanation. */
   protected readonly verdict = signal<RightAccusation | null>(null);
+  /** The celebration overlay. Only a correct answer given on this page turns it on: opening a solved case never does. */
+  protected readonly celebrating = signal(false);
   /**
    * After a refresh of a solved case the verdict is fetched from my-solution. Null = no request needed.
    * Own loading / error states, so a failing request never hides the rest of the page.
@@ -497,6 +501,7 @@ export class InvestigationComponent {
     this.submitting.set(false);
     if (result.correct) {
       this.verdict.set(result);
+      this.celebrating.set(true);
       this.applyAttempts(result.attemptsLeft, true, result.pointsEarned);
       return;
     }

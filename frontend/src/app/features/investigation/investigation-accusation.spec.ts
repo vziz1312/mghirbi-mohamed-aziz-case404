@@ -187,6 +187,51 @@ describe('InvestigationComponent (sections and accusation)', () => {
     expect(el.querySelector('app-accusation-form')).toBeNull();
   });
 
+  // ---------- celebration overlay ----------
+
+  const overlay = (el: HTMLElement) => el.querySelector('app-case-solved-overlay');
+
+  it('celebrates right after a correct answer, then closes back to the verdict', async () => {
+    const { harness, el } = await open();
+    expect(overlay(el)).toBeNull();
+
+    tickAndSend(harness, el);
+    answer(harness, {
+      correct: true, pointsEarned: 15, attemptsUsed: 2, attemptsLeft: 1,
+      explanation: SECRET_EXPLANATION, keyEvidenceIds: [21],
+    });
+    await harness.fixture.whenStable();
+
+    expect(overlay(el)?.querySelector('.code')?.textContent?.trim()).toBe('CASE/001');
+    expect(overlay(el)?.querySelector('h2')?.textContent?.trim()).toBe('The Last Photograph');
+    expect(Array.from(overlay(el)!.querySelectorAll('dd')).map((dd) => dd.textContent?.trim())).toEqual(['2', '2', 'Correct']);
+    expect(overlay(el)?.querySelector('.result')?.textContent?.trim()).toBe('Solved in 2 of 3 attempts');
+    // the verdict panel focuses its heading at the same moment: the overlay must win
+    expect(document.activeElement).toBe(overlay(el)!.querySelector('a'));
+
+    overlay(el)!.querySelector('button')!.click();
+    await harness.fixture.whenStable();
+
+    expect(overlay(el)).toBeNull();
+    expect(el.querySelector('app-verdict-panel .explanation')?.textContent).toContain(SECRET_EXPLANATION);
+    expect(document.activeElement).toBe(el.querySelector('app-verdict-panel h2'));
+  });
+
+  it('does not celebrate a wrong answer', async () => {
+    const { harness, el } = await open();
+    tickAndSend(harness, el);
+    answer(harness, { correct: false, attemptsLeft: 1 });
+
+    expect(overlay(el)).toBeNull();
+  });
+
+  it('does not celebrate when the player opens a case solved earlier', async () => {
+    const { el } = await open({ status: solvedStatus });
+
+    expect(el.querySelector('app-verdict-panel')).not.toBeNull();
+    expect(overlay(el)).toBeNull();
+  });
+
   // ---------- locked / solved / author ----------
 
   it('locked: clear message, the form is disabled, and no explanation is shown', async () => {
