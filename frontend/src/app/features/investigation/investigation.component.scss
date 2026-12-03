@@ -50,7 +50,7 @@
   vertical-align: middle;
 }
 
-/* One column on small screens, in reading order: statements, contradictions found, evidence, board, notes,
+/* One column on small screens, in reading order: statements, contradictions found, evidence, notes,
    accusation. From 900px the accusation desk sits on the right and stays in view while you read. */
 .room {
   display: grid;
@@ -59,7 +59,6 @@
     'statements'
     'found'
     'evidence'
-    'board'
     'notes'
     'desk';
   column-gap: 3rem;
@@ -68,7 +67,6 @@
 .statements { grid-area: statements; }
 .contradictions { grid-area: found; margin-top: 2rem; }
 .evidence { grid-area: evidence; }
-.board { grid-area: board; }
 .notes { grid-area: notes; }
 
 .desk {
@@ -93,7 +91,6 @@
       'statements desk'
       'found      desk'
       'evidence   desk'
-      'board      desk'
       'notes      desk';
     align-items: start;
   }
@@ -141,21 +138,10 @@
   padding: 1rem 0 0 4.2rem;
 }
 
-/*
-  The [ ] / [X] pin mark inside the Pin button. In a proportional font the two forms are not equally wide
-  (6px apart, measured), so the button would change size each time it is toggled: the mark always takes the
-  width of the wider form (1.65em).
-*/
-.mark {
-  display: inline-block;
-  min-width: 1.7em;
-  text-align: center;
-}
-
 @media (max-width: 600px) {
   .exhibit:not([hidden]) { padding-left: 0; }
 
-  /* Two buttons (Examine, Pin) no longer fit beside the name on a phone: the name takes the line, they wrap under it. */
+  /* Examine does not fit beside a long name on a phone: the name takes the line, the button wraps under it. */
   .entry-head { flex-wrap: wrap; }
   .entry-head h3 { flex: 1 1 8rem; }
 }

@@ -102,6 +102,8 @@ export class InvestigationBoardDialogComponent {
   readonly suspects = input.required<Suspect[]>();
   readonly evidence = input.required<Evidence[]>();
   readonly board = input.required<BoardState>();
+  /** The browser refused the last save. */
+  readonly notSaved = input(false);
 
   /** The board after a change made by the player. */
   readonly boardChange = output<BoardState>();

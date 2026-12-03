@@ -21,6 +21,12 @@ import { CaseBoardComponent } from './features/investigation/case-board/case-boa
 import { CaseNotesComponent } from './features/investigation/case-notes/case-notes.component';
 import { ContradictionsListComponent } from './features/investigation/contradictions-list/contradictions-list.component';
 import { EvidenceViewerComponent } from './features/investigation/evidence-viewer/evidence-viewer.component';
+import { InvestigationBoardDialogComponent } from './features/investigation/investigation-board/board-dialog/board-dialog.component';
+import { BoardCardComponent } from './features/investigation/investigation-board/board-card/board-card.component';
+import { BoardStringEditorComponent } from './features/investigation/investigation-board/board-string-editor/board-string-editor.component';
+import { BoardStringsComponent } from './features/investigation/investigation-board/board-strings/board-strings.component';
+import { BoardTrailComponent } from './features/investigation/investigation-board/board-trail/board-trail.component';
+import { BoardTrayComponent } from './features/investigation/investigation-board/board-tray/board-tray.component';
 import { InvestigationRoomDialogComponent } from './features/investigation/investigation-room-dialog/investigation-room-dialog.component';
 import { InvestigationComponent } from './features/investigation/investigation.component';
 import { StatementsPanelComponent } from './features/investigation/statements-panel/statements-panel.component';
@@ -82,6 +88,12 @@ const components: Type<unknown>[] = [
   EvidenceViewerComponent,
   InvestigationComponent,
   InvestigationRoomDialogComponent,
+  InvestigationBoardDialogComponent,
+  BoardCardComponent,
+  BoardStringEditorComponent,
+  BoardStringsComponent,
+  BoardTrailComponent,
+  BoardTrayComponent,
   StatementsPanelComponent,
   VerdictPanelComponent,
   LandingFooterComponent,

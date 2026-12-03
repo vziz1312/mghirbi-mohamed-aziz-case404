@@ -7,7 +7,6 @@
   padding: 0.6rem 0.75rem;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
-  box-shadow: 0 6px 14px color-mix(in srgb, var(--ink) 70%, transparent);
   cursor: grab;
   user-select: none;
   /* a finger on a card drags the card: the page and the board must not scroll with it */

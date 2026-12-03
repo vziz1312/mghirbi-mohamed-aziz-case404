@@ -1,6 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { signal } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -10,554 +10,421 @@ import { Evidence } from '../../core/models/evidence.model';
 import { MyStatus } from '../../core/models/investigation.model';
 import { Suspect } from '../../core/models/suspect.model';
 import { AuthService } from '../../core/services/auth.service';
-import { BoardService } from '../../core/services/board.service';
-import { boardKey } from '../../core/utils/board-storage';
-import { InvestigationComponent } from './investigation.component';
+import { add, emptyBoard } from './investigation-board/board-state';
+import { BOARD_SAVE_DELAY, InvestigationComponent } from './investigation.component';
 
-// The private case board on the page: the Pin buttons, the Board section and what is saved.
-// (Loading, accusation and flags are in the other investigation specs.)
+// The Investigation board on the page: its button, loading and saving, and that it touches nothing else.
+// (The dialog itself is tested in investigation-board/. Loading, accusation and flags are elsewhere.)
 
 const caseFile: CaseFile = {
-  id: 1, code: '001', title: 'The Last Photograph', category: 'Homicide', difficulty: 'MEDIUM', status: 'OPEN',
-  location: 'Studio Moreau, Paris', incidentDate: '2026-10-30', victimName: 'Arthur Moreau', description: null,
-  suspectCount: 1, evidenceCount: 2, authorUsername: null, playable: true,
+  id: 1,
+  code: '001',
+  title: 'The Last Photograph',
+  category: 'Homicide',
+  difficulty: 'MEDIUM',
+  status: 'OPEN',
+  location: 'Studio Moreau, Paris',
+  incidentDate: '2026-10-30',
+  victimName: 'Arthur Moreau',
+  description: null,
+  suspectCount: 1,
+  evidenceCount: 1,
+  authorUsername: null,
+  playable: true,
 };
 const suspects: Suspect[] = [
-  { id: 11, caseId: 1, name: 'Claire Dubois', role: 'Assistant', age: 29, connection: null, description: null, statement: null,
-    statements: [{ id: 1, position: 1, text: 'I was home.' }, { id: 2, position: 2, text: 'I never touched the flash.' }] },
+  {
+    id: 11,
+    caseId: 1,
+    name: 'Claire Dubois',
+    role: 'Assistant',
+    age: 29,
+    connection: null,
+    description: null,
+    statement: null,
+    statements: [{ id: 1, position: 1, text: 'I was home.' }],
+  },
 ];
 const exhibits: Evidence[] = [
-  { id: 21, caseId: 1, code: 'E01', name: 'Darkroom access log', description: null, forensicFindings: null, type: 'DOCUMENT',
-    content: { text: 'Log' } },
-  { id: 22, caseId: 1, code: 'E02', name: 'Torn contact sheet', description: null, forensicFindings: null, type: 'PHOTO',
-    content: { caption: 'A pale coat.' } },
+  {
+    id: 21,
+    caseId: 1,
+    code: 'E01',
+    name: 'Darkroom access log',
+    description: null,
+    forensicFindings: null,
+    type: 'DOCUMENT',
+    content: { text: 'Log' },
+  },
 ];
-const status: MyStatus = { attemptsUsed: 0, attemptsLeft: 3, solved: false, locked: false, pointsEarned: null };
-const user: User = { id: 5, username: 'nora', email: 'nora@example.com', role: 'USER', createdAt: '2026-01-01T00:00:00Z' };
+const open_: MyStatus = {
+  attemptsUsed: 0,
+  attemptsLeft: 3,
+  solved: false,
+  locked: false,
+  pointsEarned: null,
+};
+const user: User = {
+  id: 5,
+  username: 'nora',
+  email: 'nora@example.com',
+  role: 'USER',
+  createdAt: '2026-01-01T00:00:00Z',
+};
 
-const KEY = boardKey('nora', 1);
+const KEY = 'case404.investigation-board.nora.1';
 
-describe('InvestigationComponent (case board)', () => {
+@Component({ template: '' })
+class ElsewhereComponent {}
+
+describe('InvestigationComponent (investigation board)', () => {
   let http: HttpTestingController;
   let harness: RouterTestingHarness;
   let el: HTMLElement;
 
-  /**
-   * Opens the page and answers its requests. `evidence: 'error'` makes the evidence load fail;
-   * `signedIn: false` leaves nobody logged in; `author` makes the user the author of the case.
-   */
-  async function open(options: { author?: boolean; evidence?: 'error'; signedIn?: boolean; view?: 'board' | 'list' } = {}) {
+  /** Opens the page and answers its requests. */
+  async function open(
+    options: {
+      author?: boolean;
+      status?: MyStatus | 'error';
+      evidence?: 'error';
+      signedIn?: boolean;
+    } = {},
+  ) {
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([{ path: 'cases/:id/investigate', component: InvestigationComponent }]),
+        provideRouter([
+          { path: 'cases/:id/investigate', component: InvestigationComponent },
+          { path: 'elsewhere', component: ElsewhereComponent },
+        ]),
         provideHttpClient(),
         provideHttpClientTesting(),
         {
           provide: AuthService,
-          useValue: { currentUser: signal<User | null>(options.signedIn === false ? null : user), isLoggedIn: signal(true) },
+          useValue: {
+            currentUser: signal<User | null>(options.signedIn === false ? null : user),
+            isLoggedIn: signal(true),
+          },
         },
       ],
     });
     http = TestBed.inject(HttpTestingController);
     harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/cases/1/investigate');
-    http.expectOne('/api/cases/1').flush({ ...caseFile, authorUsername: options.author ? 'nora' : null });
+    const failure = { status: 500, statusText: 'Error' };
+    http
+      .expectOne('/api/cases/1')
+      .flush({ ...caseFile, authorUsername: options.author ? 'nora' : null });
     http.expectOne('/api/suspects?caseId=1').flush(suspects);
     const evidenceRequest = http.expectOne('/api/evidence?caseId=1');
     if (options.evidence === 'error') {
-      evidenceRequest.flush({ detail: 'Boom' }, { status: 500, statusText: 'Error' });
+      evidenceRequest.flush({ detail: 'Boom' }, failure);
     } else {
       evidenceRequest.flush(exhibits);
     }
-    http.expectOne('/api/cases/1/my-status').flush(status);
-    http.expectOne('/api/cases/1/my-flags').flush({ found: [], wrongFlagsLeft: 5 });
+    const status = options.status ?? open_;
+    const statusRequest = http.expectOne('/api/cases/1/my-status');
+    if (status === 'error') {
+      statusRequest.flush({ detail: 'Boom' }, failure);
+    } else {
+      statusRequest.flush(status);
+    }
+    http.expectOne('/api/cases/1/my-flags').flush({ found: [], wrongFlagsLeft: 4 });
+    if (status !== 'error' && status.solved) {
+      http
+        .expectOne('/api/cases/1/my-solution')
+        .flush({ pointsEarned: 20, explanation: 'Why.', keyEvidenceIds: [21], culpritId: 11 });
+    }
     await harness.fixture.whenStable();
     harness.detectChanges();
     el = harness.routeNativeElement as HTMLElement;
-    // The board opens on the wall. Most tests here are about the list, so they press List first
-    // (`view: 'board'` stays on the wall). The author has no board, so there is no toggle to press.
-    if (options.view !== 'board') {
-      const list = Array.from(el.querySelectorAll<HTMLButtonElement>('app-case-board .views button')).find(
-        (b) => b.textContent?.trim() === 'List',
-      );
-      list?.click();
-      harness.detectChanges();
-    }
   }
 
-  const accessibleName = (node: Element) => {
-    const copy = node.cloneNode(true) as Element;
-    copy.querySelectorAll('[aria-hidden="true"]').forEach((n) => n.remove());
-    return copy.textContent!.replace(/\s+/g, ' ').trim();
-  };
-  const statementPins = () =>
-    Array.from(el.querySelectorAll<HTMLButtonElement>('.statement > button')).filter((b) => b.textContent?.includes('Pin'));
-  const evidencePins = () =>
-    Array.from(el.querySelectorAll<HTMLButtonElement>('.entry-head > button')).filter((b) => b.textContent?.includes('Pin'));
-  const board = () => el.querySelector('app-case-board');
-  const boardRows = () => Array.from(el.querySelectorAll('app-case-board [data-pin-row]'));
-  const status$ = () => el.querySelector('app-case-board .status')?.textContent?.trim();
+  const find = (selector: string) => el.querySelector<HTMLElement>(selector);
+  const boardButton = () => find('.board-button') as HTMLButtonElement | null;
+  const roomButton = () => find('.room-button') as HTMLButtonElement | null;
+  const dialog = () => find('app-investigation-board-dialog');
+  const room = () => find('app-investigation-room-dialog');
+  const cards = () => Array.from(el.querySelectorAll('app-board-card'));
   const saved = () => JSON.parse(localStorage.getItem(KEY) ?? 'null');
+  const notice = () => find('app-investigation-board-dialog .not-saved');
 
-  async function click(button: HTMLElement) {
-    button.click();
-    await harness.fixture.whenStable();
+  function click(element: Element) {
+    element.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     harness.detectChanges();
   }
 
-  function choose(name: 'from' | 'to', label: string) {
-    const select = el.querySelector<HTMLSelectElement>(`app-case-board select[formControlName="${name}"]`)!;
-    select.selectedIndex = Array.from(select.options).findIndex((o) => o.textContent?.includes(label));
-    select.dispatchEvent(new Event('change'));
+  function press(target: EventTarget, key: string) {
+    target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
     harness.detectChanges();
   }
+
+  /** Puts a card on the board with the keyboard: no layout is needed for that. */
+  const place = (entry: string) => press(find(`[data-tray="${entry}"]`)!, 'Enter');
+
+  function type(text: string) {
+    const field = find('app-board-card textarea') as HTMLTextAreaElement;
+    field.value = text;
+    field.dispatchEvent(new Event('input'));
+    harness.detectChanges();
+  }
+
+  const openBoard = () => click(boardButton()!);
+  const closeBoard = () => click(find('app-investigation-board-dialog .close')!);
+  const wait = (ms: number) => {
+    vi.advanceTimersByTime(ms);
+    harness.detectChanges();
+  };
 
   beforeEach(() => localStorage.clear());
   afterEach(() => {
-    http.verify();   // the board makes no request of its own
+    vi.useRealTimers();
     vi.restoreAllMocks();
+    http.verify();
   });
 
-  // ---------- where it is ----------
+  describe('the button', () => {
+    it.each<[string, MyStatus]>([
+      ['the case is open', open_],
+      ['no attempt is left', { ...open_, attemptsUsed: 3, attemptsLeft: 0, locked: true }],
+      ['the case is solved', { ...open_, solved: true, pointsEarned: 20 }],
+    ])('is next to the room button when %s', async (_, status) => {
+      await open({ status });
 
-  it('puts the Board section after the Evidence and before the private notes', async () => {
-    await open();
-
-    const order = Array.from(el.querySelectorAll('section.evidence, app-case-board, section.notes')).map((n) =>
-      n.tagName === 'APP-CASE-BOARD' ? 'board' : n.className.split(' ')[0],
-    );
-    expect(order).toEqual(['evidence', 'board', 'notes']);
-  });
-
-  it('puts a Pin button on every sentence and after Examine on every evidence row', async () => {
-    await open();
-
-    expect(statementPins().length).toBe(2);
-    expect(evidencePins().length).toBe(2);
-    // the Pin button is the only button of a sentence
-    expect(el.querySelectorAll('.statement > button').length).toBe(2);
-    const entry = Array.from(el.querySelectorAll<HTMLButtonElement>('.entry-head > button'));
-    expect(entry[0].textContent).toContain('Examine');
-  });
-
-  it('names the buttons "Pin statement: <text>" and "Pin evidence: <code> <name>"', async () => {
-    await open();
-
-    expect(accessibleName(statementPins()[0])).toBe('Pin statement: I was home.');
-    expect(accessibleName(evidencePins()[0])).toBe('Pin evidence: E01 Darkroom access log');
-  });
-
-  // ---------- who gets it ----------
-
-  it('the author gets no board and no Pin button, and nothing is stored', async () => {
-    await open({ author: true });
-
-    expect(board()).toBeNull();
-    expect(statementPins().length).toBe(0);
-    expect(evidencePins().length).toBe(0);
-    expect(localStorage.length).toBe(0);
-    expect(TestBed.inject(BoardService).isOpen()).toBe(false);
-  });
-
-  it('nobody signed in: no board', async () => {
-    await open({ signedIn: false });
-
-    expect(board()).toBeNull();
-    expect(statementPins().length).toBe(0);
-  });
-
-  it('does not open the board while the evidence did not load, and leaves what was saved alone', async () => {
-    const before = JSON.stringify({ version: 1, pins: [{ kind: 'evidence', id: 21, note: 'keep me' }], links: [] });
-    localStorage.setItem(KEY, before);
-
-    await open({ evidence: 'error' });
-
-    expect(board()).toBeNull();
-    expect(TestBed.inject(BoardService).isOpen()).toBe(false);
-    expect(localStorage.getItem(KEY)).toBe(before);   // a failed load is not "everything was deleted"
-  });
-
-  // ---------- pinning ----------
-
-  it('Pin on a sentence adds a row, presses the button, announces it and saves it', async () => {
-    await open();
-    expect(boardRows().length).toBe(0);
-
-    await click(statementPins()[0]);
-
-    expect(boardRows().length).toBe(1);
-    expect(boardRows()[0].textContent).toContain('Claire Dubois: "I was home."');
-    expect(statementPins()[0].getAttribute('aria-pressed')).toBe('true');
-    expect(statementPins()[1].getAttribute('aria-pressed')).toBe('false');
-    expect(status$()).toBe('Pinned: Claire Dubois: "I was home.".');
-    expect(saved().pins).toMatchObject([{ kind: 'statement', id: 1, note: '' }]);
-  });
-
-  it('Pin on an evidence row works the same way', async () => {
-    await open();
-
-    await click(evidencePins()[1]);
-
-    expect(boardRows()[0].textContent).toContain('E02 · Torn contact sheet');
-    expect(evidencePins()[1].getAttribute('aria-pressed')).toBe('true');
-    expect(status$()).toBe('Pinned: E02 · Torn contact sheet.');
-  });
-
-  it('pressing Pin again unpins, and says so', async () => {
-    await open();
-    await click(statementPins()[0]);
-
-    await click(statementPins()[0]);
-
-    expect(boardRows().length).toBe(0);
-    expect(statementPins()[0].getAttribute('aria-pressed')).toBe('false');
-    expect(status$()).toBe('Unpinned: Claire Dubois: "I was home.".');
-    expect(saved().pins).toEqual([]);
-  });
-
-  it('Unpin on the board releases the Pin button in the lists', async () => {
-    await open();
-    await click(evidencePins()[0]);
-    expect(evidencePins()[0].getAttribute('aria-pressed')).toBe('true');
-
-    await click(el.querySelector<HTMLButtonElement>('app-case-board button.unpin')!);
-
-    expect(evidencePins()[0].getAttribute('aria-pressed')).toBe('false');
-    expect(status$()).toBe('Unpinned: E01 · Darkroom access log.');
-  });
-
-  it('a note typed on the board is saved, and counted', async () => {
-    await open();
-    await click(statementPins()[0]);
-    const box = el.querySelector<HTMLTextAreaElement>('app-case-board textarea')!;
-
-    box.value = 'She says 21:30';
-    box.dispatchEvent(new Event('input'));
-    harness.detectChanges();
-
-    expect(saved().pins[0].note).toBe('She says 21:30');
-    expect(el.querySelector('app-case-board .counter')?.textContent?.trim()).toBe('14/280');
-    expect(status$()).toBe('Pinned: Claire Dubois: "I was home.".');   // typing is not announced
-  });
-
-  // ---------- connecting ----------
-
-  async function pinTwo() {
-    await click(statementPins()[0]);
-    await click(evidencePins()[0]);
-  }
-
-  it('connects two pins with the two selects and the Connect button, then announces and saves it', async () => {
-    await open();
-    await pinTwo();
-
-    choose('from', 'I was home');
-    choose('to', 'E01');
-    await click(el.querySelector<HTMLButtonElement>('app-case-board form button[type="submit"]')!);
-
-    expect(el.querySelectorAll('app-case-board [data-link-row]').length).toBe(1);
-    expect(status$()).toBe('Connected: Claire Dubois: "I was home." with E01 · Darkroom access log.');
-    expect(saved().links).toEqual([{ a: { kind: 'statement', id: 1 }, b: { kind: 'evidence', id: 21 } }]);
-  });
-
-  it('the same two pins in the other order are refused with a sentence, and no second line is drawn', async () => {
-    await open();
-    await pinTwo();
-    choose('from', 'I was home');
-    choose('to', 'E01');
-    await click(el.querySelector<HTMLButtonElement>('app-case-board form button[type="submit"]')!);
-
-    choose('from', 'E01');
-    choose('to', 'I was home');
-    await click(el.querySelector<HTMLButtonElement>('app-case-board form button[type="submit"]')!);
-
-    expect(el.querySelectorAll('app-case-board [data-link-row]').length).toBe(1);
-    expect(status$()).toBe('Already connected: E01 · Darkroom access log with Claire Dubois: "I was home.".');
-  });
-
-  it('a pin connected to itself is refused with a sentence', async () => {
-    await open();
-    await pinTwo();
-
-    choose('from', 'E01');
-    choose('to', 'E01');
-    await click(el.querySelector<HTMLButtonElement>('app-case-board form button[type="submit"]')!);
-
-    expect(el.querySelectorAll('app-case-board [data-link-row]').length).toBe(0);
-    expect(status$()).toBe('Choose two different pins.');
-  });
-
-  it('Disconnect removes the line and says so', async () => {
-    await open();
-    await pinTwo();
-    choose('from', 'I was home');
-    choose('to', 'E01');
-    await click(el.querySelector<HTMLButtonElement>('app-case-board form button[type="submit"]')!);
-
-    await click(el.querySelector<HTMLButtonElement>('app-case-board button.disconnect')!);
-
-    expect(el.querySelectorAll('app-case-board [data-link-row]').length).toBe(0);
-    expect(status$()).toBe('Disconnected: Claire Dubois: "I was home." from E01 · Darkroom access log.');
-    expect(saved().links).toEqual([]);
-  });
-
-  it('unpinning a pin removes its connection from the page too', async () => {
-    await open();
-    await pinTwo();
-    choose('from', 'I was home');
-    choose('to', 'E01');
-    await click(el.querySelector<HTMLButtonElement>('app-case-board form button[type="submit"]')!);
-
-    await click(statementPins()[0]);
-
-    expect(el.querySelectorAll('app-case-board [data-link-row]').length).toBe(0);
-    expect(saved().links).toEqual([]);
-  });
-
-  // ---------- what comes back from the browser ----------
-
-  it('shows the saved board when the page opens, with its notes and connections', async () => {
-    localStorage.setItem(
-      KEY,
-      JSON.stringify({
-        version: 1,
-        pins: [{ kind: 'statement', id: 1, note: 'Says home' }, { kind: 'evidence', id: 21, note: '' }],
-        links: [{ a: { kind: 'statement', id: 1 }, b: { kind: 'evidence', id: 21 } }],
-      }),
-    );
-
-    await open();
-
-    expect(boardRows().length).toBe(2);
-    expect(el.querySelector<HTMLTextAreaElement>('app-case-board textarea')!.value).toBe('Says home');
-    expect(el.querySelectorAll('app-case-board [data-link-row]').length).toBe(1);
-    expect(statementPins()[0].getAttribute('aria-pressed')).toBe('true');
-    expect(evidencePins()[0].getAttribute('aria-pressed')).toBe('true');
-  });
-
-  it('drops a saved pin whose statement or evidence no longer exists, with its connection', async () => {
-    localStorage.setItem(
-      KEY,
-      JSON.stringify({
-        version: 1,
-        pins: [{ kind: 'statement', id: 999, note: 'deleted line' }, { kind: 'evidence', id: 21, note: 'still here' }],
-        links: [{ a: { kind: 'statement', id: 999 }, b: { kind: 'evidence', id: 21 } }],
-      }),
-    );
-
-    await open();
-
-    expect(boardRows().length).toBe(1);
-    expect(boardRows()[0].textContent).toContain('E01 · Darkroom access log');
-    expect(el.textContent).not.toContain('deleted line');
-    expect(el.querySelectorAll('app-case-board [data-link-row]').length).toBe(0);
-  });
-
-  it('damaged saved data gives an empty board that still works', async () => {
-    localStorage.setItem(KEY, '{not json');
-
-    await open();
-
-    expect(board()).not.toBeNull();
-    expect(boardRows().length).toBe(0);
-    await click(statementPins()[0]);
-    expect(boardRows().length).toBe(1);
-  });
-
-  it('each user has their own board: a board saved by someone else is not shown', async () => {
-    localStorage.setItem(
-      boardKey('victor', 1),
-      JSON.stringify({ version: 1, pins: [{ kind: 'evidence', id: 21, note: 'victor only' }], links: [] }),
-    );
-
-    await open();
-
-    expect(boardRows().length).toBe(0);
-    expect(el.textContent).not.toContain('victor only');
-  });
-
-  // ---------- blocked storage ----------
-
-  it('with blocked storage the board still works and says it will not be saved', async () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new DOMException('blocked', 'SecurityError');
-    });
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new DOMException('blocked', 'SecurityError');
+      expect(roomButton()).not.toBeNull();
+      expect(boardButton()?.textContent?.trim()).toBe('Investigation board');
+      expect(boardButton()?.previousElementSibling).toBe(roomButton());
     });
 
-    await open();
-    await click(statementPins()[0]);
+    it.each([
+      ['the author', { author: true }],
+      ['a status that did not load', { status: 'error' as const }],
+    ])('is not shown, like the room button, to %s', async (_, options) => {
+      await open(options);
 
-    expect(boardRows().length).toBe(1);
-    expect(el.querySelector('app-case-board .notice')?.textContent).toContain('will not be saved in this browser');
-  });
+      expect(roomButton()).toBeNull();
+      expect(boardButton()).toBeNull();
+    });
 
-  // ---------- leaving the page ----------
+    it('is off until the suspects and the evidence are both loaded', async () => {
+      await open({ evidence: 'error' });
 
-  it('closes the board in memory when the page is destroyed, and keeps what is saved', async () => {
-    await open();
-    await click(statementPins()[0]);
+      expect(boardButton()!.disabled).toBe(true);
+    });
 
-    harness.fixture.destroy();
+    it('is off while nobody is known to be signed in: there is no one to save for', async () => {
+      await open({ signedIn: false });
 
-    expect(TestBed.inject(BoardService).isOpen()).toBe(false);
-    expect(TestBed.inject(BoardService).pins()).toEqual([]);
-    expect(saved().pins.length).toBe(1);
-  });
+      expect(boardButton()!.disabled).toBe(true);
+    });
 
-  // ---------- the wall ----------
+    it('replaced the old case board: no board section and no Pin button', async () => {
+      await open();
 
-  describe('the wall', () => {
-    const seed = () =>
-      localStorage.setItem(
-        KEY,
-        JSON.stringify({
-          version: 2,
-          pins: [{ kind: 'statement', id: 1, note: 'Says home', x: 50, y: 40 }, { kind: 'evidence', id: 21, note: '', x: 10, y: 70 }],
-          links: [],
-        }),
+      expect(find('app-case-board')).toBeNull();
+      const pins = Array.from(el.querySelectorAll('button')).filter((b) =>
+        /\bpin\b/i.test(b.textContent ?? ''),
       );
-    const notes = () => Array.from(el.querySelectorAll<HTMLElement>('app-case-board app-board-note'));
-    const press = (target: Element, key: string, init: KeyboardEventInit = {}) => {
-      target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init }));
-      harness.detectChanges();
-    };
+      expect(pins).toEqual([]);
+    });
+  });
 
-    it('opens on the wall, with the saved notes at their saved places', async () => {
-      seed();
+  describe('opening and loading', () => {
+    it('opens the dialog with the suspects and evidence of the page, and closes it', async () => {
+      await open();
+      expect(dialog()).toBeNull();
 
-      await open({ view: 'board' });
+      openBoard();
+      expect(dialog()!.textContent).toContain('Claire Dubois');
+      expect(dialog()!.textContent).toContain('E01');
 
-      expect(notes().length).toBe(2);
-      expect(notes()[0].style.getPropertyValue('--x')).toBe('50');
-      expect(notes()[1].style.getPropertyValue('--y')).toBe('70');
-      expect(boardRows().length).toBe(0);
+      closeBoard();
+      expect(dialog()).toBeNull();
     });
 
-    it('an arrow key moves the note, saves it once, and says where it went', async () => {
-      seed();
-      await open({ view: 'board' });
-      const write = vi.spyOn(Storage.prototype, 'setItem');
+    it('shows the board saved for this user and case', async () => {
+      const board = add(emptyBoard(), { kind: 'evidence', refId: 21 }, 40, 50);
+      localStorage.setItem(KEY, JSON.stringify(board));
+      await open();
 
-      press(notes()[0], 'ArrowRight');
+      openBoard();
 
-      expect(saved().pins[0]).toMatchObject({ kind: 'statement', id: 1, note: 'Says home', x: 52, y: 40 });
-      expect(notes()[0].style.getPropertyValue('--x')).toBe('52');
-      expect(write).toHaveBeenCalledTimes(1);
-      expect(status$()).toBe('Moved Claire Dubois: "I was home." to 52% across, 40% down.');
+      expect(cards().length).toBe(1);
+      expect(cards()[0].textContent).toContain('E01');
     });
 
-    it('a note at the edge says so and saves nothing', async () => {
-      localStorage.setItem(KEY, JSON.stringify({ version: 2, pins: [{ kind: 'evidence', id: 21, note: '', x: 0, y: 30 }], links: [] }));
-      await open({ view: 'board' });
-      const write = vi.spyOn(Storage.prototype, 'setItem');
+    it('drops a saved card whose suspect no longer exists', async () => {
+      const board = add(emptyBoard(), { kind: 'suspect', refId: 999 }, 40, 50);
+      localStorage.setItem(KEY, JSON.stringify(board));
+      await open();
 
-      press(notes()[0], 'ArrowLeft');
+      openBoard();
 
-      expect(status$()).toBe('At the left edge of the board.');
-      expect(write).not.toHaveBeenCalled();
+      expect(cards()).toEqual([]);
+    });
+  });
+
+  describe('saving', () => {
+    async function writing() {
+      await open();
+      openBoard();
+      place('note');
+      const setItem = vi.spyOn(Storage.prototype, 'setItem');
+      closeBoard(); // saves the new empty note
+      openBoard();
+      setItem.mockClear();
+      vi.useFakeTimers();
+      return setItem;
+    }
+
+    it('waits until the typing pauses, then writes once', async () => {
+      const setItem = await writing();
+
+      type('W');
+      wait(BOARD_SAVE_DELAY - 1);
+      type('Who');
+      wait(BOARD_SAVE_DELAY - 1);
+      expect(setItem).not.toHaveBeenCalled();
+
+      wait(1);
+      expect(setItem).toHaveBeenCalledTimes(1);
+      expect(saved().cards[0].text).toBe('Who');
     });
 
-    it('pinning a new item puts a note on the wall at the next free place', async () => {
-      await open({ view: 'board' });
+    it.each<[string, () => void]>([
+      ['the dialog is closed', () => closeBoard()],
+      ['Escape closes the dialog', () => press(document.body, 'Escape')],
+      ['the page is destroyed', () => harness.fixture.destroy()],
+      ['the tab is closed or reloaded', () => window.dispatchEvent(new Event('pagehide'))],
+    ])('writes at once when %s', async (_, leave) => {
+      const setItem = await writing();
 
-      await click(statementPins()[0]);
+      type('last words');
+      leave();
 
-      expect(notes().length).toBe(1);
-      expect(notes()[0].style.getPropertyValue('--x')).toBe('4');
-      expect(saved().pins[0]).toMatchObject({ x: 4, y: 4 });
+      expect(saved().cards[0].text).toBe('last words');
+      vi.advanceTimersByTime(BOARD_SAVE_DELAY);
+      expect(setItem).toHaveBeenCalledTimes(1); // not written a second time
     });
 
-    it('a board saved before the wall (version 1) opens on the grid', async () => {
-      localStorage.setItem(
-        KEY,
-        JSON.stringify({ version: 1, pins: [{ kind: 'statement', id: 1, note: '' }, { kind: 'evidence', id: 21, note: '' }], links: [] }),
-      );
+    it('writes nothing when nothing changed', async () => {
+      const setItem = await writing();
 
-      await open({ view: 'board' });
+      closeBoard();
+      vi.advanceTimersByTime(BOARD_SAVE_DELAY);
 
-      expect(notes().map((n) => [n.style.getPropertyValue('--x'), n.style.getPropertyValue('--y')])).toEqual([['4', '4'], ['27', '4']]);
+      expect(setItem).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('when the browser refuses to save', () => {
+    it('says so quietly in the dialog, with nothing in the console', async () => {
+      await open();
+      const console_ = (['log', 'warn', 'error'] as const).map((level) => vi.spyOn(console, level));
+      const alert_ = vi.fn();
+      vi.stubGlobal('alert', alert_);
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new Error('full');
+      });
+      openBoard();
+      vi.useFakeTimers();
+      expect(notice()).toBeNull();
+
+      place('note');
+      wait(BOARD_SAVE_DELAY);
+
+      expect(notice()!.textContent?.trim()).toBe('Not saved on this device');
+      console_.forEach((spy) => expect(spy).not.toHaveBeenCalled());
+      expect(alert_).not.toHaveBeenCalled();
+      vi.unstubAllGlobals();
     });
 
-    it('the List view still shows what the wall moved, with its connections', async () => {
-      seed();
-      await open({ view: 'board' });
-      press(notes()[0], 'ArrowDown');
+    it('keeps the board in memory when it is closed and opened again', async () => {
+      await open();
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new Error('full');
+      });
+      openBoard();
+      place('note');
 
-      Array.from(el.querySelectorAll<HTMLButtonElement>('app-case-board .views button')).find((b) => b.textContent?.trim() === 'List')!.click();
-      harness.detectChanges();
+      closeBoard();
+      openBoard();
 
-      expect(boardRows().length).toBe(2);
-      expect(saved().pins[0]).toMatchObject({ y: 42 });
+      expect(cards().length).toBe(1);
+      expect(notice()).not.toBeNull();
     });
 
-    const panelButton = (text: string) =>
-      Array.from(el.querySelectorAll<HTMLButtonElement>('app-board-surface .panel button')).find((b) => b.textContent?.trim().startsWith(text))!;
+    it('removes the notice once a save works again', async () => {
+      await open();
+      const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new Error('full');
+      });
+      openBoard();
+      place('note');
+      closeBoard();
+      openBoard();
 
-    it('Connect to… then the second note ties a string: it is saved and announced, and the List view lists it', async () => {
-      seed();
-      await open({ view: 'board' });
+      setItem.mockRestore();
+      place('note');
+      closeBoard();
+      openBoard();
 
-      press(notes()[0], 'Enter');
-      await click(panelButton('Connect to…'));
-      expect(status$()).toBe('Choose the second note, Escape to cancel.');
-      press(notes()[1], 'Enter');
+      expect(notice()).toBeNull();
+    });
+  });
 
-      expect(saved().links).toEqual([{ a: { kind: 'statement', id: 1 }, b: { kind: 'evidence', id: 21 } }]);
-      expect(status$()).toBe('Connected: Claire Dubois: "I was home." with E01 · Darkroom access log.');
-      expect(el.querySelector('app-board-surface .tied-to')?.textContent).toBe('Tied to E01 · Darkroom access log');
+  describe('it touches nothing else', () => {
+    it('makes no HTTP call: open, a whole session, close', async () => {
+      await open();
+      const fetchSpy = vi.spyOn(globalThis, 'fetch');
+      const xhrOpen = vi.spyOn(XMLHttpRequest.prototype, 'open');
+      const xhrSend = vi.spyOn(XMLHttpRequest.prototype, 'send');
+      vi.useFakeTimers();
+
+      openBoard();
+      place('suspect:11');
+      place('evidence:21');
+      place('note');
+      type('Was she there?');
+      press(find('[data-card-key="suspect:11"]')!, 'ArrowRight');
+      press(find('[data-card-key="suspect:11"]')!, 'c');
+      press(find('[data-card-key="evidence:21"]')!, 'Enter');
+      click(find('[data-kind="conflict"]')!);
+      wait(BOARD_SAVE_DELAY);
+      click(find('app-board-trail .clear')!);
+      click(find('app-board-trail .confirm')!);
+      closeBoard();
+      wait(BOARD_SAVE_DELAY);
+
+      expect(saved()).toEqual(emptyBoard()); // the session did reach the storage
+      http.expectNone(() => true);
+      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(xhrOpen).not.toHaveBeenCalled();
+      expect(xhrSend).not.toHaveBeenCalled();
     });
 
-    it('a pair that is already connected is said so, and nothing is saved twice', async () => {
-      localStorage.setItem(
-        KEY,
-        JSON.stringify({
-          version: 2,
-          pins: [{ kind: 'statement', id: 1, note: '', x: 50, y: 40 }, { kind: 'evidence', id: 21, note: '', x: 10, y: 70 }],
-          links: [{ a: { kind: 'evidence', id: 21 }, b: { kind: 'statement', id: 1 } }],
-        }),
-      );
-      await open({ view: 'board' });
+    it('leaves the room as it was: closed while the board is used, and usable after', async () => {
+      await open();
 
-      press(notes()[0], 'Enter');
-      await click(panelButton('Connect to…'));
-      press(notes()[1], 'Enter');
+      openBoard();
+      place('suspect:11');
+      expect(room()).toBeNull();
+      closeBoard();
 
-      expect(status$()).toBe('Already connected: Claire Dubois: "I was home." with E01 · Darkroom access log.');
-      expect(saved().links.length).toBe(1);
+      click(roomButton()!);
+      expect(dialog()).toBeNull();
+      expect(room()!.querySelector('[aria-label="4 of 5 credibility left"]')).not.toBeNull();
+      expect(room()!.querySelector('.statement')!.getAttribute('aria-pressed')).toBe('false');
     });
 
-    it('Cut string to … removes the connection from the board, from the list and from the saved data', async () => {
-      localStorage.setItem(
-        KEY,
-        JSON.stringify({
-          version: 2,
-          pins: [{ kind: 'statement', id: 1, note: '', x: 50, y: 40 }, { kind: 'evidence', id: 21, note: '', x: 10, y: 70 }],
-          links: [{ a: { kind: 'statement', id: 1 }, b: { kind: 'evidence', id: 21 } }],
-        }),
-      );
-      await open({ view: 'board' });
+    it('does not show the case-solved overlay', async () => {
+      await open({ status: { ...open_, solved: true, pointsEarned: 20 } });
 
-      press(notes()[0], 'Enter');
-      await click(panelButton('Cut string to'));
+      openBoard();
+      place('suspect:11');
+      closeBoard();
 
-      expect(saved().links).toEqual([]);
-      expect(status$()).toBe('Disconnected: Claire Dubois: "I was home." from E01 · Darkroom access log.');
-      expect(el.querySelector('app-board-surface .tied')).toBeNull();
-    });
-
-    it('Unpin in the panel unpins the note, announces it and releases the Pin button', async () => {
-      seed();
-      await open({ view: 'board' });
-
-      press(notes()[1], 'Enter');
-      await click(panelButton('Unpin'));
-
-      expect(saved().pins.map((p: { id: number }) => p.id)).toEqual([1]);
-      expect(status$()).toBe('Unpinned: E01 · Darkroom access log.');
-      expect(notes().length).toBe(1);
-      expect(evidencePins()[0].getAttribute('aria-pressed')).toBe('false');
+      expect(find('app-case-solved-overlay')).toBeNull();
     });
   });
 });

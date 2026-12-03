@@ -5,6 +5,9 @@
         <p class="label">{{ caseCode() | caseRef }} · Investigation board</p>
         <h2 id="board-title" class="user-title">{{ caseTitle() }}</h2>
       </div>
+      @if (notSaved()) {
+        <p class="not-saved" role="status">Not saved on this device</p>
+      }
       <button #closeButton type="button" class="btn small close" (click)="closed.emit()">
         Close
       </button>

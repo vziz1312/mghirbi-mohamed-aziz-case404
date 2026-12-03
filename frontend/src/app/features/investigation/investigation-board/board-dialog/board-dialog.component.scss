@@ -35,6 +35,11 @@
   min-width: 0;
 }
 
+.not-saved {
+  font-size: 0.8rem;
+  color: var(--paper-dim);
+}
+
 .body {
   display: grid;
   flex: 1;
