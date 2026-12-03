@@ -39,6 +39,8 @@
   .value { font-size: 1.1rem; }
 }
 
+.statements .section-head { flex-wrap: wrap; }
+
 .count {
   margin-left: 0.4rem;
   font-family: var(--font-sans);

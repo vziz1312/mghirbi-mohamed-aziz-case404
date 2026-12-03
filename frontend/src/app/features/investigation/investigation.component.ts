@@ -33,7 +33,10 @@ import { CaseNotesComponent } from './case-notes/case-notes.component';
 import { CaseSolvedOverlayComponent } from './case-solved-overlay/case-solved-overlay.component';
 import { ContradictionsListComponent } from './contradictions-list/contradictions-list.component';
 import { EvidenceViewerComponent } from './evidence-viewer/evidence-viewer.component';
-import { FlagNotice } from './flag-form/flag-form.component';
+import {
+  InvestigationRoomDialogComponent,
+  RoomOutcome,
+} from './investigation-room-dialog/investigation-room-dialog.component';
 import { StatementsPanelComponent } from './statements-panel/statements-panel.component';
 import { VerdictPanelComponent } from './verdict-panel/verdict-panel.component';
 
@@ -46,6 +49,8 @@ export type DeskMode = 'author' | 'solved' | 'locked' | 'open' | 'unknown';
  * signal, so one failing never hides the others. The page owns the accusation and flag requests and
  * their outcomes; the child components only display things and emit events.
  * A flag only says right or wrong: the real pairs and their explanation never reach the page.
+ * Flags are made in the "Investigation room" dialog: the page opens it, sends the request and says
+ * what the answer means.
  * The solution is requested only for a case the server says is solved: a right answer fills `verdict`,
  * and after a refresh GET my-solution fills `solutionState`. Both live in memory only, never in storage
  * and never logged.
@@ -63,6 +68,7 @@ export type DeskMode = 'author' | 'solved' | 'locked' | 'open' | 'unknown';
     AccusationFormComponent,
     VerdictPanelComponent,
     CaseSolvedOverlayComponent,
+    InvestigationRoomDialogComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './investigation.component.html',
@@ -89,13 +95,13 @@ export class InvestigationComponent {
   /** The contradictions this player found (correct flags only). Independent of the other loads. */
   protected readonly flagsState = signal<LoadState<MyFlags>>(LOADING);
 
-  // ----- contradiction flags -----
-  /** The statement whose flag form is open (one at a time), or null. */
-  protected readonly openFlagId = signal<number | null>(null);
+  // ----- contradiction flags (the "Investigation room" dialog) -----
+  /** The player pressed "Investigation room" and has not closed the dialog. */
+  private readonly roomOpen = signal(false);
   /** The flag request is running. */
   protected readonly flagSubmitting = signal(false);
-  /** Message under the flag form: a wrong flag (neutral) or a problem with the request (red). */
-  protected readonly flagNotice = signal<FlagNotice | null>(null);
+  /** What the last "Present" gave. Cleared when the room opens and before each request. */
+  protected readonly roomOutcome = signal<RoomOutcome | null>(null);
 
   // ----- accusation outcome -----
   /** The request is running. */
@@ -152,8 +158,11 @@ export class InvestigationComponent {
   /** Flagging is open to a player still working the case. Not for the author, not once solved. */
   protected readonly flaggable = computed(() => this.mode() === 'open' || this.mode() === 'locked');
 
-  /** The open form is only shown while flagging is allowed (it closes by itself when the case gets solved). */
-  protected readonly shownFlagId = computed(() => (this.flaggable() ? this.openFlagId() : null));
+  /** The room has a button: to present while flagging is open, to read once the case is solved. */
+  protected readonly roomOffered = computed(() => this.flaggable() || this.mode() === 'solved');
+
+  /** The dialog is on screen. It goes away by itself if the room stops being offered. */
+  protected readonly roomShown = computed(() => this.roomOpen() && this.roomOffered());
 
   /** Ids of the statements the server confirmed as contradicted: they get the brass marker. */
   protected readonly foundStatementIds = computed<ReadonlySet<number>>(() => {
@@ -164,6 +173,11 @@ export class InvestigationComponent {
   protected readonly wrongFlagsLeft = computed(() => {
     const state = this.flagsState();
     return state.status === 'ready' ? state.data.wrongFlagsLeft : null;
+  });
+
+  protected readonly flagsError = computed(() => {
+    const state = this.flagsState();
+    return state.status === 'error' ? state.failure.message : null;
   });
 
   /** What the verdict panel shows: the fresh answer if there is one, else what my-solution returned. */
@@ -325,7 +339,8 @@ export class InvestigationComponent {
 
   /**
    * The route is behind authGuard, so a token exists. A failure only affects the "Contradictions found"
-   * section. After a correct flag we reload quietly, so the list does not flash back to "loading".
+   * section. After a correct flag we reload quietly, so the list does not flash back to "loading", and a
+   * quiet reload that fails keeps what is already on screen (the stamp must not disappear).
    */
   protected loadFlags(showLoading = true): void {
     if (showLoading) {
@@ -336,7 +351,11 @@ export class InvestigationComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (flags) => this.flagsState.set(ready(flags)),
-        error: (err) => this.flagsState.set(failed(toLoadFailure(err))),
+        error: (err) => {
+          if (showLoading || this.flagsState().status !== 'ready') {
+            this.flagsState.set(failed(toLoadFailure(err)));
+          }
+        },
       });
   }
 
@@ -416,15 +435,13 @@ export class InvestigationComponent {
   }
 
   // ----- contradiction flags -----
-  /** The Flag button of a sentence: opens its form, or closes it when it is already open. */
-  protected toggleFlag(statementId: number): void {
-    this.flagNotice.set(null);
-    this.openFlagId.update((open) => (open === statementId ? null : statementId));
+  protected openRoom(): void {
+    this.roomOutcome.set(null);
+    this.roomOpen.set(true);
   }
 
-  protected closeFlag(): void {
-    this.openFlagId.set(null);
-    this.flagNotice.set(null);
+  protected closeRoom(): void {
+    this.roomOpen.set(false);
   }
 
   protected flag(request: FlagRequest): void {
@@ -432,52 +449,72 @@ export class InvestigationComponent {
       return;
     }
     this.flagSubmitting.set(true);
-    this.flagNotice.set(null);
+    this.roomOutcome.set(null);
+    // The count before sending: it is how a pair already tried is recognised (see onFlagAnswer).
+    const leftBefore = this.wrongFlagsLeft();
     this.investigationService
       .flag(this.id, request)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (result) => this.onFlagAnswer(result),
-        error: (err) => this.onFlagError(err),
+        next: (result) => this.onFlagAnswer(request, result, leftBefore),
+        error: (err) => this.onFlagError(request, err),
       });
   }
 
-  private onFlagAnswer(result: FlagResult): void {
+  private onFlagAnswer(request: FlagRequest, result: FlagResult, leftBefore: number | null): void {
     this.flagSubmitting.set(false);
+    const { statementId } = request;
     if (result.correct) {
-      // Found: close the form and ask the server for the list (it is the only source of the found pairs).
-      this.closeFlag();
+      // Show the pair at once, then ask the server for the list (the reference for the found pairs).
+      this.addFound(request, result.wrongFlagsLeft);
+      this.roomOutcome.set({ kind: 'broken', statementId, text: 'That story just broke.' });
       this.loadFlags(false);
       return;
     }
-    // Wrong: the form stays open so the player can try another exhibit. Only the number is shown.
     this.flagsState.update((state) =>
       state.status === 'ready' ? ready({ ...state.data, wrongFlagsLeft: result.wrongFlagsLeft }) : state,
     );
-    const n = result.wrongFlagsLeft;
-    this.flagNotice.set({
-      kind: 'wrong',
-      text: `Not a contradiction. ${n} wrong ${n === 1 ? 'flag' : 'flags'} left.`,
+    // The server never charges a pair twice: a wrong answer with an unchanged count is a repeat.
+    this.roomOutcome.set(
+      leftBefore !== null && result.wrongFlagsLeft >= leftBefore
+        ? { kind: 'repeat', statementId, text: 'Already tried. No credibility lost.' }
+        : { kind: 'wrong', statementId, text: 'That proves nothing. Credibility lost.' },
+    );
+  }
+
+  /** Adds a confirmed pair to the list, once. */
+  private addFound(pair: FlagRequest, wrongFlagsLeft: number): void {
+    this.flagsState.update((state) => {
+      if (state.status !== 'ready') {
+        return state;
+      }
+      const known = state.data.found.some(
+        (found) => found.statementId === pair.statementId && found.evidenceId === pair.evidenceId,
+      );
+      return ready({ found: known ? state.data.found : [...state.data.found, pair], wrongFlagsLeft });
     });
   }
 
-  private onFlagError(err: unknown): void {
+  private onFlagError(request: FlagRequest, err: unknown): void {
     this.flagSubmitting.set(false);
     const failure = toLoadFailure(err);
+    const showError = (text: string) =>
+      this.roomOutcome.set({ kind: 'error', statementId: request.statementId, text });
     switch (failure.kind) {
-      case 'forbidden': // 403: you wrote this case
+      case 'forbidden': // 403: you wrote this case. Close the room and switch to the author view.
+        this.closeRoom();
         this.refusedAsAuthor.set(true);
         break;
       case 'conflict': // 409: solved, or no wrong flags left. Ask the server where we stand.
-        this.flagNotice.set({ kind: 'error', text: failure.message });
+        showError(failure.message);
         this.loadStatus(false);
         this.loadFlags(false);
         break;
       case 'unauthorized': // 401: the interceptor already signs out and goes to /login
-        this.flagNotice.set({ kind: 'error', text: 'Your session has expired. Sign in again.' });
+        showError('Your session has expired. Sign in again.');
         break;
       default: // 400 (ids not from this case), API unreachable...
-        this.flagNotice.set({ kind: 'error', text: failure.message });
+        showError(failure.message);
     }
   }
 

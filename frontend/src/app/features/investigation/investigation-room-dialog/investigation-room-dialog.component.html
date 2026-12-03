@@ -1,0 +1,109 @@
+<div class="overlay">
+  <div
+    #dialog
+    class="room"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="room-title"
+    [class.hit]="outcome()?.kind === 'broken'"
+  >
+    <header class="head">
+      <div class="head-main">
+        <p class="label">{{ caseCode() | caseRef }} · Investigation room</p>
+        <h2 id="room-title" class="user-title">{{ caseTitle() }}</h2>
+      </div>
+
+      @if (credibilityLeft() !== null) {
+        <div class="credibility">
+          <span class="label">Credibility</span>
+          <span
+            class="dots"
+            role="img"
+            [attr.aria-label]="credibilityLeft() + ' of ' + maxCredibility + ' credibility left'"
+          >
+            @for (dot of dots; track dot) {
+              <span class="dot" [class.lost]="dot >= credibilityLeft()!"></span>
+            }
+          </span>
+        </div>
+      }
+
+      <button #closeButton type="button" class="btn small close" (click)="closed.emit()">
+        Close
+      </button>
+    </header>
+
+    <section aria-labelledby="room-statements">
+      <h3 id="room-statements" class="label">Statements</h3>
+      @if (!hasStatements()) {
+        <p class="muted">No statement on record.</p>
+      } @else {
+        @for (entry of testimonies(); track entry.suspect.id) {
+          @if (entry.statements.length > 0) {
+            <p class="who">{{ entry.suspect.name }}</p>
+            <ul class="statements" [attr.aria-label]="'Statements of ' + entry.suspect.name">
+              @for (s of entry.statements; track s.id) {
+                <li>
+                  <button
+                    type="button"
+                    class="statement"
+                    [class.broken]="brokenIds().has(s.id)"
+                    [class.fresh]="isFresh(s.id)"
+                    [attr.data-statement-id]="s.id"
+                    [attr.aria-pressed]="selected() === s.id"
+                    [disabled]="readOnly()"
+                    (click)="select(s.id)"
+                  >
+                    <span class="text">{{ s.text }}</span>
+                    @if (brokenIds().has(s.id)) {
+                      <span class="stamp" aria-hidden="true">LIAR</span>
+                      <span class="visually-hidden">Contradiction found</span>
+                    }
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        }
+      }
+    </section>
+
+    <section aria-labelledby="room-evidence">
+      <h3 id="room-evidence" class="label">Evidence</h3>
+      @if (evidence().length === 0) {
+        <p class="muted">No evidence logged yet.</p>
+      } @else {
+        <ul class="exhibits">
+          @for (e of evidence(); track e.id) {
+            <li class="exhibit">
+              <span class="code">{{ e.code }}</span>
+              <span class="name">{{ e.name }}</span>
+              @if (presentable()) {
+                <button
+                  type="button"
+                  class="btn small"
+                  [attr.data-evidence-id]="e.id"
+                  [attr.aria-disabled]="!canPresent()"
+                  (click)="presentEvidence(e.id)"
+                >
+                  Present<span class="visually-hidden"> {{ e.code }} {{ e.name }}</span>
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <div class="foot">
+      <p class="message" role="status">{{ message() }}</p>
+      @if (errorText(); as text) {
+        <p class="message error" role="alert">{{ text }}</p>
+      }
+      @if (flagsStatus() === 'error') {
+        <p class="message error" role="alert">{{ loadError() }}</p>
+        <button type="button" class="btn small retry" (click)="retry.emit()">Try again</button>
+      }
+    </div>
+  </div>
+</div>

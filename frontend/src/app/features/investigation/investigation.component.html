@@ -53,6 +53,12 @@
               <span class="count">{{ suspects.data.length }}</span>
             }
           </h2>
+          @if (roomOffered()) {
+            <!-- the room needs both lists: off until they are loaded -->
+            <button type="button" class="btn small room-button" [disabled]="material() === null" (click)="openRoom()">
+              Investigation room
+            </button>
+          }
         </div>
         @if (suspects.status === 'loading') {
           <p class="muted" role="status">Pulling the statements…</p>
@@ -66,19 +72,10 @@
         } @else {
           <app-statements-panel
             [suspects]="suspects.data"
-            [flaggable]="flaggable()"
             [foundIds]="foundStatementIds()"
-            [openId]="shownFlagId()"
-            [evidence]="evidenceList()"
-            [submitting]="flagSubmitting()"
-            [wrongFlagsLeft]="wrongFlagsLeft()"
-            [notice]="flagNotice()"
             [pinnable]="boardOpen()"
             [pinnedIds]="pinnedStatementIds()"
             (pinToggled)="togglePin('statement', $event)"
-            (flagRequested)="toggleFlag($event)"
-            (flagSent)="flag($event)"
-            (flagClosed)="closeFlag()"
           />
         }
       </section>
@@ -235,6 +232,28 @@
         }
       </aside>
     </div>
+
+    <!-- The Investigation room. It lies over the whole page. -->
+    @if (roomShown()) {
+      @if (material(); as m) {
+        <app-investigation-room-dialog
+          [caseCode]="c.code"
+          [caseTitle]="c.title"
+          [suspects]="m.suspects"
+          [evidence]="m.evidence"
+          [brokenIds]="foundStatementIds()"
+          [credibilityLeft]="wrongFlagsLeft()"
+          [readOnly]="!flaggable()"
+          [submitting]="flagSubmitting()"
+          [flagsStatus]="flagsState().status"
+          [loadError]="flagsError()"
+          [outcome]="roomOutcome()"
+          (present)="flag($event)"
+          (closed)="closeRoom()"
+          (retry)="loadFlags()"
+        />
+      }
+    }
 
     <!-- Shown once, right after a correct accusation. It lies over the whole page. -->
     @if (celebrating()) {

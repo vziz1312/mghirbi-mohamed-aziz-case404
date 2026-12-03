@@ -21,7 +21,7 @@ import { CaseBoardComponent } from './features/investigation/case-board/case-boa
 import { CaseNotesComponent } from './features/investigation/case-notes/case-notes.component';
 import { ContradictionsListComponent } from './features/investigation/contradictions-list/contradictions-list.component';
 import { EvidenceViewerComponent } from './features/investigation/evidence-viewer/evidence-viewer.component';
-import { FlagFormComponent } from './features/investigation/flag-form/flag-form.component';
+import { InvestigationRoomDialogComponent } from './features/investigation/investigation-room-dialog/investigation-room-dialog.component';
 import { InvestigationComponent } from './features/investigation/investigation.component';
 import { StatementsPanelComponent } from './features/investigation/statements-panel/statements-panel.component';
 import { VerdictPanelComponent } from './features/investigation/verdict-panel/verdict-panel.component';
@@ -80,8 +80,8 @@ const components: Type<unknown>[] = [
   CaseNotesComponent,
   ContradictionsListComponent,
   EvidenceViewerComponent,
-  FlagFormComponent,
   InvestigationComponent,
+  InvestigationRoomDialogComponent,
   StatementsPanelComponent,
   VerdictPanelComponent,
   LandingFooterComponent,

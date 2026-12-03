@@ -1,0 +1,218 @@
+/* These base styles are the FINAL picture. The animations at the bottom only say where each part comes from. */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200; /* above the skip link (100) and the account menu */
+  display: flex;
+  overflow: hidden auto;
+  padding: 2rem 1rem;
+  background: color-mix(in srgb, var(--ink) 90%, transparent);
+}
+
+/* margin: auto centres the panel, and never cuts off the top when there is no room */
+.room {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  width: 100%;
+  max-width: 46rem;
+  margin: auto;
+  padding: 1.5rem;
+  background: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.head-main {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.credibility {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.dots {
+  display: flex;
+  gap: 0.4rem;
+}
+
+/* a lost dot is empty, not only another colour */
+.dot {
+  width: 0.7rem;
+  height: 0.7rem;
+  background: var(--brass);
+  border: 1px solid var(--brass);
+
+  &.lost {
+    background: transparent;
+    border-color: var(--paper-faint);
+  }
+}
+
+h3 {
+  margin: 0 0 0.5rem;
+}
+
+.who {
+  margin: 0.75rem 0 0.35rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--brass);
+  overflow-wrap: anywhere;
+}
+
+.statements,
+.exhibits {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.statements li + li {
+  margin-top: 0.5rem;
+}
+
+.statement {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0.8rem 1rem;
+  font: inherit;
+  font-style: italic; /* quoted words, as in the statements panel */
+  text-align: left;
+  color: var(--paper);
+  background: var(--ink-2);
+  border: 1px solid var(--line-strong);
+  border-left-width: 4px;
+  border-radius: var(--radius);
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+  }
+
+  &[aria-pressed='true'] {
+    background: var(--ink-3);
+    border-color: var(--brass);
+  }
+
+  /* room for the stamp, so it never lies on the words */
+  &.broken {
+    padding-right: 7.5rem;
+  }
+
+  &.broken .text {
+    color: var(--paper-dim);
+    text-decoration: line-through;
+    text-decoration-color: var(--stamp-text);
+  }
+}
+
+.text {
+  overflow-wrap: anywhere;
+}
+
+/* --stamp as text is allowed here only: on its own --paper fill it has about 5:1 */
+.stamp {
+  position: absolute;
+  top: 50%;
+  right: 1rem;
+  padding: 0 0.6rem;
+  font-family: var(--font-display);
+  font-style: normal;
+  font-size: 1.6rem;
+  line-height: 1.3;
+  letter-spacing: 0.12em;
+  color: var(--stamp);
+  background: var(--paper);
+  border: 3px solid var(--stamp);
+  border-radius: var(--radius);
+  transform: translateY(-50%) rotate(-9deg);
+}
+
+.exhibit {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--line);
+
+  .name {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .btn[aria-disabled='true'] {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+.code {
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--brass);
+}
+
+.foot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  min-height: 1.6rem; /* the panel does not jump when the message changes */
+}
+
+.message {
+  font-size: 0.9rem;
+  color: var(--paper-dim);
+
+  &.error {
+    color: var(--stamp-text);
+  }
+}
+
+/* Motion, only for people who did not ask for less. With reduced motion the final picture is shown at once. */
+@media (prefers-reduced-motion: no-preference) {
+  .fresh .stamp {
+    animation: slam 0.2s ease-in backwards;
+  }
+
+  .room.hit {
+    animation: shake 0.3s linear 0.2s; /* starts when the stamp lands */
+  }
+}
+
+@keyframes slam {
+  from {
+    opacity: 0;
+    transform: translateY(-50%) rotate(-15deg) scale(2.6);
+  }
+}
+
+@keyframes shake {
+  from {
+    translate: 6px 0;
+  }
+  33% {
+    translate: -5px 0;
+  }
+  66% {
+    translate: 3px 0;
+  }
+}

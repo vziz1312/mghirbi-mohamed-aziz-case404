@@ -38,7 +38,7 @@
 
   .text { flex: 1 1 24ch; }
 
-  /* The label and the buttons are not testimony: back to upright type. */
+  /* The label and the button are not testimony: back to upright type. */
   .found-tag,
   .btn { font-style: normal; }
 
@@ -58,10 +58,3 @@
 }
 
 .found-tag { color: var(--brass); }
-
-/* The flag form takes its own full-width row under the sentence, in upright type. */
-.flag-slot {
-  flex: 1 0 100%;
-  margin-top: 0.5rem;
-  font-style: normal;
-}

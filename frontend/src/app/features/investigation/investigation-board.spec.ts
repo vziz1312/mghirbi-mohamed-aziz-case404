@@ -129,13 +129,13 @@ describe('InvestigationComponent (case board)', () => {
     expect(order).toEqual(['evidence', 'board', 'notes']);
   });
 
-  it('puts a Pin button after Flag on every sentence and after Examine on every evidence row', async () => {
+  it('puts a Pin button on every sentence and after Examine on every evidence row', async () => {
     await open();
 
     expect(statementPins().length).toBe(2);
     expect(evidencePins().length).toBe(2);
-    const first = Array.from(el.querySelectorAll<HTMLButtonElement>('.statement > button')).map((b) => b.textContent?.trim().split(/\s+/)[0]);
-    expect(first.slice(0, 2)).toEqual(['Flag', '[']);   // Flag first, then the mark and "Pin"
+    // the Pin button is the only button of a sentence
+    expect(el.querySelectorAll('.statement > button').length).toBe(2);
     const entry = Array.from(el.querySelectorAll<HTMLButtonElement>('.entry-head > button'));
     expect(entry[0].textContent).toContain('Examine');
   });
