@@ -1,0 +1,142 @@
+/* These base styles are the FINAL picture. The animations at the bottom only say where each part comes from. */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;               /* above the skip link (100) and the account menu */
+  display: flex;
+  overflow: hidden auto;      /* no sideways scroll from the big stamp; a short screen can still scroll down */
+  padding: 2rem 1rem;
+  background: color-mix(in srgb, var(--ink) 90%, transparent);
+}
+
+/* margin: auto centres the column, and unlike align-items it never cuts off the top when there is no room */
+.content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+  max-width: 100%;
+  margin: auto;
+}
+
+.shake { max-width: 100%; }
+
+/* ---------- the paper card ---------- */
+.card {
+  position: relative;
+  width: 268px;
+  max-width: 100%;
+  margin-top: 14px;                 /* room for the folder tab */
+  padding: 1.25rem 1.25rem 5.5rem;  /* the bottom space is for the stamp */
+  color: var(--ink);
+  background: var(--paper);
+  border-radius: 0 var(--radius) var(--radius) var(--radius);
+  transform: rotate(-1.5deg);
+}
+
+.folder-tab {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  width: 92px;
+  height: 14px;
+  background: var(--paper);
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+
+/* text on paper uses the dark neutrals: the light ones (--paper-faint, --paper-dim) would not be readable */
+.code {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  font-variant-numeric: tabular-nums;
+  color: var(--line-strong);
+}
+
+.title { margin: 0.35rem 0 1rem; }  /* Anton in capitals comes from the global h2 rule */
+
+.rows {
+  margin: 0;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+
+  > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.35rem 0;
+    border-top: 1px solid var(--paper-dim);
+  }
+
+  > div:last-child { border-bottom: 1px solid var(--paper-dim); }
+
+  dt { color: var(--line-strong); }
+  dd { margin: 0; font-weight: 600; }
+}
+
+/* --stamp as text is allowed here only: on --paper it has about 5:1 (on --ink it would be 2.9:1) */
+.solved-stamp {
+  position: absolute;
+  right: 1rem;
+  bottom: 1.25rem;
+  padding: 0.1rem 0.6rem;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  color: var(--stamp);
+  border: 4px solid var(--stamp);
+  border-radius: var(--radius);
+  transform: rotate(-9deg);
+}
+
+/* ---------- under the card ---------- */
+.result {
+  font-variant-numeric: tabular-nums;
+  color: var(--paper-dim);
+  text-align: center;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+/*
+  Motion, only for people who did not ask for less. `backwards` keeps the starting look during the delay,
+  so a part does not show before it arrives. With reduced motion nothing here applies: the final picture is shown.
+*/
+@media (prefers-reduced-motion: no-preference) {
+  .overlay { animation: fade-in 0.3s ease-out backwards; }
+  .card { animation: drop 0.3s ease-out 0.25s backwards; }
+  .solved-stamp { animation: slam 0.18s ease-in 1s backwards; }
+  .shake { animation: shake 0.28s linear 1.08s; }   /* no `backwards`: the card stays still until the hit */
+  .result { animation: rise 0.3s ease-out 1.35s backwards; }
+  .choices { animation: rise 0.3s ease-out 1.55s backwards; }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+
+@keyframes drop {
+  from { opacity: 0; translate: 0 -28px; }
+}
+
+@keyframes slam {
+  from { opacity: 0; transform: scale(2.6) rotate(-15deg); }
+}
+
+/* side to side, a little less each time; it ends at the base position */
+@keyframes shake {
+  from { translate: 5px 0; }
+  33% { translate: -4px 0; }
+  66% { translate: 2px 0; }
+}
+
+@keyframes rise {
+  from { opacity: 0; translate: 0 8px; }
+}
