@@ -24,11 +24,14 @@ Optional: copy `.env.example` to `.env` to choose your own database password. Wi
 
 Stop with `Ctrl+C`. To also wipe the database: `docker compose down -v`.
 
+Attention : le mot de passe de la base n'est appliqué qu'à la première création du volume. Si vous le changez dans `.env` après un premier démarrage, l'API ne pourra plus se connecter : lancez alors `docker compose down -v`, puis `docker compose up --build`.
+
 ## Swagger UI
 
-![Swagger UI](docs/swagger.png)
-
-> TODO: take the screenshot at http://localhost:5000/swagger and save it as `docs/swagger.png`.
+![Swagger UI : authentification et affaires](docs/ai/swagger-1.png)
+![Swagger UI : suspects et preuves](docs/ai/swagger-2.png)
+![Swagger UI : indices et solution](docs/ai/swagger-3.png)
+![Swagger UI : contradictions et profil](docs/ai/swagger-4.png)
 
 ## Stack
 
