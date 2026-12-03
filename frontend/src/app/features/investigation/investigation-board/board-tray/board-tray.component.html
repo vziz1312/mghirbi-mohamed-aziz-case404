@@ -1,7 +1,15 @@
 <p class="hint muted">Drag onto the board.</p>
+<p id="board-tray-help" class="visually-hidden">Press Enter to put it on the board.</p>
 
 <h3 class="label">Paper</h3>
-<button type="button" class="item paper" data-tray="note" (pointerdown)="grabNote($event)">
+<button
+  type="button"
+  class="item paper"
+  data-tray="note"
+  aria-describedby="board-tray-help"
+  (pointerdown)="grabNote($event)"
+  (keydown.enter)="placeNote($event)"
+>
   Blank note
 </button>
 
@@ -17,7 +25,9 @@
           class="item"
           [attr.data-tray]="'suspect:' + s.id"
           [attr.aria-disabled]="isUsed('suspect', s.id)"
+          aria-describedby="board-tray-help"
           (pointerdown)="grabCase('suspect', s.id, s.name, $event)"
+          (keydown.enter)="placeCase('suspect', s.id, $event)"
         >
           <span class="name">{{ s.name }}</span>
           @if (isUsed('suspect', s.id)) {
@@ -41,7 +51,9 @@
           class="item"
           [attr.data-tray]="'evidence:' + e.id"
           [attr.aria-disabled]="isUsed('evidence', e.id)"
+          aria-describedby="board-tray-help"
           (pointerdown)="grabCase('evidence', e.id, e.code, $event)"
+          (keydown.enter)="placeCase('evidence', e.id, $event)"
         >
           <span class="code">{{ e.code }}</span>
           <span class="name">{{ e.name }}</span>

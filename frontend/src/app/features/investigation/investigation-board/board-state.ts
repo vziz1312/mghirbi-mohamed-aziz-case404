@@ -257,6 +257,68 @@ export function trail(
   });
 }
 
+// ---------- Places on the board ----------
+
+/** The middle of a card: where its strings are tied. */
+export function centre(card: BoardCard): Position {
+  const size = CARD_SIZES[card.kind];
+  return { x: card.x + size.width / 2, y: card.y + size.height / 2 };
+}
+
+/** The card under a point of the board, or null. Later cards are drawn on top, so they win. */
+export function cardAt(board: BoardState, x: number, y: number): BoardCard | null {
+  const holds = (card: BoardCard) => {
+    const size = CARD_SIZES[card.kind];
+    return x >= card.x && x <= card.x + size.width && y >= card.y && y <= card.y + size.height;
+  };
+  return [...board.cards].reverse().find(holds) ?? null;
+}
+
+/**
+ * A place for a card put on the board with the keyboard: a cascade, each place a bit lower and
+ * further right than the one before, and a new cascade after 14. A place is taken when a card
+ * already sits (almost) exactly there. There are 112 places for at most 60 cards, and one card can
+ * take only one of them, so a free one is always found.
+ */
+export function freeSpot(board: BoardState): Position {
+  for (let cascade = 0; cascade < 8; cascade++) {
+    for (let step = 0; step < 14; step++) {
+      const x = 24 + cascade * 48 + step * 32;
+      const y = 24 + step * 32;
+      if (!board.cards.some((c) => Math.abs(c.x - x) < 16 && Math.abs(c.y - y) < 16)) {
+        return { x, y };
+      }
+    }
+  }
+  return { x: 24, y: 24 };
+}
+
+/** A string ready to be drawn: its two ends in board pixels. */
+export interface DrawnString {
+  id: string;
+  kind: StringKind;
+  label: string;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
+
+/** The strings that can be drawn: a string with an end that is not on the board is left out. */
+export function drawnStrings(cards: BoardCard[], strings: BoardString[]): DrawnString[] {
+  return strings.flatMap((s) => {
+    const from = cards.find((card) => card.key === s.from);
+    const to = cards.find((card) => card.key === s.to);
+    if (!from || !to) {
+      return [];
+    }
+    const a = centre(from);
+    const b = centre(to);
+    const id = stringId(s.from, s.to);
+    return [{ id, kind: s.kind, label: s.label, x1: a.x, y1: a.y, x2: b.x, y2: b.y }];
+  });
+}
+
 // ---------- Reading a saved board ----------
 
 function isRecord(value: unknown): value is Record<string, unknown> {

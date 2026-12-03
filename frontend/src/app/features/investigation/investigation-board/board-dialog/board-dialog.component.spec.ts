@@ -1,7 +1,20 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Type } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Evidence } from '../../../../core/models/evidence.model';
 import { Suspect } from '../../../../core/models/suspect.model';
-import { BOARD_WIDTH, BoardState, CARD_SIZES, add, emptyBoard } from '../board-state';
+import { BoardStringsComponent } from '../board-strings/board-strings.component';
+import {
+  BOARD_WIDTH,
+  BoardState,
+  CARD_SIZES,
+  MAX_LABEL_LENGTH,
+  add,
+  connect,
+  emptyBoard,
+  stringId,
+} from '../board-state';
 import { InvestigationBoardDialogComponent } from './board-dialog.component';
 
 // Every field the board must NOT show holds the word SECRET.
@@ -365,6 +378,462 @@ describe('InvestigationBoardDialogComponent', () => {
       pointer(find('.surface'), 'pointerdown', 800, 500);
 
       expect(removeButton()).toBeNull();
+    });
+  });
+
+  // ----- strings, trail, keyboard -----
+
+  const FELIX = 'suspect:3';
+  const E07 = 'evidence:7';
+  const ID = stringId(FELIX, E07);
+
+  // on the board: Felix 100..260 x 100..180, E07 400..560 x 300..396, a note at 600, 100
+  const felix = add(emptyBoard(), { kind: 'suspect', refId: 3 }, 100, 100);
+  const withExhibit = add(felix, { kind: 'evidence', refId: 7 }, 400, 300);
+  const threeCards = add(withExhibit, { kind: 'note' }, 600, 100);
+  const tied = connect(threeCards, FELIX, E07);
+
+  const tag = () => find(`[data-string-id="${ID}"]`) as HTMLButtonElement;
+  const hit = () => find(`[data-hit="${ID}"]`);
+  const editor = () => find('app-board-string-editor');
+  const labelField = () => find('app-board-string-editor input') as HTMLInputElement;
+  const kindButton = (kind: string) => find(`[data-kind="${kind}"]`) as HTMLButtonElement;
+  const sentences = () =>
+    Array.from(el().querySelectorAll('app-board-trail li'), (li) => li.textContent?.trim());
+  const handle = (key: string) => card(key).querySelector('.handle') as HTMLElement;
+
+  function click(element: Element) {
+    element.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    fixture.detectChanges();
+  }
+
+  function type(field: HTMLInputElement | HTMLTextAreaElement, value: string) {
+    field.value = value;
+    field.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+  }
+
+  /** The surface starts at (200, 100) of the window: board (x, y) is window (x + 200, y + 100). */
+  const dragString = (from: string, boardX: number, boardY: number) =>
+    drag(handle(from), 460, 240, boardX + 200, boardY + 100);
+
+  /** For the keys that move the focus once the new board has been drawn. */
+  async function key(target: HTMLElement, name: string) {
+    press(target, name);
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
+  /** The compiled CSS of a component: jsdom does not apply styles, so the rules are read. */
+  const cssOf = (component: Type<unknown>) =>
+    (component as unknown as { ɵcmp: { styles: string[] } }).ɵcmp.styles.join('');
+
+  describe('tying a string by dragging', () => {
+    it('ties a "question" from the handle of one card to another, and opens its editor', () => {
+      show(threeCards);
+
+      dragString(FELIX, 480, 340);
+
+      expect(board().strings).toEqual([{ from: FELIX, to: E07, kind: 'question', label: '' }]);
+      expect(tag().textContent).toContain('Question');
+      expect(editor()).not.toBeNull();
+    });
+
+    it('does not move the card it is dragged from', () => {
+      show(threeCards);
+
+      dragString(FELIX, 480, 340);
+
+      expect(board().cards).toEqual(threeCards.cards);
+    });
+
+    it('shows a line under the pointer while dragging', () => {
+      show(threeCards);
+
+      pointer(handle(FELIX), 'pointerdown', 460, 240);
+      pointer(document, 'pointermove', 500, 300);
+
+      const line = find('.draft');
+      expect([line.getAttribute('x2'), line.getAttribute('y2')]).toEqual(['300', '200']);
+    });
+
+    it.each([
+      ['the bare board', 300, 500],
+      ['outside the board', -150, 200],
+      ['the card it started from', 150, 130],
+    ])('ties nothing when released on %s', (_, x, y) => {
+      show(threeCards);
+
+      dragString(FELIX, x, y);
+
+      expect(changes).toEqual([]);
+      expect(el().querySelector('[data-string-id]')).toBeNull();
+    });
+
+    it('keeps one string per pair: dragging again opens the one that is there', () => {
+      show(tied);
+
+      dragString(FELIX, 480, 340);
+
+      expect(changes).toEqual([]);
+      expect(editor()).not.toBeNull();
+    });
+  });
+
+  describe('editing a string', () => {
+    it('is selected by a click on its wide invisible line, or on its tag', () => {
+      show(tied);
+      expect(editor()).toBeNull();
+
+      click(hit());
+      expect(editor()).not.toBeNull();
+      expect(tag().getAttribute('aria-pressed')).toBe('true');
+
+      pointer(find('.surface'), 'pointerdown', 800, 600);
+      expect(editor()).toBeNull();
+      click(tag());
+      expect(editor()).not.toBeNull();
+    });
+
+    it('takes the focus into the editor, so the keyboard can use it', async () => {
+      show(tied);
+
+      click(tag()); // Enter on a button is a click
+      await fixture.whenStable();
+
+      expect(document.activeElement).toBe(kindButton('question'));
+    });
+
+    it('shows the three kinds, a label limited in length, and Delete', () => {
+      show(tied);
+      click(hit());
+
+      const buttons = Array.from(editor().querySelectorAll('button'), (b) => b.textContent?.trim());
+      expect(buttons).toEqual(['Conflict', 'Supports', 'Question', 'Delete']);
+      expect(labelField().getAttribute('maxlength')).toBe(String(MAX_LABEL_LENGTH));
+      expect(kindButton('question').getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('changes the kind and the label, and the trail follows', () => {
+      show(tied);
+      click(hit());
+
+      click(kindButton('conflict'));
+      type(labelField(), 'at 23:10');
+
+      expect(board().strings[0]).toMatchObject({ kind: 'conflict', label: 'at 23:10' });
+      expect(sentences()).toEqual(['Felix – conflict – E07 (at 23:10)']);
+      expect(tag().getAttribute('aria-label')).toContain('Felix – conflict – E07');
+    });
+
+    it('Delete removes the string and keeps the cards', () => {
+      show(tied);
+      click(hit());
+
+      click(find('app-board-string-editor .delete'));
+
+      expect(board().strings).toEqual([]);
+      expect(board().cards.length).toBe(3);
+      expect(editor()).toBeNull();
+      expect(document.activeElement).toBe(find('.surface'));
+    });
+
+    it('the lines move with a card being dragged', () => {
+      show(tied);
+
+      pointer(card(FELIX), 'pointerdown', 310, 210);
+      pointer(document, 'pointermove', 330, 230);
+
+      expect(hit().getAttribute('x1')).toBe(String(120 + CARD_SIZES.suspect.width / 2));
+    });
+
+    it('removing a card removes its strings from the board and the trail', () => {
+      show(tied);
+
+      press(card(FELIX), 'Delete');
+
+      expect(el().querySelector('[data-hit]')).toBeNull();
+      expect(sentences()).toEqual([]);
+    });
+  });
+
+  describe('the string layer', () => {
+    it('draws no string to a card that is not on the board', () => {
+      show({ ...tied, cards: [tied.cards[0]] });
+
+      expect(el().querySelectorAll('line, [data-string-id]').length).toBe(0);
+      expect(sentences()).toEqual([]);
+    });
+
+    it('lies under the cards', () => {
+      show(tied);
+
+      const position = find('app-board-strings').compareDocumentPosition(card(FELIX));
+
+      expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('lets the pointer through everywhere but on the wide lines and the tags', () => {
+      const css = cssOf(BoardStringsComponent);
+
+      expect(css).toMatch(/\.layer[^{]*\{[^}]*pointer-events:\s*none/);
+      expect(css).toMatch(/\.hit[^{]*\{[^}]*stroke-width:\s*24[^}]*pointer-events:\s*stroke/);
+      // nothing else changes it: the tags are ordinary buttons
+      expect(css.match(/pointer-events/g)?.length).toBe(2);
+    });
+  });
+
+  describe('my trail and "Clear board"', () => {
+    const clear = () => find('app-board-trail .clear') as HTMLButtonElement;
+
+    it('reads each string as a sentence, and nothing else', () => {
+      show(connect(tied, 'note:1', FELIX));
+
+      expect(sentences()).toEqual(['Felix – question – E07', 'Blank note – question – Felix']);
+    });
+
+    it('asks before clearing; "Keep" changes nothing', async () => {
+      show(tied);
+
+      click(clear());
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(find('app-board-trail .keep'));
+      click(find('app-board-trail .keep'));
+
+      expect(changes).toEqual([]);
+      expect(clear()).not.toBeNull();
+    });
+
+    it('clears every card and string once confirmed', () => {
+      show(tied);
+
+      click(clear());
+      click(find('app-board-trail .confirm'));
+
+      expect(board()).toEqual(emptyBoard());
+      expect(clear().disabled).toBe(true);
+    });
+
+    it('Escape on the question answers "Keep" and leaves the board open', () => {
+      show(tied);
+      click(clear());
+
+      press(find('app-board-trail .keep'), 'Escape');
+
+      expect(clear()).not.toBeNull();
+      expect(closed).toBe(0);
+    });
+  });
+
+  describe('keyboard', () => {
+    it.each(['suspect:3', 'evidence:7', 'note'])(
+      'Enter on the tray entry %s places the card and focuses it',
+      async (entry) => {
+        show();
+
+        await key(tray(entry), 'Enter');
+
+        const placed = board().cards[0];
+        expect(placed).toMatchObject({ x: 24, y: 24 });
+        expect(document.activeElement).toBe(card(placed.key));
+      },
+    );
+
+    it('cascades the cards placed one after the other', async () => {
+      show();
+
+      await key(tray('note'), 'Enter');
+      await key(tray('note'), 'Enter');
+
+      expect(board().cards.map((c) => [c.x, c.y])).toEqual([
+        [24, 24],
+        [56, 56],
+      ]);
+    });
+
+    it('Enter does nothing on an entry that is already on the board', async () => {
+      show(threeCards);
+
+      await key(tray('suspect:3'), 'Enter');
+
+      expect(changes).toEqual([]);
+    });
+
+    it('arrow keys move the card', () => {
+      show(threeCards);
+
+      press(card(FELIX), 'ArrowRight');
+      press(card(FELIX), 'ArrowDown');
+      press(card(FELIX), 'ArrowLeft');
+      press(card(FELIX), 'ArrowUp');
+      press(card(FELIX), 'ArrowUp');
+
+      expect(board().cards[0]).toMatchObject({ x: 100, y: 90 });
+    });
+
+    it('arrows, C and Enter only type inside the text field of a note', () => {
+      show(threeCards);
+
+      for (const name of ['ArrowLeft', 'c', 'Enter']) {
+        press(textarea(), name);
+      }
+
+      expect(changes).toEqual([]);
+      expect(card('note:1').classList).not.toContain('linking');
+    });
+
+    it('C, then Enter on another card, ties a string and focuses its kind', async () => {
+      show(threeCards);
+
+      press(card(FELIX), 'c');
+      expect(card(FELIX).classList).toContain('linking');
+      expect(find('[role="status"]').textContent).toContain('String started');
+      await key(card(E07), 'Enter');
+
+      expect(board().strings).toEqual([{ from: FELIX, to: E07, kind: 'question', label: '' }]);
+      expect(card(FELIX).classList).not.toContain('linking');
+      expect(document.activeElement).toBe(kindButton('question'));
+    });
+
+    it('Enter on the starting card keeps waiting for another card', () => {
+      show(threeCards);
+
+      press(card(FELIX), 'c');
+      press(card(FELIX), 'Enter');
+
+      expect(changes).toEqual([]);
+      expect(card(FELIX).classList).toContain('linking');
+    });
+
+    it('Escape cancels a string being tied without closing', () => {
+      show(threeCards);
+      press(card(FELIX), 'c');
+
+      press(card(E07), 'Escape');
+      press(card(E07), 'Enter');
+
+      expect(changes).toEqual([]);
+      expect(closed).toBe(0);
+    });
+
+    it('a first Escape in a note goes back to its card without closing', () => {
+      show(threeCards);
+      textarea().focus();
+      fixture.detectChanges();
+
+      press(textarea(), 'Escape');
+
+      expect(closed).toBe(0);
+      expect(document.activeElement).toBe(card('note:1'));
+    });
+
+    it('an Escape outside a text field closes the board', () => {
+      show(threeCards);
+      textarea().focus();
+      press(textarea(), 'Escape');
+
+      press(document.activeElement!, 'Escape');
+
+      expect(closed).toBe(1);
+    });
+
+    it('Escape in the label field closes the editor, not the board', () => {
+      show(tied);
+      click(tag());
+      labelField().focus();
+
+      press(labelField(), 'Escape');
+
+      expect(editor()).toBeNull();
+      expect(closed).toBe(0);
+      expect(document.activeElement).toBe(tag());
+
+      press(tag(), 'Escape');
+      expect(closed).toBe(1);
+    });
+  });
+
+  describe('small screen', () => {
+    let change: (event: { matches: boolean }) => void;
+
+    function screen(matches: boolean) {
+      vi.stubGlobal('matchMedia', () => ({
+        matches,
+        addEventListener: (_: string, listener: typeof change) => (change = listener),
+        removeEventListener: () => undefined,
+      }));
+    }
+
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('shows a message instead of the board, and can still be closed', () => {
+      screen(true);
+      // show() places the board for jsdom, and there is none here: only the component is built
+      closed = 0;
+      fixture = TestBed.createComponent(InvestigationBoardDialogComponent);
+      fixture.componentRef.setInput('caseCode', '001');
+      fixture.componentRef.setInput('caseTitle', 'The Last Photograph');
+      fixture.componentRef.setInput('suspects', suspects);
+      fixture.componentRef.setInput('evidence', evidence);
+      fixture.componentRef.setInput('board', tied);
+      fixture.componentInstance.closed.subscribe(() => closed++);
+      fixture.detectChanges();
+
+      expect(el().textContent).toContain('Use a larger screen');
+      expect(el().querySelector('.surface, app-board-tray, app-board-trail')).toBeNull();
+      click(find('.close'));
+      expect(closed).toBe(1);
+    });
+
+    it('follows the window when it is resized', () => {
+      screen(false);
+      show(tied);
+      expect(find('.surface')).not.toBeNull();
+
+      change({ matches: true });
+      fixture.detectChanges();
+
+      expect(find('.surface')).toBeNull();
+    });
+  });
+
+  describe('no network', () => {
+    it('sends nothing during a whole session', async () => {
+      TestBed.configureTestingModule({
+        providers: [provideHttpClient(), provideHttpClientTesting()],
+      });
+      const http = TestBed.inject(HttpTestingController);
+      const fetchSpy = vi.spyOn(globalThis, 'fetch');
+      const open = vi.spyOn(XMLHttpRequest.prototype, 'open');
+      const send = vi.spyOn(XMLHttpRequest.prototype, 'send');
+
+      show();
+      drag(tray('suspect:3'), 20, 200, 300, 200); // drag and drop from the tray
+      await key(tray('evidence:7'), 'Enter'); // placing with the keyboard
+      drag(tray('note'), 20, 100, 800, 500);
+      type(textarea(), 'Was Felix there?');
+      press(card(FELIX), 'ArrowRight');
+      drag(card(FELIX), 300, 200, 340, 240);
+      press(card(FELIX), 'c');
+      await key(card(E07), 'Enter');
+      click(kindButton('conflict'));
+      type(labelField(), 'the log');
+      click(find('app-board-string-editor .delete'));
+      press(card('note:1'), 'c');
+      await key(card(FELIX), 'Enter');
+      press(card(FELIX), 'Delete');
+      click(find('app-board-trail .clear'));
+      click(find('app-board-trail .confirm'));
+      click(find('.close'));
+
+      expect(changes.length).toBeGreaterThan(10); // the session really did things
+      expect(board()).toEqual(emptyBoard());
+      expect(closed).toBe(1);
+      http.expectNone(() => true);
+      http.verify();
+      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(open).not.toHaveBeenCalled();
+      expect(send).not.toHaveBeenCalled();
     });
   });
 });

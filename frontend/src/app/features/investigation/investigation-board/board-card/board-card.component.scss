@@ -102,3 +102,31 @@
   border-radius: 50%;
   cursor: pointer;
 }
+
+:host(.linking) {
+  outline: 2px dashed var(--brass);
+  outline-offset: 4px;
+}
+
+/* the dot is small, the area a finger can hit is larger */
+.handle {
+  position: absolute;
+  top: 50%;
+  right: -0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  transform: translateY(-50%);
+  cursor: crosshair;
+
+  &::before {
+    content: '';
+    width: 0.7rem;
+    height: 0.7rem;
+    background: var(--stamp);
+    border: 1px solid var(--paper);
+    border-radius: 50%;
+  }
+}

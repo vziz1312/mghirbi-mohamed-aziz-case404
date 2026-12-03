@@ -1,0 +1,93 @@
+/* no box of its own: the lines and tags are placed on the board itself */
+:host {
+  display: contents;
+}
+
+/* the layer is as large as the board, so it must let every pointer through */
+.layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+/* the three kinds differ by their dashes too, not by colour alone */
+.string {
+  stroke: var(--paper-dim);
+  stroke-width: 2.5;
+  stroke-dasharray: 3 6;
+  stroke-linecap: round;
+
+  &.kind-conflict {
+    stroke: var(--stamp);
+    stroke-dasharray: none;
+  }
+
+  &.kind-supports {
+    stroke: var(--moss);
+    stroke-dasharray: 12 6;
+  }
+
+  &.selected {
+    stroke-width: 4.5;
+  }
+}
+
+/* invisible and wide: a finger can hit a thin string */
+.hit {
+  stroke: transparent;
+  stroke-width: 24;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+.draft {
+  stroke: var(--brass);
+  stroke-width: 2.5;
+  stroke-dasharray: 6 6;
+}
+
+.tag {
+  position: absolute;
+  display: flex;
+  gap: 0.35rem;
+  max-width: 14rem;
+  padding: 0.1rem 0.5rem;
+  font: inherit;
+  font-size: 0.68rem;
+  white-space: nowrap;
+  color: var(--paper);
+  background: var(--ink-3);
+  border: 1px solid var(--paper-dim);
+  border-radius: var(--radius);
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+
+  &.kind-conflict {
+    border-color: var(--stamp);
+  }
+
+  &.kind-supports {
+    border-color: var(--moss);
+  }
+
+  &[aria-pressed='true'] {
+    border-color: var(--brass);
+  }
+
+  /* a tag hidden under a card comes forward when the keyboard reaches it */
+  &:focus-visible {
+    z-index: 2;
+  }
+}
+
+.kind {
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.words {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

@@ -9,10 +9,14 @@ import {
   MAX_NOTE_LENGTH,
   MAX_STRINGS,
   add,
+  cardAt,
+  centre,
   clamp,
   connect,
   disconnect,
+  drawnStrings,
   emptyBoard,
+  freeSpot,
   move,
   parse,
   remove,
@@ -262,6 +266,53 @@ describe('board state', () => {
 
     it('is empty without strings', () => {
       expect(trail(twoCards(), suspects, evidence)).toEqual([]);
+    });
+  });
+
+  describe('places on the board', () => {
+    it('centre is the middle of a card', () => {
+      expect(centre(twoCards().cards[0])).toEqual({
+        x: 10 + CARD_SIZES.suspect.width / 2,
+        y: 20 + CARD_SIZES.suspect.height / 2,
+      });
+    });
+
+    it('cardAt finds the card under a point, the one on top when two overlap', () => {
+      const board = add(twoCards(), { kind: 'note' }, 20, 30);
+
+      expect(cardAt(board, 25, 35)?.key).toBe('note:1');
+      expect(cardAt(board, 12, 22)?.key).toBe(FELIX);
+      expect(cardAt(board, 900, 600)).toBeNull();
+    });
+
+    it('freeSpot never gives two cards the same place', () => {
+      let board = emptyBoard();
+      for (let i = 0; i < MAX_CARDS; i++) {
+        const spot = freeSpot(board);
+        board = add(board, { kind: 'note' }, spot.x, spot.y);
+      }
+
+      expect(board.cards.length).toBe(MAX_CARDS);
+      expect(new Set(board.cards.map((c) => `${c.x},${c.y}`)).size).toBe(MAX_CARDS);
+    });
+
+    it('freeSpot cascades, and uses a place again once it is free', () => {
+      const first = add(emptyBoard(), { kind: 'note' }, 24, 24);
+
+      expect(freeSpot(first)).toEqual({ x: 56, y: 56 });
+      expect(freeSpot(remove(first, 'note:1'))).toEqual({ x: 24, y: 24 });
+    });
+
+    it('drawnStrings goes from centre to centre', () => {
+      expect(drawnStrings(connected().cards, connected().strings)).toEqual([
+        { id: ID, kind: 'question', label: '', x1: 90, y1: 60, x2: 380, y2: 248 },
+      ]);
+    });
+
+    it('drawnStrings leaves out a string whose card is not on the board', () => {
+      const [felix] = connected().cards;
+
+      expect(drawnStrings([felix], connected().strings)).toEqual([]);
     });
   });
 

@@ -1,0 +1,24 @@
+<div class="kinds">
+  @for (k of kinds; track k) {
+    <button
+      type="button"
+      class="btn small"
+      [attr.data-kind]="k"
+      [attr.aria-pressed]="kind() === k"
+      (click)="kindChanged.emit(k)"
+    >
+      {{ k | titlecase }}
+    </button>
+  }
+</div>
+
+<input
+  type="text"
+  aria-label="Label of the string"
+  placeholder="Short label"
+  [attr.maxlength]="maxLength"
+  [value]="label()"
+  (input)="onInput($event)"
+/>
+
+<button type="button" class="btn small danger delete" (click)="deleted.emit()">Delete</button>

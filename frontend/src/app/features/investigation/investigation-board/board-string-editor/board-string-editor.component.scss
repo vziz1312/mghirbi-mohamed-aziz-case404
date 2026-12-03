@@ -1,0 +1,27 @@
+:host {
+  position: absolute;
+  z-index: 3; /* above the cards */
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.6rem;
+  background: var(--ink);
+  border: 1px solid var(--brass);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--ink) 70%, transparent);
+}
+
+.kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+input {
+  height: 2.25rem;
+  font-size: 0.85rem;
+}
+
+.delete {
+  align-self: flex-start;
+}

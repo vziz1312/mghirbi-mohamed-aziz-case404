@@ -38,7 +38,7 @@
 .body {
   display: grid;
   flex: 1;
-  grid-template-columns: 13rem minmax(0, 1fr);
+  grid-template-columns: 12rem minmax(0, 1fr) 14rem;
   grid-template-rows: minmax(0, 1fr);
   gap: 1rem;
   min-height: 0;
