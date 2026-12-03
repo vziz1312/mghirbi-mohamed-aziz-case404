@@ -10,6 +10,9 @@ import { ContradictionEditorComponent } from './features/cases/contradiction-edi
 import { ProgressPanelComponent } from './features/cases/progress-panel/progress-panel.component';
 import { SolutionEditorComponent } from './features/cases/solution-editor/solution-editor.component';
 import { DashboardComponent } from './features/dashboard/dashboard.component';
+import { DashboardHeroComponent } from './features/dashboard/dashboard-hero/dashboard-hero.component';
+import { DashboardStatsComponent } from './features/dashboard/dashboard-stats/dashboard-stats.component';
+import { UnsolvedCasesComponent } from './features/dashboard/unsolved-cases/unsolved-cases.component';
 import { EvidenceFormComponent } from './features/evidence/evidence-form/evidence-form.component';
 import { AccusationFormComponent } from './features/investigation/accusation-form/accusation-form.component';
 import { BoardNoteComponent } from './features/investigation/board-note/board-note.component';
@@ -66,6 +69,9 @@ const components: Type<unknown>[] = [
   ProgressPanelComponent,
   SolutionEditorComponent,
   DashboardComponent,
+  DashboardHeroComponent,
+  DashboardStatsComponent,
+  UnsolvedCasesComponent,
   EvidenceFormComponent,
   AccusationFormComponent,
   BoardNoteComponent,

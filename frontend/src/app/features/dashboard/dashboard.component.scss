@@ -1,41 +1,56 @@
+:host {
+  display: block;
+}
+
+/* A card of the desk. min-width: 0 lets wide content (the heatmap) scroll inside it, not widen the page. */
+.panel {
+  min-width: 0;
+  margin-top: 20px;
+  padding: 28px 30px;
+  background: var(--ink-2);
+  border: 1px solid var(--line);
+
+  h2 {
+    margin-bottom: 0.75rem;
+  }
+}
+
+.activity {
+  margin-top: 36px;
+}
+
+/* minmax(0, 1fr): a column may be narrower than its content, so nothing pushes the page sideways. */
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: 20px;
+}
+
+@media (min-width: 900px) {
+  .columns.two {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .panel {
+    padding: 20px 16px;
+  }
+}
+
 .load-error {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 1rem;
 
-  .notice { margin: 0; flex: 1 1 20rem; }
-}
-
-.figures {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-  margin: 0;
-
-  > div {
-    padding: 0.25rem 1.5rem 0.5rem 1rem;
-    border-left: 1px solid var(--line-strong);
-  }
-
-  dt { margin-bottom: 0.4rem; }
-
-  dd {
+  .notice {
+    flex: 1 1 14rem;
+    min-width: 0;
     margin: 0;
-    font-size: 3.2rem;
-    font-weight: 400;
-    line-height: 1;
-    font-variant-numeric: lining-nums;
   }
 }
 
-.ref { color: var(--paper-dim); font-size: 0.85rem; white-space: nowrap; }
-
-.title {
-  display: block;
-  font-size: 1.1rem;
-  overflow-wrap: anywhere;   /* a case title is typed by a user: a very long word must not widen the table */
-  text-decoration: none;
-  &:hover { text-decoration: underline; text-decoration-color: var(--brass); }
+.sign-in .btn {
+  margin-top: 1rem;
 }
-
-.sub { display: block; font-size: 0.85rem; color: var(--paper-faint); }

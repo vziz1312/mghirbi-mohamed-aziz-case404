@@ -259,7 +259,7 @@ La page d'ouverture de l'application, fidèle à la maquette `docs/design/landin
 
 | Principle | Where |
 |---|---|
-| Reusable components, `@Input` / `@Output` | `shared/components`: status badge, confirm-delete button, form field. `features/investigation`: statements panel, evidence viewer, case notes, accusation form, verdict panel, `case-solved-overlay` (the "case solved" dialog, `input()` caseCode, caseTitle, suspectCount, evidenceCount, attemptsUsed, maxAttempts, `output()` closed). `layout/account-menu`: the header avatar menu (`input()` username, displayName, avatar, `output()` loggedOut). `shared/components`: avatar (glyph or initial) and avatar picker (`input()` selected, `output()` selectedChange). `features/cases`: `catalog-filters` (the filter chips, `input()` active, showSolved, `output()` chosen) and `case-card` (one case of the catalog, `input()` caseFile, status), `playable-checklist` (what a case still needs to be playable, `input()` suspectCount, evidenceCount, solutionSaved, playable) |
+| Reusable components, `@Input` / `@Output` | `shared/components`: status badge, confirm-delete button, form field. `features/investigation`: statements panel, evidence viewer, case notes, accusation form, verdict panel, `case-solved-overlay` (the "case solved" dialog, `input()` caseCode, caseTitle, suspectCount, evidenceCount, attemptsUsed, maxAttempts, `output()` closed). `layout/account-menu`: the header avatar menu (`input()` username, displayName, avatar, `output()` loggedOut). `shared/components`: avatar (glyph or initial) and avatar picker (`input()` selected, `output()` selectedChange). `features/cases`: `catalog-filters` (the filter chips, `input()` active, showSolved, `output()` chosen) and `case-card` (one case of the catalog, `input()` caseFile, status), `playable-checklist` (what a case still needs to be playable, `input()` suspectCount, evidenceCount, solutionSaved, playable). `features/dashboard`: `dashboard-hero` (`input()` weekday, signedIn, returning), `dashboard-stats` (`input()` stats) and `unsolved-cases` (`input()` cases, signedIn, anyOpen); the dashboard also reuses the profile's heatmap, solved list and created list |
 | Control flow `@if` / `@for` | all page templates |
 | Custom pipes | `caseRef` (001 → CASE/001), `statusLabel` |
 | Services and dependency injection | `core/services` |
@@ -270,6 +270,8 @@ La page d'ouverture de l'application, fidèle à la maquette `docs/design/landin
 | State with services and Signals | `CaseService` (signals + `computed` for dashboard figures), `AuthService` (token, user, `isLoggedIn`; `updateProfile` refreshes the user signal so the header changes at once, and ignores a late answer after a logout), the investigation page (`LoadState` signals + `computed` `mode`) |
 | Private case board | `BoardService` (signals, saved in `localStorage` per user and case, version 2 with migration from version 1), `features/investigation/case-board` (Board / List toggle), `board-surface` and `board-note` (draggable notes, red strings, keyboard route; `input()` / `output()`, signals, `computed`, `viewChild`), pure helpers `core/utils/board-*.ts` (positions, string geometry) |
 | Unit tests | `*.spec.ts` (services, components, pipes, validators, interceptor, guard) |
+
+**Tableau de bord (`/dashboard`).** Connecté : chiffres personnels, activité, cases non résolues, dernières résolutions et cases écrites ; déconnecté : chiffres de l'archive, cases à essayer et lien de connexion.
 
 ## Development without Docker
 

@@ -1,0 +1,28 @@
+<h2>{{ signedIn() ? 'Not solved yet' : 'Cases to try' }}</h2>
+
+@if (cases().length === 0) {
+  <p class="muted">
+    {{ anyOpen() ? 'You have solved every case you can play.' : 'No playable case to try yet.' }}
+  </p>
+} @else {
+  <ul class="rows">
+    @for (c of cases(); track c.id) {
+      <li class="row">
+        <div class="main">
+          <p class="ref mono">{{ c.code | caseRef }}</p>
+          <a class="name user-title" [routerLink]="['/cases', c.id]">{{ c.title }}</a>
+          <p class="meta">{{ c.suspectCount }} suspects · {{ c.evidenceCount }} evidence</p>
+        </div>
+        <app-difficulty-tag [difficulty]="c.difficulty" [toned]="true" />
+        <a
+          class="play label"
+          [routerLink]="['/cases', c.id, 'investigate']"
+          [attr.aria-label]="'Play ' + c.title"
+          >Play →</a
+        >
+      </li>
+    }
+  </ul>
+}
+
+<a class="all label" routerLink="/cases">All cases →</a>
