@@ -1,0 +1,38 @@
+<div class="overlay" role="dialog" aria-modal="true" aria-label="Case solved">
+  <p class="visually-hidden" role="status" aria-live="polite">{{ announcement() }}</p>
+
+  <div class="content">
+    <!-- the wrapper shakes, the card drops and is tilted: two elements, so the two movements do not fight -->
+    <div class="shake">
+      <div class="card">
+        <span class="folder-tab" aria-hidden="true"></span>
+        <p class="code">{{ caseCode() | caseRef }}</p>
+        <h2 class="title user-title">{{ caseTitle() }}</h2>
+        <dl class="rows">
+          <div>
+            <dt>Suspects</dt>
+            <dd>{{ suspectCount() }}</dd>
+          </div>
+          <div>
+            <dt>Evidence</dt>
+            <dd>{{ evidenceCount() }}</dd>
+          </div>
+          <div>
+            <dt>Accusation</dt>
+            <dd>Correct</dd>
+          </div>
+        </dl>
+        <!-- decoration only: the dialog is already named "Case solved" -->
+        <span class="solved-stamp" aria-hidden="true">SOLVED</span>
+      </div>
+    </div>
+
+    <p class="result">Solved in {{ attemptsUsed() }} of {{ maxAttempts() }} attempts</p>
+
+    <!-- under the card, on the dark backdrop: a paper button and a brass outline would not show on paper -->
+    <div class="choices">
+      <a #first class="btn primary" routerLink="/cases">Back to cases</a>
+      <button #last type="button" class="btn" (click)="closed.emit()">Review the case</button>
+    </div>
+  </div>
+</div>
