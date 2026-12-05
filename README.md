@@ -1,137 +1,139 @@
 # CASE/404
 
-A case-file manager for detectives, with a noir interface. You open cases, log suspects and evidence, and keep the whole investigation in one place.
+Plateforme de dossiers d'enquête à l'ambiance film noir. Chaque utilisateur peut **créer une affaire** (suspects, indices, déclarations, solution) et **résoudre** celles des autres : lire les déclarations, étudier les preuves, repérer les contradictions, puis accuser un suspect.
 
-Built for the Angular Development module: Angular frontend, Spring Boot REST API documented with Swagger UI, PostgreSQL database, everything started with Docker.
+Projet individuel du module Développement Angular : frontend Angular, API REST Spring Boot documentée avec Swagger UI, base PostgreSQL, le tout lancé avec Docker.
 
-## Run it
+## Lancer le projet
 
-**Prerequisite:** Docker with Docker Compose.
+**Prérequis :** Docker avec Docker Compose (Docker Desktop doit être ouvert).
 
 ```bash
 docker compose up --build
 ```
 
-| What | URL |
+| Quoi | URL |
 |---|---|
 | Application | http://localhost:4200 |
 | API | http://localhost:5000/api/cases |
 | Swagger UI | http://localhost:5000/swagger |
 
-The first start builds three images and takes a few minutes. The database is filled with a sample case ("The Last Photograph") the first time it starts.
+Le premier démarrage construit trois images et prend quelques minutes. La base est remplie avec une affaire d'exemple (« The Last Photograph ») au premier démarrage.
 
-Optional: copy `.env.example` to `.env` to choose your own database password. Without it, development defaults are used. No secret is stored in the repository.
+Facultatif : copier `.env.example` vers `.env` pour choisir son mot de passe de base de données. Sans ce fichier, des valeurs de développement sont utilisées. Aucun secret n'est stocké dans le dépôt. Pour l'API, définir `JWT_SECRET` (32 caractères ou plus) et `JWT_EXPIRATION_MINUTES` dans `.env` ; les valeurs par défaut ne servent qu'au développement.
 
-Stop with `Ctrl+C`. To also wipe the database: `docker compose down -v`.
+Arrêt : `Ctrl+C`. Pour effacer aussi la base : `docker compose down -v`.
 
 ## Swagger UI
 
 ![Swagger UI](docs/swagger.png)
 
-> TODO: take the screenshot at http://localhost:5000/swagger and save it as `docs/swagger.png`.
+Capture de Swagger UI (http://localhost:5000/swagger). Les endpoints sont regroupés par ressource (affaires, suspects, preuves, authentification, accusations, profil, contradictions, indices…), avec description, paramètres, corps de requête, codes de réponse et le cadenas `bearerAuth` pour les routes protégées.
 
-## Stack
+## Technologies
 
-| Part | Technology |
+| Partie | Technologie |
 |---|---|
-| Frontend | Angular (standalone components, Signals, reactive forms, HttpClient), SCSS |
-| API | Spring Boot 3, Java 21, Spring Data JPA, Bean Validation, springdoc-openapi |
-| Database | PostgreSQL 16 |
-| Delivery | Docker, Docker Compose, Nginx |
+| Frontend | Angular (composants autonomes, Signals, formulaires réactifs, HttpClient), SCSS, tests Vitest |
+| API | Spring Boot 3.5, Java 21, Spring Data JPA, Bean Validation, springdoc-openapi, Spring Security (JWT) |
+| Base de données | PostgreSQL 16 |
+| Livraison | Docker, Docker Compose, Nginx |
 
-## Repository layout
+## Structure du dépôt
 
 ```
 .
+├── README.md
 ├── docker-compose.yml
 ├── .env.example
-├── frontend/            Angular app + Dockerfile (Node build, then Nginx)
+├── frontend/            Application Angular + Dockerfile (build Node, puis Nginx)
 │   └── src/app/
-│       ├── core/        models, services (HttpClient + Signals state), utils
-│       ├── shared/      reusable components, custom pipes, custom validators
-│       ├── features/    dashboard, cases, suspects, evidence pages
-│       └── layout/      header and its account menu
-├── backend/             Spring Boot API + Dockerfile
+│       ├── core/        modèles, services (HttpClient + état en Signals), guards, intercepteur, utilitaires
+│       ├── shared/      composants réutilisables, pipes personnalisés, validateurs personnalisés
+│       ├── features/    tableau de bord, affaires, suspects, preuves, enquête, profil, accueil
+│       └── layout/      en-tête et menu du compte
+├── backend/             API Spring Boot + Dockerfile
 │   └── src/main/java/com/case404/api/
-│       ├── controller/  REST endpoints + OpenAPI annotations
-│       ├── service/     business logic
-│       ├── repository/  database access
-│       ├── model/       JPA entities
-│       ├── dto/         request / response objects with validation
-│       └── exception/   error handling (JSON errors)
-├── docs/
-├── rapport/
-└── presentation/
+│       ├── controller/  endpoints REST + annotations OpenAPI
+│       ├── service/     logique métier
+│       ├── repository/  accès à la base
+│       ├── model/       entités JPA
+│       ├── dto/         objets de requête et de réponse avec validation
+│       └── exception/   gestion des erreurs (ProblemDetail)
+├── docs/                design, capture Swagger, documentation de l'usage de l'IA
+├── rapport/             rapport (PDF)
+└── presentation/        support de présentation
 ```
 
 ## API
 
-Three entities with full CRUD. Suspects and evidence belong to a case; deleting a case deletes them too.
+Trois entités avec CRUD complet. Les suspects et les preuves appartiennent à une affaire ; supprimer une affaire les supprime aussi.
 
-Reading is public. Every write (`POST`, `PUT`, `DELETE`) needs a token, and only the author of the case or an ADMIN may change a case or anything inside it (a case without an author is ADMIN-only). The rule lives in one class, `CaseOwnership`, which `CaseFileService`, `SuspectService` and `EvidenceService` all call.
+La lecture est publique. Toute écriture (`POST`, `PUT`, `DELETE`) demande un jeton, et seul l'auteur de l'affaire ou un ADMIN peut modifier une affaire ou ce qu'elle contient (une affaire sans auteur est réservée aux ADMIN). Cette règle est écrite dans une seule classe, `CaseOwnership`, appelée par `CaseFileService`, `SuspectService` et `EvidenceService`.
 
-| Entity | Endpoints |
+| Entité | Endpoints |
 |---|---|
-| Cases | `GET/POST /api/cases`, `GET/PUT/DELETE /api/cases/{id}` |
+| Affaires | `GET/POST /api/cases`, `GET/PUT/DELETE /api/cases/{id}` |
 | Suspects | `GET /api/suspects?caseId=`, `POST /api/suspects`, `GET/PUT/DELETE /api/suspects/{id}` |
-| Evidence | `GET /api/evidence?caseId=`, `POST /api/evidence`, `GET/PUT/DELETE /api/evidence/{id}` |
+| Preuves | `GET /api/evidence?caseId=`, `POST /api/evidence`, `GET/PUT/DELETE /api/evidence/{id}` |
 
-Errors come back as JSON: `400` with a per-field `errors` map, `401` for a wrong login or a missing token, `403` when a logged-in user is not the author of the case (and not an ADMIN), `404` when an id does not exist, `409` when a case number, username or email is already used.
+Les erreurs reviennent en JSON (`ProblemDetail`) : `400` avec une table `errors` par champ, `401` pour une mauvaise connexion ou un jeton manquant, `403` quand l'utilisateur connecté n'est pas l'auteur (et pas ADMIN), `404` quand un id n'existe pas, `409` quand un numéro d'affaire, un nom d'utilisateur ou un email est déjà pris.
 
-### Authentication
+### Authentification
 
-The frontend has `/login` and `/register` pages. `AuthService` keeps the token and the user in Signals and saves the token in `localStorage`. When signed in, the header shows a round avatar button (the chosen glyph, else the first letter of the display name or username) that opens a menu with Profile, Edit profile (`/profile/edit`) and Log out; when signed out it shows only a Sign in link. An HTTP interceptor (`core/interceptors/auth.interceptor.ts`) adds `Authorization: Bearer <token>` to every `/api` request when logged in; a 401 on such a request logs the user out and sends them to `/login`. Reading pages (dashboard, case list, case detail) are public. The investigation page, the manager page and the create and edit pages are protected by `authGuard`: a logged-out user is sent to `/login?returnUrl=...` and brought back after signing in. `guestGuard` sends a signed-in user away from `/login` and `/register`.
+Le frontend a des pages `/login` et `/register`. `AuthService` garde le jeton et l'utilisateur dans des Signals et enregistre le jeton dans `localStorage`. Connecté, l'en-tête affiche un bouton d'avatar rond (le symbole choisi, sinon la première lettre du nom) qui ouvre un menu : Profile, Edit profile (`/profile/edit`) et Log out ; déconnecté, il n'affiche qu'un lien Sign in.
 
-| Endpoint | What it does |
+Un **intercepteur HTTP** (`core/interceptors/auth.interceptor.ts`) ajoute `Authorization: Bearer <jeton>` à chaque requête `/api` quand on est connecté ; une réponse `401` à une telle requête déconnecte l'utilisateur et l'envoie vers `/login`. Les pages de lecture (tableau de bord, liste et détail des affaires) sont publiques. La page d'enquête, la page de gestion et les pages de création et de modification sont protégées par `authGuard` : un visiteur déconnecté est envoyé vers `/login?returnUrl=...` puis ramené après sa connexion. `guestGuard` éloigne un utilisateur connecté de `/login` et `/register`.
+
+| Endpoint | Rôle |
 |---|---|
-| `POST /api/auth/register` | Creates an account (role `USER`). Password stored as a BCrypt hash, never returned. |
-| `POST /api/auth/login` | Returns a JWT. |
-| `GET /api/auth/me` | Returns the logged-in user. Needs `Authorization: Bearer <token>`. |
+| `POST /api/auth/register` | Crée un compte (rôle `USER`). Mot de passe stocké en hash BCrypt, jamais renvoyé. |
+| `POST /api/auth/login` | Renvoie un JWT. |
+| `GET /api/auth/me` | Renvoie l'utilisateur connecté. Demande `Authorization: Bearer <jeton>`. |
 
 ### Page d'enquête
 
-`/cases/:id/investigate` (behind `authGuard`) is where a player reads the statements and the evidence, keeps private notes and accuses a suspect. It uses `GET /api/cases/{id}`, `GET /api/suspects?caseId=`, `GET /api/evidence?caseId=`, `GET /api/cases/{id}/my-status`, `GET /api/cases/{id}/my-solution` (`InvestigationService.mySolution()`) and `POST /api/cases/{id}/accuse` (`InvestigationService.accuse()`).
+`/cases/:id/investigate` (derrière `authGuard`) est l'endroit où un joueur lit les déclarations et les preuves, garde des notes privées et accuse un suspect. Elle utilise `GET /api/cases/{id}`, `GET /api/suspects?caseId=`, `GET /api/evidence?caseId=`, `GET /api/cases/{id}/my-status`, `GET /api/cases/{id}/my-solution` et `POST /api/cases/{id}/accuse`.
 
-- The page keeps four independent `LoadState` signals (case, suspects, evidence, my-status), so one failing request never hides the others. One computed value (`mode`) decides if the player sees the form, the locked message, the solved view or the author message.
-- The solution never lives in the frontend. A wrong answer only returns `{correct: false, attemptsLeft}` and the page shows "Incorrect. N attempts left." The explanation exists only in the answer to a correct accusation and in `GET /api/cases/{id}/my-solution`, and is kept in memory, never stored or logged. `my-status` never carries it: it only says `solved` and `pointsEarned` (null unless solved).
-- After a refresh of a solved case, the page sees `solved: true` with no verdict in memory, so it calls `my-solution` and fills the verdict panel (points, explanation, key evidence). That request has its own loading, error and "Try again" states in the panel. The endpoint needs a token and answers `403` to anyone without a correct attempt on the case (never played, only wrong attempts, locked, or the author), `404` for a missing case.
+- La page garde des signaux `LoadState` indépendants (affaire, suspects, preuves, statut), pour qu'une requête en échec ne cache jamais les autres. Une valeur `computed` (`mode`) décide si le joueur voit le formulaire, le message de verrouillage, la vue « résolue » ou le message de l'auteur.
+- **La solution ne vit jamais dans le frontend.** Une mauvaise réponse renvoie seulement `{correct: false, attemptsLeft}`. L'explication n'existe que dans la réponse à une accusation correcte et dans `GET /api/cases/{id}/my-solution`, gardée en mémoire, jamais stockée ni journalisée. `my-status` ne la contient pas : il dit seulement `solved` et `pointsEarned` (null tant que l'affaire n'est pas résolue).
+- Après un rafraîchissement d'une affaire résolue, la page appelle `my-solution` et remplit le panneau du verdict (points, explication, preuves clés), avec ses propres états de chargement, d'erreur et « Try again ». Ce endpoint demande un jeton et répond `403` à quiconque n'a pas d'essai correct sur l'affaire (jamais joué, seulement des essais faux, verrouillé, ou l'auteur), `404` pour une affaire inconnue.
 - Juste après une accusation correcte, une fenêtre « Case solved » s'affiche (tampon animé, sans animation si le mouvement réduit est demandé) ; elle ne réapparaît pas quand on rouvre une affaire déjà résolue.
-- The case detail progress panel shows "Points earned: N" once the case is solved, instead of "Points available".
-- Evidence content comes from the API. `readEvidenceContent()` (`core/models/evidence.model.ts`) checks its shape by type (`TABLE`/`RECORD` table, `DOCUMENT` text, `PHOTO` caption) and the viewer shows a message instead of breaking when it does not match.
-- Private notes are saved in `localStorage` under `case404.notes.<username>.<caseId>` and never sent to the API.
-- Points shown before answering (`pointsIfRight()`) follow the backend: 10 / 20 / 30 by difficulty, times 100% / 75% / 50% by attempt. The server decides the real points.
-- Error handling: `403` the author cannot solve their own case, `409` already solved or no attempts left (the page asks `my-status` again), `400` ids not from this case, `401` handled by the interceptor.
+- Le contenu des preuves vient de l'API. `readEvidenceContent()` (`core/models/evidence.model.ts`) vérifie sa forme selon le type (`TABLE`/`RECORD` tableau, `DOCUMENT` texte, `PHOTO` légende) et la visionneuse affiche un message au lieu de planter quand il ne correspond pas.
+- Les notes privées sont enregistrées dans `localStorage` sous `case404.notes.<username>.<caseId>` et ne sont jamais envoyées à l'API.
+- Les points affichés avant de répondre suivent le backend : 10 / 20 / 30 selon la difficulté, multipliés par 100 % / 75 % / 50 % selon l'essai. Le serveur décide des vrais points.
+- Gestion des erreurs : `403` l'auteur ne peut pas résoudre sa propre affaire, `409` déjà résolue ou plus d'essais (la page interroge à nouveau `my-status`), `400` ids qui ne viennent pas de cette affaire, `401` traité par l'intercepteur.
 
-### Contradiction flags
+### Signalement de contradictions
 
-A player can flag that a statement is contradicted by an evidence item, and the server checks it against a hidden list.
+Un joueur peut signaler qu'une déclaration est contredite par une preuve, et le serveur vérifie cela contre une liste cachée.
 
-| Endpoint | What it does |
+| Endpoint | Rôle |
 |---|---|
-| `POST /api/cases/{id}/flag` | Body `{statementId, evidenceId}`. Answers only `{correct, wrongFlagsLeft}`. Needs a token. |
-| `GET /api/cases/{id}/my-flags` | The user's CORRECT flags (`found: [{statementId, evidenceId}]`) and `wrongFlagsLeft`. Needs a token. |
+| `POST /api/cases/{id}/flag` | Corps `{statementId, evidenceId}`. Répond seulement `{correct, wrongFlagsLeft}`. Demande un jeton. |
+| `GET /api/cases/{id}/my-flags` | Les signalements CORRECTS de l'utilisateur (`found`) et `wrongFlagsLeft`. Demande un jeton. |
 
-- Checks, in order: `404` no such case, `403` the author cannot flag, `409` the user already solved the case, `409` after 5 wrong flags, `400` the statement or the evidence is not from this case.
-- The pairs are compared with the hidden `statement_contradictions` table through a yes/no query (`existsByStatementIdAndEvidenceId`). The explanation and the real pair are never returned, not even for a wrong flag. `FlagResponseLeakTest` checks the JSON keys.
-- Every flag is stored in `contradiction_flags` (created by Hibernate like the other tables). A unique key on (user, case, statement, evidence) means a pair is stored once: flagging it again returns the same answer and does not use another of the 5 wrong flags. The count is made in the database, so a refresh or a new login resets nothing.
-- Flags give no points and do not change the points formula.
+- Vérifications dans l'ordre : `404` affaire inconnue, `403` l'auteur ne peut pas signaler, `409` l'utilisateur a déjà résolu l'affaire, `409` après 5 mauvais signalements, `400` la déclaration ou la preuve n'est pas de cette affaire.
+- Les paires sont comparées à la table cachée `statement_contradictions` par une requête oui/non. L'explication et la vraie paire ne sont jamais renvoyées, même pour un mauvais signalement. `FlagResponseLeakTest` vérifie les clés du JSON.
+- Chaque signalement est enregistré dans `contradiction_flags`. Une clé unique (utilisateur, affaire, déclaration, preuve) fait qu'une paire n'est stockée qu'une fois : la signaler de nouveau renvoie la même réponse et n'utilise pas un autre des 5 mauvais signalements. Le décompte est fait en base, donc un rafraîchissement ou une nouvelle connexion ne remet rien à zéro.
+- Les signalements ne donnent aucun point.
 
-#### Investigation room
+#### Salle d'enquête (Investigation room)
 
-Sur la page d'enquête, le bouton **Investigation room** (titre de la section Statements) ouvre une fenêtre : c'est là que le joueur signale les contradictions. Il choisit une déclaration, puis appuie sur **Present** à côté d'une pièce. La requête est la même qu'avant (`POST /api/cases/{id}/flag`) : aucun nouvel endpoint, aucun changement côté API.
+Sur la page d'enquête, le bouton **Investigation room** ouvre une fenêtre : c'est là que le joueur signale les contradictions. Il choisit une déclaration, puis appuie sur **Present** à côté d'une pièce. La requête est `POST /api/cases/{id}/flag` : aucun nouvel endpoint.
 
-- **Bonne paire** : un tampon rouge « LIAR » tombe sur la déclaration, le texte est barré et la fenêtre tremble. Une déclaration déjà tamponnée reste sélectionnable, car une autre pièce peut aussi la contredire.
-- **Mauvaise paire** : un des 5 points de crédibilité disparaît (ce sont les `wrongFlagsLeft` du serveur). À 0, on ne peut plus rien présenter.
-- **Paire déjà essayée** : le serveur ne la compte pas deux fois. La page compare le nombre reçu avec celui d'avant l'envoi ; s'il n'a pas baissé, elle affiche « Already tried. No credibility lost. ».
-- **Qui la voit** : pas le bouton pour l'auteur ; en lecture seule une fois l'affaire résolue ; toujours utilisable quand les accusations sont épuisées. Une réponse `403` ferme la fenêtre et passe à la vue auteur.
-- **Clavier et accessibilité** : le focus va sur Close à l'ouverture, Tab reste dans la fenêtre (`core/utils/focus-trap.ts`), Échap la ferme et rend le focus au bouton. Les résultats sont annoncés aux lecteurs d'écran, et les animations n'existent que si le mouvement réduit n'est pas demandé.
-- **Fichiers** : `features/investigation/investigation-room-dialog` ne fait qu'afficher (`input()` / `output()`, son seul état est la déclaration choisie). La page `investigation.component.ts` envoie la requête et choisit le message.
+- **Bonne paire :** un tampon rouge « LIAR » tombe sur la déclaration, le texte est barré et la fenêtre tremble. Une déclaration déjà tamponnée reste sélectionnable, car une autre pièce peut aussi la contredire.
+- **Mauvaise paire :** un des 5 points de crédibilité disparaît (les `wrongFlagsLeft` du serveur). À 0, on ne peut plus rien présenter.
+- **Paire déjà essayée :** le serveur ne la compte pas deux fois. La page affiche « Already tried. No credibility lost. ».
+- **Qui la voit :** pas le bouton pour l'auteur ; en lecture seule une fois l'affaire résolue. Une réponse `403` ferme la fenêtre et passe à la vue auteur.
+- **Clavier et accessibilité :** le focus va sur Close à l'ouverture, Tab reste dans la fenêtre (`core/utils/focus-trap.ts`), Échap la ferme et rend le focus au bouton. Les résultats sont annoncés aux lecteurs d'écran, et les animations n'existent que si le mouvement réduit n'est pas demandé.
+- **Fichiers :** `features/investigation/investigation-room-dialog` ne fait qu'afficher (`input()` / `output()`). La page `investigation.component.ts` envoie la requête et choisit le message.
 
-#### Tableau d'enquête
+#### Tableau d'enquête (Investigation board)
 
-Sur la page d'enquête, le bouton **Investigation board** (à côté de **Investigation room**, et visible dans les mêmes cas : jamais pour l'auteur) ouvre une surface de réflexion **privée**, pour construire une théorie. Il remplace l'ancien « Case board » à punaises, dont les tableaux enregistrés ne sont pas repris.
+Le bouton **Investigation board**, à côté de **Investigation room** et visible dans les mêmes cas (jamais pour l'auteur), ouvre une surface de réflexion **privée** pour construire une théorie. Il remplace l'ancien « Case board » à punaises, dont les tableaux enregistrés ne sont pas repris.
 
-**Ce qu'il n'est pas.** La salle (Investigation room) *teste* une théorie auprès du serveur ; le tableau sert seulement à la *former*. Aucun appel HTTP, aucune vérification, aucun verdict, aucun point de crédibilité, aucune accusation. Il ne montre que le nom des suspects, le code et le titre des preuves.
+**Ce qu'il n'est pas.** La salle *teste* une théorie auprès du serveur ; le tableau sert seulement à la *former*. Aucun appel HTTP, aucune vérification, aucun verdict, aucun point de crédibilité, aucune accusation. Il ne montre que le nom des suspects, le code et le titre des preuves.
 
 **Utilisation.**
 
@@ -147,152 +149,97 @@ Sur la page d'enquête, le bouton **Investigation board** (à côté de **Invest
 - Enregistré **dans ce navigateur seulement** (`localStorage`, clé `case404.investigation-board.<username>.<caseId>`) : rien ne suit sur un autre appareil, et la déconnexion ne l'efface pas. Si le navigateur refuse d'écrire, la fenêtre affiche « Not saved on this device ».
 - Les fils passent sous les cartes : un fil entièrement couvert ne peut pas être cliqué tant qu'une carte n'est pas déplacée.
 - Sous 900 px de large, un message demande un écran plus grand.
-- 60 cartes, 100 fils, 280 caractères par note.
+- 60 cartes, 100 fils, 280 caractères par note. Les déclarations ne peuvent plus être posées sur le tableau.
 
-**Fichiers** (`features/investigation/investigation-board`) : `board-state.ts` (fonctions pures), `BoardStorageService` (lecture et écriture), puis des composants qui ne font qu'afficher (`input()` / `output()`) : `board-dialog`, `board-tray`, `board-card`, `board-strings`, `board-string-editor`, `board-trail`. La page `investigation.component.ts` charge le tableau et l'enregistre 400 ms après le dernier changement, ou tout de suite à la fermeture. Ce qui est relu n'est pas cru : un JSON abîmé ou une autre version donne un tableau vide, et une carte dont le suspect ou la preuve n'existe plus est retirée.
+**Fichiers** (`features/investigation/investigation-board`) : `board-state.ts` (fonctions pures qui renvoient un nouveau tableau à chaque action), `BoardStorageService` (lecture et écriture), puis des composants qui ne font qu'afficher (`input()` / `output()`) : `board-dialog`, `board-tray`, `board-card`, `board-strings`, `board-string-editor`, `board-trail`. La page `investigation.component.ts` charge le tableau et l'enregistre 400 ms après le dernier changement, ou tout de suite à la fermeture. Ce qui est relu n'est pas cru : un JSON abîmé ou une autre version donne un tableau vide, et une carte dont le suspect ou la preuve n'existe plus est retirée.
 
-### Contradiction authoring
+### Création des contradictions (auteur)
 
-The author of a case (or an ADMIN) says which evidence item contradicts which sentence a suspect said. This is what makes the flags above work on cases made in the app. It is optional: a case with no pair is still playable.
+L'auteur d'une affaire (ou un ADMIN) indique quelle preuve contredit quelle phrase d'un suspect. C'est ce qui fait fonctionner les signalements ci-dessus sur les affaires créées dans l'application. C'est facultatif : une affaire sans paire reste jouable.
 
-| Endpoint | What it does |
+| Endpoint | Rôle |
 |---|---|
-| `GET /api/cases/{id}/contradictions` | The saved pairs `{contradictions: [{statementId, evidenceId}]}`, an empty list while none is defined. Needs a token. |
-| `PUT /api/cases/{id}/contradictions` | Same body. Replaces the whole list; an empty list removes every pair. Needs a token. |
+| `GET /api/cases/{id}/contradictions` | Les paires enregistrées `{contradictions: [{statementId, evidenceId}]}`, liste vide tant qu'il n'y en a pas. Demande un jeton. |
+| `PUT /api/cases/{id}/contradictions` | Même corps. Remplace toute la liste ; une liste vide supprime toutes les paires. |
 
-- Checks, in order: `404` no such case, `403` not the author or an ADMIN (a case with no author is ADMIN-only), `400` the same pair twice, `400` a statement or evidence item that does not belong to this case. A missing id and an id from another case give the same `400` and the same message, so the answer never says whether an id exists elsewhere.
-- The replace works by difference (`ContradictionService`): a pair that stays keeps its row and its stored explanation, a new pair is stored with an empty explanation. Delete-then-insert would break the unique key because Hibernate sends inserts before deletes.
-- The pairs are never in a public response, and the explanation never leaves the server. `GET .../contradictions` has its own rule in `SecurityConfig` (the last rule of the file would make it public otherwise).
-- Flags players already made are not recomputed when the author changes the list.
-- Deleting a statement (a testimony with fewer lines), a suspect, an evidence item or the case also deletes the pairs that use it (`ON DELETE CASCADE`). Rewriting a line keeps the statement id, so the pair stays and follows the new text.
-- Frontend: `ContradictionEditorComponent` (`features/cases/contradiction-editor`), under the solution editor on the manage page, with `ContradictionService` (a signal, `load` / `save`). One select lists the sentences grouped by suspect, one lists the evidence. Each add or remove sends the whole list. The editor says "Changes do not affect flags already made."
+- Vérifications dans l'ordre : `404` affaire inconnue, `403` pas l'auteur ni ADMIN, `400` la même paire deux fois, `400` une déclaration ou une preuve qui n'appartient pas à cette affaire. Un id absent et un id d'une autre affaire donnent le même `400` et le même message.
+- Le remplacement fonctionne par différence (`ContradictionService`) : une paire qui reste garde sa ligne et son explication, une nouvelle paire est enregistrée avec une explication vide.
+- Les paires ne sont jamais dans une réponse publique, et l'explication ne quitte jamais le serveur. Supprimer une déclaration, un suspect, une preuve ou l'affaire supprime aussi les paires qui les utilisent (`ON DELETE CASCADE`).
+- Frontend : `ContradictionEditorComponent` (`features/cases/contradiction-editor`), sous l'éditeur de solution sur la page de gestion, avec `ContradictionService`.
 
 ### Indices et fausses pistes
 
-L'auteur d'une affaire peut écrire de 0 à 3 indices, dans l'ordre, et marquer une preuve comme fausse piste (`redHerring`). Cette partie existe côté API seulement : il n'y a pas encore d'écran.
+L'auteur d'une affaire peut écrire de 0 à 3 indices, dans l'ordre, et marquer une preuve comme fausse piste (`redHerring`). Cette partie existe **côté API seulement** : il n'y a pas encore d'écran.
 
 | Endpoint | Qui peut l'appeler | Ce qu'il fait |
 |---|---|---|
 | `GET /api/cases/{id}/hints` | L'auteur ou un ADMIN | Tous les indices : `{hints: [...]}`. |
 | `PUT /api/cases/{id}/hints` | L'auteur ou un ADMIN | Corps `{hints: [...]}`. Remplace toute la liste ; `[]` la vide. |
-| `POST /api/cases/{id}/hints/reveal` | Tout utilisateur connecté, sauf l'auteur | Corps `{index}` (à partir de 1). Renvoie seulement cet indice : `{index, hint, total}`. |
-| `GET /api/cases/{id}/my-hints` | Tout utilisateur connecté | Les indices que cet utilisateur a déjà révélés : `{revealed: [...], total}`. |
+| `POST /api/cases/{id}/hints/reveal` | Tout utilisateur connecté, sauf l'auteur | Corps `{index}` (à partir de 1). Renvoie seulement cet indice. |
+| `GET /api/cases/{id}/my-hints` | Tout utilisateur connecté | Les indices déjà révélés par cet utilisateur. |
 
-Règles des indices :
+- 3 indices au plus, 200 caractères au plus chacun, aucun indice vide (sinon `400`). Un joueur ne reçoit jamais un indice non révélé.
+- Les indices se révèlent dans l'ordre. Redemander un indice déjà révélé ne coûte rien. Ils ne changent ni les points ni la règle « jouable ».
+- `redHerring` est visible pour l'auteur, un ADMIN et un joueur qui a résolu l'affaire ; absent (et non `false`) pour les autres.
+- Limite connue : si deux **premières** révélations du même joueur sur la même affaire arrivent exactement en même temps, la clé unique en refuse une avec une erreur. Rien n'est compté deux fois : il suffit de réessayer.
 
-- 3 indices au plus, 200 caractères au plus chacun, aucun indice vide (sinon `400`).
-- Un joueur ne reçoit jamais un indice non révélé. Les données normales d'une affaire donnent seulement leur nombre (`hintCount`).
-- Les indices se révèlent dans l'ordre. Redemander un indice déjà révélé ne coûte rien. Le nombre révélé est enregistré par utilisateur et par affaire (table `hint_progress`).
-- `reveal` répond `403` à l'auteur et `409` si l'on saute un indice, s'il n'y en a plus, si l'affaire n'est pas jouable ou si le joueur l'a déjà résolue.
-- Les indices ne changent ni les points ni la règle « jouable » : une affaire sans indice reste jouable.
+### Profil
 
-Visibilité de `redHerring` (champ des preuves, `false` par défaut) :
+La page de compte de l'utilisateur connecté. Il n'y a pas de profils publics : le chemin n'a pas d'id, l'utilisateur vient toujours du jeton.
 
-- Présent dans la réponse pour l'auteur de l'affaire, pour un ADMIN, et pour un joueur qui a résolu cette affaire.
-- Absent (et non `false`) pour un visiteur anonyme et pour un joueur qui ne l'a pas résolue. Cela vaut pour la liste et pour une preuve seule. La lecture reste publique : le token est facultatif.
-- L'auteur l'envoie avec `POST/PUT /api/evidence`. S'il est omis lors d'une modification, la valeur actuelle est conservée.
-
-Limites connues :
-
-- Si deux **premières** révélations du même joueur sur la même affaire arrivent exactement en même temps, la clé unique (utilisateur, affaire) en refuse une avec une erreur. Rien n'est compté deux fois : il suffit de réessayer.
-- Si l'auteur modifie les indices, chaque joueur garde le nombre déjà révélé et lit les nouveaux textes à ces positions.
-
-Vérification des règles du professeur :
-
-- API : les quatre endpoints sont documentés dans Swagger (description, paramètres, corps, codes de réponse, `bearerAuth`), avec des erreurs `ProblemDetail` et les couches controller → service → repository → DTO.
-- Tests : `HintServiceTest`, `EvidenceRedHerringTest`, `HintEndpointsTest` et `RedHerringEndpointsTest` couvrent les règles ci-dessus.
-- Docker et sources : aucune bibliothèque ajoutée et `docker-compose.yml` inchangé ; Hibernate crée les nouvelles tables et la colonne au démarrage.
-
-### Design
-
-- **Direction.** Paper case files on a dark desk, no gradients, no shadows, no emoji icons.
-- **One palette for the whole app.** It comes from the landing design (`docs/design/landing-reference.html`) and is defined once, as CSS variables on `:root` in `frontend/src/styles.scss`: `--ink` `#14120f`, `--paper` `#e8e0cc`, `--brass` `#b08d4a`, `--stamp` `#b3261e`, `--stamp-text` `#e1524a`, `--moss` `#7f9a6c` (solved and closed), and the neutral scale `--ink-2`, `--ink-3`, `--line`, `--line-strong`, `--paper-faint`, `--paper-dim`. Components use only these tokens: no stylesheet outside `:root` contains a colour value (the only exceptions are the grey of the small text on the landing wall and the `theme-color` of `index.html`).
-- **Fonts.** Two families, both self-hosted with `@fontsource` (the built app makes no request to Google Fonts): **Anton** for the page and section titles (`h1`, `h2`, shown in capitals by CSS) and for the wordmark, and **Inter** (400, 600 and 400 italic) for everything else: text, labels, buttons, tables, forms. Codes, dates and numbers use Inter with tabular figures (`font-variant-numeric: tabular-nums`) so the digits line up. Newsreader and IBM Plex Mono are not used any more and are no longer installed. Only Inter 400 and 600 are loaded, so no stylesheet asks for weight 500, and none uses the old fonts: `fonts.spec.ts` checks both on every component.
-- **Titles typed by users.** A case title or a profile name has the class `user-title` (`overflow-wrap: anywhere; text-wrap: balance`), and every `h3` (suspect and evidence names) can wrap anywhere, so a very long word never widens the page.
-- **Header.** One header on every page, the landing page included (`layout/header.component`): the logo, the wordmark in Anton, the links Overview, Cases and Create, and "Sign in" or the account menu on the right (Profile is in that menu, not in the links). It is not sticky. The page you are on is underlined in brass and has `aria-current="page"`, and a "Skip to content" link is the first thing the Tab key reaches.
-- **Red is a rule.** `--stamp` is only 2.9:1 on `--ink`, so it is **never a text colour**: it is for lines, fills, the logo slash, the heatmap and the red "Conflict" strings of the investigation board (decorative lines, whose kind is also written on a tag). Red text and the border of an invalid field use the lighter `--stamp-text` (4.9:1 on `--ink`, 4.5:1 on `--ink-2`), and text selected with the mouse is paper on red.
-- **Heatmap scale (profile).** Five levels. Levels 1 to 3 are 42 %, 72 % and 100 % of `--stamp` over the empty square (`--ink-3`), and level 4 is `--stamp-text`. Each step is at least 1.34 times lighter than the one before it (`heat-scale.spec.ts`). `--stamp` alone cannot do it: it is only 2.42 times lighter than the empty square, which allows 1.25 per step at most. Every square also has a text label, so the scale never depends on colour alone. The sample heatmap of the landing page keeps its own, fainter tints.
-- **Investigation board.** Flat cards with thin borders and no shadow: paper for evidence, a dark card for a suspect, yellow `--note` for a note (text in `--ink`). The three kinds of string differ by their dashes (solid, long, dotted) and by a word, not by colour alone.
-- **Connexion, inscription et 404.** `/login` et `/register` partagent une mise en page en deux colonnes (`features/auth/_auth-layout.scss`), sur une seule colonne sous 900 px sans changer l'ordre du HTML ; la page 404 est centrée, et son bouton « Back to the desk » mène à `/dashboard` si l'on est connecté, sinon à `/`.
-- **Catalogue (`/cases`).** Une grille de cartes avec une recherche et des filtres par difficulté ; connecté, deux filtres de plus (résolues ou non) et une étiquette par carte, tirés de `GET /api/users/me/profile` ; déconnecté, la carte dit « Sign in to track ».
-- **Écrans de création et de gestion.** Les formulaires et la page de gestion sont organisés en cartes, avec sur la page de gestion une liste « Playable checklist » (2 suspects, 2 preuves, solution enregistrée, comme `PlayableRule`) ; les titres des cartes sont des `h2` au style de surtitre (Inter), une exception voulue à la règle « Anton pour les `h2` ».
-
-### Profile
-
-The account page of the logged-in user. There are no public profiles: the path has no id, and the user always comes from the token.
-
-| Endpoint | What it does |
+| Endpoint | Rôle |
 |---|---|
-| `GET /api/users/me/profile` | `{username, displayName?, avatar?, totalPoints, solvedCount, createdCount, solved: [{caseId, title, difficulty, pointsEarned, solvedAt}], activity: [{date, count}]}`. `displayName` and `avatar` are left out when not set. Needs a token (`401` without one). |
-| `PUT /api/users/me/profile` | Body `{displayName, avatar}`, returns the updated user (`{id, username, displayName, avatar, email, role, createdAt}`). Needs a token (`401` without one); `400` for an invalid value. |
+| `GET /api/users/me/profile` | `{username, displayName?, avatar?, totalPoints, solvedCount, createdCount, solved: [...], activity: [{date, count}]}`. Demande un jeton. |
+| `PUT /api/users/me/profile` | Corps `{displayName, avatar}`, renvoie l'utilisateur mis à jour. Demande un jeton ; `400` pour une valeur invalide. |
 
-- The data comes from the `attempts` table (correct attempts only). `solved` is most recent first. `createdCount` is the number of cases the user wrote.
-- **Days are UTC days.** `solvedAt` is a UTC instant and each solve is counted on the UTC day it happened. A player far from UTC (for example late in the evening in America, or early in the morning in Asia) can see a solve on the day before or after their local date. The frontend shows the UTC date as is and does not convert it.
-- `activity` is the heatmap data: cases solved per UTC day over the last 365 days (today minus 364 days up to today). Days with 0 are left out. `totalPoints`, `solvedCount` and `solved` cover all time, so an old solve leaves the heatmap but not the totals.
-- A case can only be solved once per user (the accusation endpoint refuses a second correct attempt). The database has no unique constraint for it, so if several correct attempts ever existed for one case, only the earliest counts: one solve, its points, its day.
-- The response holds no email, no explanation, no key evidence and nothing about other users. `ProfileResponseLeakTest` checks the JSON keys.
+- Les données viennent de la table `attempts` (essais corrects seulement). `activity` alimente la carte de chaleur : affaires résolues par jour UTC sur les 365 derniers jours.
+- **Les jours sont des jours UTC.** Un joueur loin de l'UTC peut voir une résolution la veille ou le lendemain de sa date locale.
+- Une affaire ne peut être résolue qu'une fois par utilisateur.
+- `displayName` : 40 caractères au plus, sans caractères de contrôle ni invisibles. `avatar` : une clé parmi `magnifier`, `fedora`, `key`, `lantern`, `keyhole`, `pocket-watch`, `quill`, `stamp`, ou null. Aucun envoi de fichier ni d'URL. `username`, `email`, `role` et le hash du mot de passe ne peuvent pas être modifiés ici.
+- Les symboles sont de petits dessins SVG originaux faits pour ce projet.
 
-**Editing the profile** (`PUT /api/users/me/profile`, page `/profile/edit`):
+## Design
 
-- Two optional fields on the `users` table, added by `ddl-auto=update` as nullable columns (no data lost): `display_name` (max 40) and `avatar` (a preset key, null = show the initial).
-- `displayName`: at most 40 characters (counted as sent, before trimming), no control or invisible characters (zero-width, right-to-left override, line separators). It is trimmed; empty or only spaces removes it. `avatar`: one of `magnifier`, `fedora`, `key`, `lantern`, `keyhole`, `pocket-watch`, `quill`, `stamp`, or null. There is no file upload and no URL, so nothing else can be stored. The list is checked on the server (`AvatarPresets`) and the same 8 keys are drawn by the frontend (`core/models/avatar.ts`); a test on each side pins them. An unknown key answers `400` with `errors.avatar`.
-- There is no id in the path or the body: the user always comes from the token, so nobody can edit another account. The request has exactly two fields; `username`, `email`, `role` and the password hash can not be changed here (extra JSON fields are ignored, and tests check it). The display name and avatar are only returned to their owner (`/api/auth/me`, login, this profile); the public case, suspect and evidence responses are unchanged and still show only the author's username.
-- The glyphs are small original SVG drawings (outlines, one color), drawn for this project: no icon library and no image files.
+- **Direction :** des dossiers d'enquête en papier sur un bureau sombre, sans dégradé, sans ombre, sans icône emoji.
+- **Une seule palette pour toute l'application,** définie une fois comme variables CSS dans `frontend/src/styles.scss` : `--ink`, `--paper`, `--brass`, `--stamp`, `--stamp-text`, `--moss`, `--note` (le jaune des notes du tableau) et l'échelle de neutres. Les composants n'utilisent que ces variables : aucune valeur de couleur écrite en dur.
+- **Polices :** deux familles, installées avec `@fontsource` (aucune requête vers Google Fonts) : **Anton** pour les titres (`h1`, `h2`) et le nom du site, **Inter** pour tout le reste, avec des chiffres tabulaires pour les codes, dates et nombres. `fonts.spec.ts` vérifie sur chaque composant qu'aucune autre police ni graisse n'est utilisée.
+- **Le rouge est une règle :** `--stamp` (2,9:1 sur `--ink`) n'est jamais une couleur de texte. Le texte rouge et la bordure d'un champ invalide utilisent `--stamp-text` (4,9:1).
+- **Accessibilité :** focus visible partout, contrastes calculés, lien « Skip to content », navigation au clavier, annonces pour les lecteurs d'écran.
+- **Page d'accueil :** `/` charge la page d'accueil publique (`features/landing`), fidèle à la maquette `docs/design/landing-reference.html`. L'en-tête partagé s'affiche sur toutes les pages.
+- **Catalogue (`/cases`) :** grille de cartes avec recherche et filtres par difficulté ; connecté, deux filtres de plus (résolues ou non).
 
-The cases, suspects and evidence endpoints are still open. Set `JWT_SECRET` (32+ characters) and `JWT_EXPIRATION_MINUTES` in `.env`; the defaults are for development only.
+## Principes Angular utilisés
 
-## Page d'accueil (landing)
-
-La page d'ouverture de l'application, fidèle à la maquette `docs/design/landing-reference.html`.
-
-- **Route.** `/` charge la page d'accueil (chargement à la demande, publique). L'ancienne redirection vers `/dashboard` est supprimée ; le tableau de bord reste sur `/dashboard`. La page n'a plus d'en-tête à elle : l'en-tête partagé (`layout/header.component`, avec le logo) s'affiche sur toutes les pages, `/` comprise, dans `AppComponent`, au-dessus de l'unique `<main>` qui contient la page routée (la page d'accueil n'a donc pas de second `<main>`).
-- **Composants** (`features/landing/`, standalone, `OnPush`, chacun avec ses fichiers `.ts`, `.html`, `.scss` et `.spec.ts`) : `landing` (assemble la page), `landing-hero`, `landing-wall`, `landing-how-it-works`, `landing-write-your-own`, `landing-record` (avec `record-pattern.ts`, fonction pure `recordLevels()`) et `landing-footer`. Le logo est un composant partagé, `shared/components/logo` (SVG en `currentColor`, `input()` `size` et `label`).
-- **En-tête (partagé par toutes les pages).** Logo et nom à gauche ; liens Overview (`/dashboard`), Cases (`/cases`) et Create (`/cases/new`) ; le profil n'est pas un lien, il est dans le menu du compte (`app-account-menu`). Pas de date, et l'en-tête n'est pas collant (`sticky`). À droite, trois états : « Sign in » si l'on n'est pas connecté, l'avatar si l'utilisateur est connecté, rien pendant que l'appel `/me` charge (pas de clignotement). Le lien de la page courante porte `aria-current="page"` (exactement sa page) et un soulignement laiton ; la navigation est nommée `aria-label="Main"`. Le rouge n'est utilisé que pour la barre oblique du logo.
-- **Liens.** « Start investigating » mène à `/cases`. « Create a case » mène à `/cases/new`, protégé par `authGuard` : un visiteur non connecté est envoyé vers `/login?returnUrl=/cases/new` puis revient après la connexion, donc aucune garde supplémentaire n'est nécessaire. « Sign in » mène à `/login`.
-- **Couleurs.** Les couleurs de la maquette sont les variables de `:root` (`styles.scss`), partagées par toute l'application : les sections de la page d'accueil les utilisent directement. Seuls restent sur la page d'accueil `--l-note-sub` (le gris du petit texte des notes du mur, sans équivalent dans `:root`) et les trois teintes `--l-red-30/55/80` de la grille d'exemple.
-- **Polices.** Toute l'application utilise Anton (titres et nom) et Inter (texte, étiquettes, boutons, tableaux, formulaires). Les deux polices sont installées avec `@fontsource` et copiées dans l'application au moment du build (`angular.json`) : aucune requête vers Google Fonts, donc l'application en cours d'exécution n'a besoin d'aucune connexion pour ses polices. Newsreader et IBM Plex Mono ne sont plus utilisées ni installées.
-- **Éléments décoratifs.** Le dessin du mur et la grille d'activité sont `aria-hidden` et ne contiennent que du texte d'exemple, sans chiffre ni statistique. La grille est un motif fixe de 140 cases (7 lignes × 20 colonnes) produit par une fonction pure, qui donne toujours le même résultat. La vraie grille d'activité est sur `/profile`.
-- **Accessibilité.** Un seul `h1`, puis des `h2` et des `h3` sans saut de niveau ; repères `header`, `nav` (nommée), `main` et `footer` ; chaque lien a un nom accessible ; contrastes calculés : texte 14,2:1, texte atténué 6,7:1, or 6,0:1. Seule la barre oblique rouge du logo (2,9:1) est sous 3:1 : elle fait partie du logo, et le lien qui la contient porte déjà un nom (`aria-label`). Sur téléphone, la grille d'activité rétrécit (cases de 12 px) pour ne jamais défiler. Ces règles sont vérifiées dans les tests de `features/landing`.
-- **Sources citées.**
-  - **Anton** : © 2020 The Anton Project Authors ([googlefonts/AntonFont](https://github.com/googlefonts/AntonFont)), licence SIL Open Font License 1.1 (OFL-1.1), installée avec le paquet npm [`@fontsource/anton`](https://fontsource.org/fonts/anton) 5.3.0 (auteur du paquet : Google Inc.).
-  - **Inter** : © 2016 The Inter Project Authors ([rsms/inter](https://github.com/rsms/inter)), licence SIL Open Font License 1.1 (OFL-1.1), installée avec le paquet npm [`@fontsource/inter`](https://fontsource.org/fonts/inter) 5.3.0 (auteur du paquet : Google Inc.).
-  - **Logo** (`docs/design/case404-logo-mark.svg`) et **maquette** de la page (`docs/design/landing-reference.html`) : conception propre au projet, pas d'élément copié d'une autre source.
-
-## Angular principles used
-
-| Principle | Where |
+| Principe | Où |
 |---|---|
-| Reusable components, `@Input` / `@Output` | `shared/components`: status badge, confirm-delete button, form field. `features/investigation`: statements panel, `investigation-room-dialog` (the contradiction dialog, `output()` present, closed, retry), evidence viewer, case notes, accusation form, verdict panel, `case-solved-overlay` (the "case solved" dialog, `input()` caseCode, caseTitle, suspectCount, evidenceCount, attemptsUsed, maxAttempts, `output()` closed). `layout/account-menu`: the header avatar menu (`input()` username, displayName, avatar, `output()` loggedOut). `shared/components`: avatar (glyph or initial) and avatar picker (`input()` selected, `output()` selectedChange). `features/cases`: `catalog-filters` (the filter chips, `input()` active, showSolved, `output()` chosen) and `case-card` (one case of the catalog, `input()` caseFile, status), `playable-checklist` (what a case still needs to be playable, `input()` suspectCount, evidenceCount, solutionSaved, playable). `features/dashboard`: `dashboard-hero` (`input()` weekday, signedIn, returning), `dashboard-stats` (`input()` stats) and `unsolved-cases` (`input()` cases, signedIn, anyOpen); the dashboard also reuses the profile's heatmap, solved list and created list |
-| Control flow `@if` / `@for` | all page templates |
-| Custom pipes | `caseRef` (001 → CASE/001), `statusLabel` |
-| Services and dependency injection | `core/services` |
-| Routing and route parameters | `app.routes.ts`, `/cases/:id`, lazy-loaded pages |
-| Route guards and HTTP interceptor | `core/guards` (`authGuard`, `guestGuard`), `core/interceptors/auth.interceptor.ts` |
-| Reactive forms and custom validators | `features/*/*-form`, `features/auth`, `shared/validators` (`notFutureDate`, `evidenceCode`, `caseCode`, `notBlank`, `usernameChars`, `displayNameChars` for the profile form, `atLeastOne` for the accusation form) |
-| HttpClient, full CRUD | `core/services` |
-| State with services and Signals | `CaseService` (signals + `computed` for dashboard figures), `AuthService` (token, user, `isLoggedIn`; `updateProfile` refreshes the user signal so the header changes at once, and ignores a late answer after a logout), the investigation page (`LoadState` signals + `computed` `mode`) |
-| Investigation board | `features/investigation/investigation-board`: pure functions (`board-state.ts`), `BoardStorageService` (`localStorage` per user and case), reusable components with `input()` / `output()`, signals and `computed`, drag with Pointer Events, keyboard route |
-| Unit tests | `*.spec.ts` (services, components, pipes, validators, interceptor, guard) |
+| Composants réutilisables, `input()` / `output()` | `shared/components` (badge de statut, bouton de suppression, champ de formulaire, avatar), `features/investigation` (salle d'enquête, tableau d'enquête, panneau de verdict, écran « résolue »), `features/cases` (`catalog-filters`, `case-card`, `playable-checklist`), `features/dashboard`, `layout/account-menu` |
+| Directives de contrôle `@if` / `@for` | tous les gabarits de pages |
+| Pipes personnalisés | `caseRef` (`001` → `CASE/001`), `statusLabel` (`IN_PROGRESS` → « In progress ») |
+| Services et injection de dépendances | `core/services` (affaires, suspects, preuves, authentification, enquête, profil, solution, contradictions, stockage du tableau) |
+| Routage et paramètres de route | `app.routes.ts`, `/cases/:id`, pages chargées à la demande |
+| Guards et intercepteur (bonus) | `core/guards` (`authGuard`, `guestGuard`, `caseOwnerGuard`, `playableGuard`), `core/interceptors/auth.interceptor.ts` |
+| Formulaires réactifs et validateurs personnalisés | `features/*/*-form`, `features/auth`, `shared/validators` (`notFutureDate`, `evidenceCode`, `caseCode`, `notBlank`, `usernameChars`, `displayNameChars`, `atLeastOne`) |
+| HttpClient, CRUD complet | `core/services` |
+| Gestion d'état avec services et Signals | `CaseService` (signaux + `computed` pour les chiffres du tableau de bord), `AuthService` (jeton, utilisateur, `isLoggedIn`, `restoring`), page d'enquête (signaux `LoadState` + `computed` `mode`) |
+| Tests unitaires | fichiers `*.spec.ts` (services, composants, pipes, validateurs, intercepteur, guards) |
 
-**Tableau de bord (`/dashboard`).** Connecté : chiffres personnels, activité, cases non résolues, dernières résolutions et cases écrites ; déconnecté : chiffres de l'archive, cases à essayer et lien de connexion.
-
-## Development without Docker
+## Développement sans Docker
 
 ```bash
-# 1. database
-docker compose up db            # or any local PostgreSQL
+# 1. base de données
+docker compose up db            # ou n'importe quel PostgreSQL local
 
-# 2. API (port 5000 to match the frontend proxy)
+# 2. API (port 5000 pour correspondre au proxy du frontend)
 cd backend
 DB_PASSWORD=case404_dev_password SERVER_PORT=5000 mvn spring-boot:run
 
 # 3. frontend
 cd frontend
 npm install
-npm start                       # http://localhost:4200, /api is proxied to :5000
+npm start                       # http://localhost:4200, /api est redirigé vers :5000
 ```
 
-> If you run the API outside Docker against the compose database, publish the database port first (add `ports: ["5432:5432"]` to the `db` service).
+> Si l'API tourne hors Docker contre la base du compose, publier d'abord le port de la base (ajouter `ports: ["5432:5432"]` au service `db`).
 
 ## Tests
 
@@ -301,13 +248,30 @@ cd frontend && npm test          # Angular (Vitest)
 cd backend  && mvn test          # Spring Boot (JUnit + Mockito)
 ```
 
-## Git workflow
+À la dernière exécution : **890 tests dans 79 fichiers** côté frontend et **360 tests** côté backend, tous réussis.
 
-One branch per feature (`feature/...`), small commits, merged through Pull Requests. Tasks are tracked as Issues on the GitHub Projects board.
+## Git et suivi du projet
 
-## Credits and sources
+- Une branche par fonctionnalité (`feature/...`), des commits réguliers, intégration par Pull Requests (jamais directement sur `main`).
+- Le suivi est fait dans un projet GitHub Projects nommé **« Suivi du projet - CASE/404 »**, avec les colonnes Backlog, À faire, En cours, En revue et Terminé. Chaque tâche est une Issue avec responsable, description et date limite.
 
-- Fonts: **Anton** ([googlefonts/AntonFont](https://github.com/googlefonts/AntonFont), © 2020 The Anton Project Authors) and **Inter** ([rsms/inter](https://github.com/rsms/inter), © 2016 The Inter Project Authors), both under the SIL Open Font License 1.1, installed through [`@fontsource/anton`](https://fontsource.org/fonts/anton) and [`@fontsource/inter`](https://fontsource.org/fonts/inter) 5.3.0 (the licence and authors are read from the installed packages). They are the only fonts used: Newsreader and IBM Plex Mono are not used any more. The logo and the landing design are the project's own work: see "Page d'accueil (landing)".
-- API documentation: [springdoc-openapi](https://springdoc.org/).
-- Interface design: the [Impeccable](https://impeccable.style) design skill for Claude Code guided the investigation page layout. The noir style itself comes from `DESIGN.md`.
-- Authentication: [Spring Security](https://spring.io/projects/spring-security) (BCrypt, filter chain) and [jjwt](https://github.com/jwtk/jjwt) (JWT creation and validation, Apache 2.0).
+## Utilisation de l'IA
+
+Le projet a été réalisé avec l'aide de l'agent **Claude Code** (Anthropic), sous ma supervision : le plan de chaque fonctionnalité est validé avant le code, et c'est moi qui relance les tests, teste dans le navigateur, fais les commits, les push et les fusions. Les skills du projet, le plugin utilisé, la configuration de sécurité de l'agent et les prompts principaux sont documentés dans [docs/ai/plugins.md](docs/ai/plugins.md) et [docs/ai/prompts.md](docs/ai/prompts.md). Je peux expliquer et justifier chaque fichier du frontend.
+
+## Limites connues
+
+- Supprimer une affaire supprime aussi les essais des autres joueurs sur cette affaire : leur nombre de résolutions, leurs points et leur carte de chaleur baissent.
+- Le tableau d'enquête est enregistré dans le navigateur seulement ; un fil entièrement couvert par des cartes ne peut être cliqué qu'après avoir déplacé une carte.
+- Les indices existent côté API mais n'ont pas encore d'écran.
+- Les jours de l'activité du profil sont des jours UTC.
+- Trois composants partagés (`form-field`, `confirm-delete`, `status-badge`) utilisent encore les décorateurs `@Input` / `@Output` au lieu de `input()` / `output()`.
+
+## Sources et crédits
+
+- **Polices :** **Anton** ([googlefonts/AntonFont](https://github.com/googlefonts/AntonFont), © 2020 The Anton Project Authors) et **Inter** ([rsms/inter](https://github.com/rsms/inter), © 2016 The Inter Project Authors), toutes deux sous licence SIL Open Font License 1.1, installées avec [`@fontsource/anton`](https://fontsource.org/fonts/anton) et [`@fontsource/inter`](https://fontsource.org/fonts/inter) 5.3.0. Ce sont les seules polices utilisées.
+- **Logo** (`docs/design/case404-logo-mark.svg`) et **maquette** de la page d'accueil (`docs/design/landing-reference.html`) : conception propre au projet.
+- **Documentation de l'API :** [springdoc-openapi](https://springdoc.org/).
+- **Design de l'interface :** le skill de design [Impeccable](https://impeccable.style) pour Claude Code a guidé la mise en page de la page d'enquête. Le style noir vient du fichier `DESIGN.md`.
+- **Authentification :** [Spring Security](https://spring.io/projects/spring-security) (BCrypt, chaîne de filtres) et [jjwt](https://github.com/jwtk/jjwt) (création et validation des JWT, Apache 2.0).
+- **Agent IA :** [Claude Code](https://claude.com/claude-code) (Anthropic), voir « Utilisation de l'IA ».
